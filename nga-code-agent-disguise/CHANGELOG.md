@@ -2,6 +2,23 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.1.11 — 2026-12-04
+
+### Fixed: ghost floor at the page boundary, and Next after several pages are open
+
+- **A blank #20 could appear once, just before the real #20.** A cold load can
+  commit a row before its author and body exist (name falls back to "user",
+  no date, no text), or commit the same page twice when two fetches overlap.
+  Rows without a body and a real author are dropped. A page already in
+  flight or already appended is not fetched again, and a second row with the
+  same pid or the same floor is not added. While that fetch runs, the top bar
+  says Loading… so the wait is visible when the reader is not at the bottom.
+- **Next did nothing for several seconds once pages 1–3 were already open.**
+  The address bar was still on page 1, so Next followed that page's "next"
+  link back to page 2, waited on the network, and then discarded every post
+  as a duplicate. Next now asks for the first page that is not in the column
+  yet (page 4 in that case). If that page is already loaded, it scrolls to it.
+
 ## 4.1.10 — 2026-12-04
 
 ### Fixed: autopage on a normal thread, and page turns no longer jump to the top
