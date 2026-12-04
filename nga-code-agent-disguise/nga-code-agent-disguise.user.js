@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.1.10
+// @version      4.1.11
 // @description  Disguise NGA forum pages as a Claude Code / Codex CLI session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.1.10';
+    const VERSION = '4.1.11';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -536,6 +536,7 @@
     let nextPageUrl = null;
     let nextPageGuessed = false; // true when nextPageUrl was synthesised as page+1, not read from a pager link
     let loadedPages = new Set();
+    let inflightPages = new Set();
     let opUidSticky = '';
     let opUidTid = '';
     let opNextNo = null;
@@ -1627,6 +1628,19 @@
         return { id, floor, pid, head, uid, name, isOP, date, likes, text: body.text, imgs, quotes };
     }
 
+    // A cold load can race NGA's own row placeholder (or a second fetch of the
+    // same page) into the list: floor number present, author still the fallback
+    // "user", date and body empty. That row is not a post.
+    function isCommitablePost(p) {
+        if (!p || p.sep) return false;
+        const body = String(p.text || '').trim();
+        const hasBody = body.length > 0 || (p.imgs && p.imgs.length > 0);
+        if (!hasBody) return false;
+        const name = String(p.name || '').trim();
+        if (p.uid) return true;
+        return !!(name && name !== 'user' && !isUidLabel(name));
+    }
+
     function findHotBoxes(doc) {
         const heads = [...(doc || document).querySelectorAll('div,span,td,b')].filter(el => {
             const t = el.textContent.trim();
@@ -1690,7 +1704,7 @@
             : (authorFiltered ? '' : ((opUidTid === curTid() && opUidSticky) || (postArgs && postArgs.topicAuthor) || (markedOP ? postUid(markedOP) : curPageNo() <= 1 ? postUid(boxes[0]) : '')));
         if (opUid && !opUidSticky && opUidTid === curTid()) opUidSticky = opUid;
         if (opUid && curTid() && !opUidTid) { opUidTid = curTid(); opUidSticky = opUidSticky || opUid; }
-        const posts = boxes.map((b, i) => parsePost(b, i, opUid, postArgs, attachByFloor));
+        const posts = boxes.map((b, i) => parsePost(b, i, opUid, postArgs, attachByFloor)).filter(isCommitablePost);
         if (opUidOverride === undefined && posts.length && title && posts[0].text.startsWith(title)) {
             posts[0].text = cleanText(posts[0].text.slice(title.length));
         }
@@ -2529,15 +2543,11 @@
     }
 
     function pageNav(dir) {
+        if (dir > 0) { goForward(); return; }
         const bounds = pagerBounds();
-        // The pager already knows the last page: do not navigate to a
-        // synthesised page+1 that does not exist.
-        if (dir > 0 && bounds.max > 0 && bounds.cur >= bounds.max && !bounds.hasNext) return;
         if (dir < 0 && bounds.cur <= 1) return;
         const pager = (lastData && lastData.pager) || [];
-        const pick = dir > 0
-            ? pager.find(l => /^(\u4e0b\u4e00\u9875|\u4e0b\u9875|>{1,2})$/.test(l.t))
-            : pager.find(l => /^(\u4e0a\u4e00\u9875|\u4e0a\u9875|<{1,2})$/.test(l.t));
+        const pick = pager.find(l => /^(\u4e0a\u4e00\u9875|\u4e0a\u9875|<{1,2})$/.test(l.t));
         if (pick) { openPageInPlace(withAuthorid(pick.href)); return; }
         const u = new URL(location.href);
         const cur = parseInt(u.searchParams.get('page') || '1', 10);
@@ -2547,12 +2557,118 @@
         openPageInPlace(withAuthorid(u.href));
     }
 
+    function canonPageUrl(href) {
+        try {
+            const u = new URL(href, location.href);
+            const out = new URL(u.pathname, u.origin);
+            ['tid', 'stid', 'fid', 'page', 'authorid'].forEach(k => {
+                const v = u.searchParams.get(k);
+                if (v != null && v !== '') out.searchParams.set(k, v);
+            });
+            if (!out.searchParams.get('page')) out.searchParams.set('page', '1');
+            return out.href;
+        } catch (err) { return String(href || ''); }
+    }
+
+    function pageNoFromUrl(href) {
+        try { return Math.max(1, parseInt(new URL(href, location.href).searchParams.get('page') || '1', 10) || 1); }
+        catch (err) { return 1; }
+    }
+
+    function postsPerPageNow() {
+        const meta = pageMeta(document);
+        return meta && meta.per ? meta.per : 20;
+    }
+
+    function pageOfFloor(floor, per) {
+        const size = per >= 5 ? per : 20;
+        return Math.floor(Math.max(0, floor) / size) + 1;
+    }
+
+    // Pages whose posts are already in the column. The address bar stays on
+    // the page that was opened, so it is not the frontier.
+    function loadedPageNumbers() {
+        const per = postsPerPageNow();
+        const set = new Set([curPageNo()]);
+        const posts = (lastData && lastData.posts) || [];
+        posts.forEach(p => {
+            if (!p || p.sep) {
+                const m = String(p && p.sep || '').match(/page\s+(\d+)/);
+                if (m) set.add(+m[1]);
+                return;
+            }
+            if (Number.isFinite(p.floor)) set.add(pageOfFloor(p.floor, per));
+        });
+        loadedPages.forEach(href => set.add(pageNoFromUrl(href)));
+        return set;
+    }
+
+    function maxLoadedPage() {
+        let hi = curPageNo();
+        loadedPageNumbers().forEach(n => { if (n > hi) hi = n; });
+        return hi;
+    }
+
+    function knownLastPage() {
+        const meta = pageMeta(document);
+        return Math.max(maxPageNo(lastData && lastData.pager), meta && meta.max > 0 ? meta.max : 0);
+    }
+
+    function scrollToPage(n) {
+        if (!bodyEl || !n) return false;
+        const per = postsPerPageNow();
+        const sep = [...document.querySelectorAll('.cad-pagesep')].find(el => {
+            const m = (el.textContent || '').match(/page\s+(\d+)/);
+            return m && +m[1] === n;
+        });
+        const floorEl = document.getElementById('cad-floor-' + ((n - 1) * per));
+        const target = n <= 1 ? (floorEl || bodyEl) : (sep || floorEl);
+        if (!target || target === bodyEl) {
+            if (n <= 1) { bodyEl.scrollTop = 0; return true; }
+            return false;
+        }
+        const top = Math.max(0, (target.offsetTop || 0) - 8);
+        const prev = bodyEl.style.scrollBehavior;
+        bodyEl.style.scrollBehavior = 'auto';
+        bodyEl.scrollTop = top;
+        try { bodyEl.scrollTo({ top, behavior: 'auto' }); } catch (err) { /* scrollTop is already set */ }
+        bodyEl.style.scrollBehavior = prev;
+        return true;
+    }
+
+    function hrefForPage(n) {
+        const pager = (lastData && lastData.pager) || [];
+        const numbered = pager.find(p => parseInt(p.t, 10) === n);
+        if (numbered && numbered.href) return numbered.href;
+        const u = new URL(location.href);
+        u.searchParams.set('page', String(n));
+        return u.href;
+    }
+
+    // Next means the page after the last one already in the column, not
+    // "whatever the address bar's 下一页 link still points at" (that link
+    // stays on page 2 after pages 2 and 3 have been appended).
+    function goForward() {
+        const target = maxLoadedPage() + 1;
+        const last = knownLastPage();
+        if (last > 0 && target > last) {
+            scrollToPage(maxLoadedPage());
+            return;
+        }
+        if (scrollToPage(target)) return;
+        openPageInPlace(withAuthorid(hrefForPage(target)));
+    }
+
     // Stay on this document. A full location load paints the next page at
     // scroll 0 and throws away the posts the reader is looking at.
     function openPageInPlace(href) {
         let abs = href;
-        try { abs = new URL(href, location.href).href; } catch (err) { return; }
-        if (loadedPages.has(abs)) return;
+        try { abs = canonPageUrl(href); } catch (err) { return; }
+        const n = pageNoFromUrl(abs);
+        if (loadedPages.has(abs) || inflightPages.has(abs)) {
+            scrollToPage(n);
+            return;
+        }
         nextPageUrl = abs;
         nextPageGuessed = false;
         autoPageError = false;
@@ -3466,7 +3582,8 @@
             autoPageError = false;
             store.opOnly = !store.opOnly;
             nextPageUrl = null;
-            loadedPages = new Set([location.href]);
+            loadedPages = new Set([canonPageUrl(location.href)]);
+            inflightPages.clear();
             opNextNo = null;
             opEnd = false;
             if (store.opOnly) {
@@ -3683,7 +3800,7 @@
         let pageNo = 0;
         try { pageNo = +(new URL(pageUrl).searchParams.get('page') || 0); } catch (err) { pageNo = 0; }
         const label = pageNo ? 'page ' + pageNo : 'next page';
-        loadedPages.add(pageUrl);
+        loadedPages.add(canonPageUrl(pageUrl));
         const end = () => { if (opMode) opEnd = true; else { nextPageUrl = null; nextPageGuessed = false; } };
         const emptyFail = containerSel => {
             if (doc.querySelector(containerSel)) end();
@@ -3694,20 +3811,26 @@
             const data = extractPosts(doc, opUid);
             if (!data || !data.posts.length) { emptyFail('#m_posts'); return; }
             liftLocalFloors(data.posts, pageNo, postsPerPage(doc));
-            const seen = new Set();
+            const seenId = new Set();
+            const seenPid = new Set();
+            const seenFloor = new Set();
             lastData.posts.forEach(p => {
                 if (!p || p.sep) return;
-                seen.add(p.id);
-                if (p.pid && p.pid !== '0') seen.add('pid:' + p.pid);
-                else if (p.pid === '0' && p.floor === 0) seen.add('pid:0');
+                seenId.add(p.id);
+                if (p.pid !== undefined && p.pid !== '') seenPid.add(String(p.pid));
+                if (Number.isFinite(p.floor)) seenFloor.add(p.floor);
             });
-            const freshPosts = data.posts.filter(p => {
-                if (seen.has(p.id)) return false;
-                if (p.pid && p.pid !== '0' && seen.has('pid:' + p.pid)) return false;
-                // pid 0 is the original post, including when a later page repeats
-                // it under a shifted floor number.
-                if (p.pid === '0' && seen.has('pid:0')) return false;
-                return true;
+            const freshPosts = [];
+            data.posts.forEach(p => {
+                if (!isCommitablePost(p)) return;
+                if (seenId.has(p.id)) return;
+                if (p.pid !== undefined && p.pid !== '' && seenPid.has(String(p.pid))) return;
+                // One row per floor. A second #20 from a raced fetch is the same post.
+                if (seenFloor.has(p.floor)) return;
+                freshPosts.push(p);
+                seenId.add(p.id);
+                if (p.pid !== undefined && p.pid !== '') seenPid.add(String(p.pid));
+                seenFloor.add(p.floor);
             });
             if (!freshPosts.length) {
                 // authorid page 1 can be entirely inside the current page; keep walking.
@@ -3752,7 +3875,7 @@
                     } catch (err) { /* keep empty */ }
                 }
             }
-            nextPageUrl = (u && !loadedPages.has(u)) ? u : null;
+            nextPageUrl = (u && !loadedPages.has(canonPageUrl(u))) ? u : null;
             nextPageGuessed = !!nextPageUrl && guessed;
         }
         ensureLocs();
@@ -3874,7 +3997,7 @@
             const again = resolveNextUrl(lastData.pager, document);
             // The live pager still points at the first unread page. Once that
             // URL has been appended, do not fetch it again from here.
-            if (again && !loadedPages.has(again)) nextPageUrl = again;
+            if (again && !loadedPages.has(canonPageUrl(again)) && !inflightPages.has(canonPageUrl(again))) nextPageUrl = again;
         }
         if (opMode ? opEnd : !nextPageUrl) return;
         // A URL synthesised as page+1 (no pager link pointed at it) is a
@@ -3882,12 +4005,18 @@
         // not a broken load — so it ends the list instead of latching the
         // retry error. A pager-linked URL keeps the retry error.
         const guessed = !opMode && nextPageGuessed;
-        autoPageLoading = true;
-        autoPageError = false;
         if (opMode && opNextNo === null) {
             opNextNo = new URLSearchParams(location.search).has('authorid') ? curPageNo() + 1 : 1;
         }
         const fetchUrl = opMode ? authoridUrl(opNextNo) : nextPageUrl;
+        const flightKey = canonPageUrl(fetchUrl);
+        if (inflightPages.has(flightKey) || loadedPages.has(flightKey)) {
+            if (loadedPages.has(flightKey)) scrollToPage(pageNoFromUrl(flightKey));
+            return;
+        }
+        inflightPages.add(flightKey);
+        autoPageLoading = true;
+        autoPageError = false;
         const hrefAtStart = location.href;
         const controller = new AbortController();
         pageRequest = controller;
@@ -3935,7 +4064,7 @@
                 else autoPageError = true;
                 renderApp();
             })
-            .finally(() => { clearTimeout(timeout); if (pageRequest === controller) pageRequest = null; });
+            .finally(() => { clearTimeout(timeout); inflightPages.delete(flightKey); if (pageRequest === controller) pageRequest = null; });
     }
 
     function nearBottom() {
@@ -3994,7 +4123,7 @@
         dataHref = location.href;
         if (!merged) {
             nextPageUrl = resolveNextUrl(lastData && lastData.pager, document);
-            loadedPages.add(location.href);
+            loadedPages.add(canonPageUrl(location.href));
         }
         ensureLocs();
         watchHydratedNames();
@@ -4427,7 +4556,7 @@
         </article>`;
     };
 
-    const Pager = ({ pager }) => (pager && pager.length) ? html`<div class="cad-line" style="margin-top:8px"><span class="cad-sect">pages</span>${pager.map(l => html` <a class="cad-pagelink" href=${l.href} onClick=${e => { e.preventDefault(); openPageInPlace(l.href); }}>${l.t}</a>`)}</div>` : null;
+    const Pager = ({ pager }) => (pager && pager.length) ? html`<div class="cad-line" style="margin-top:8px"><span class="cad-sect">pages</span>${pager.map(l => html` <a class="cad-pagelink" href=${l.href} onClick=${e => { e.preventDefault(); if (/^(下一页|下页|>+)$/.test(l.t)) goForward(); else openPageInPlace(l.href); }}>${l.t}</a>`)}</div>` : null;
     const PageSep = ({ label }) => html`<div class="cad-pagesep">${label}</div>`;
     const TopicRow = ({ t, i }) => html`<div class="cad-trow cad-line">
         <span class="cad-topicnum">${i + 1}</span><span class="cad-trep">${t.replies || '0'}</span><a class="cad-tlink" href=${t.href}>${t.title}</a>
@@ -4882,6 +5011,7 @@
             ${ctx.filter ? html`<button type="button" class="cad-pill" onClick=${() => runCmd(store.opOnly ? 'op' : 'author off')}>${ctx.filter}</button>` : null}
             <span style="flex:1"></span>
             <button type="button" class="cad-action cad-topbar-btn" disabled=${atFirst} aria-label="Previous page" onClick=${() => pageNav(-1)}>‹ Prev</button>
+            ${autoPageLoading ? html`<span class="cad-pill" role="status">Loading…</span>` : null}
             <button type="button" class="cad-action cad-topbar-btn" disabled=${atLast} aria-label="Next page" onClick=${() => pageNav(1)}>Next ›</button>
             <button type="button" class="cad-action cad-topbar-btn" onClick=${() => { store.mode = store.mode === 'dark' ? 'light' : 'dark'; applyAttrs(); renderApp(); }}>${store.mode}</button>
             <button type="button" class="cad-action cad-topbar-btn" onClick=${() => toggleCover()}>Esc</button>
@@ -4959,7 +5089,8 @@
             panel = null;
             autoPageError = false;
             autoPageLoading = false;
-            loadedPages = new Set([location.href]);
+            loadedPages = new Set([canonPageUrl(location.href)]);
+            inflightPages.clear();
             opNextNo = null;
             opEnd = false;
         }

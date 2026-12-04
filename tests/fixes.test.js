@@ -1205,10 +1205,12 @@ test('a page numbered from 1 is shifted onto that page when it is appended', () 
     const local = `<!doctype html><html><body>
 <div id="m_posts">
 <table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=5" id="postauthor1" class="author">Ann</a></td>
 <td class="c2" id="postcontainer1"><a name="l1"></a><a id="pid9001Anchor"></a>
 <div class="postcontent" id="postcontent1">[quote][pid=1,9,1]Reply[/pid] [b]Post by [uid=5]Ann[/uid] [2026-11-29 15:34]:[/b]<br/>quoted line[/quote]<br/>body&amp;#160;text</div>
 </td></tr></table>
 <table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=6" id="postauthor2" class="author">Bob</a></td>
 <td class="c2" id="postcontainer2"><a name="l2"></a><a id="pid9002Anchor"></a>
 <div class="postcontent" id="postcontent2">second floor</div>
 </td></tr></table>
@@ -1323,4 +1325,99 @@ test('re-rendering and next-page keep the reader scrolled in the disguise column
     assert.equal(window.location.href, before, 'next appends in place');
     assert.ok(seen.some(h => /page=2/.test(h)));
     assert.equal(document.querySelector('#cad__body').scrollTop, 320);
+});
+
+test('an empty row is not committed, and the same floor is not appended twice', () => {
+    const real = (floor, pid, body) => `<table class="forumbox postbox"><tr id="post1strow${floor}">
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=55" id="postauthor${floor}" class="author">staursetj</a></td>
+<td class="c2" id="postcontainer${floor}"><a name="l${floor}"></a><a id="pid${pid}Anchor"></a>
+<div class="postInfo"><span id="postdate${floor}">2026-11-29 16:40</span></div>
+<div class="postcontent" id="postcontent${floor}">${body}</div>
+</td></tr></table>`;
+    const ghost = `<table class="forumbox postbox"><tr>
+<td class="c1"><span class="author">user</span></td>
+<td class="c2" id="postcontainer20"><a name="l20"></a>
+<div class="postcontent" id="postcontent20"></div>
+</td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><span class="author">user</span></td>
+<td class="c2" id="postcontainer21"><a name="l21"></a>
+<div class="postcontent" id="postcontent21">placeholder</div>
+</td></tr></table>`;
+    const page = (inner) => `<!doctype html><html><body><div id="m_posts">${inner}</div>
+<div id="m_pbtnbtm"><a href="/read.php?tid=9&amp;page=3">下一页(3)</a></div>
+</body></html>`;
+    const { cad, window } = load(page(real(0, 10, 'opening post')), 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_autopage: false });
+    cad.boot();
+    const doc = new window.DOMParser().parseFromString(page(ghost + real(20, 2000, 'real floor twenty')), 'text/html');
+    cad.appendPage(doc, 'https://bbs.nga.cn/read.php?tid=9&page=2', false);
+    cad.appendPage(doc, 'https://bbs.nga.cn/read.php?tid=9&page=2&rand=2', false);
+    const other = new window.DOMParser().parseFromString(page(real(20, 9999, 'a different pid on the same floor')), 'text/html');
+    cad.appendPage(other, 'https://bbs.nga.cn/read.php?tid=9&page=2&extra=1', false);
+    const posts = cad.getLastData().posts.filter(p => !p.sep);
+    const twenties = posts.filter(p => p.floor === 20);
+    assert.equal(twenties.length, 1);
+    assert.equal(twenties[0].name, 'staursetj');
+    assert.equal(twenties[0].pid, '2000');
+    assert.match(twenties[0].text, /real floor twenty/);
+    assert.equal(posts.some(p => p.name === 'user'), false);
+    assert.equal(posts.some(p => p.floor === 21), false);
+    assert.equal(cad.getLastData().posts.filter(p => p.sep).length, 1);
+});
+
+test('Next loads the first page that is not already in the column', async () => {
+    const row = (floor, pid, body) => `<table class="forumbox postbox"><tr id="post1strow${floor}">
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=7" id="postauthor${floor}" class="author">Ann</a></td>
+<td class="c2" id="postcontainer${floor}"><a name="l${floor}"></a><a id="pid${pid}Anchor"></a>
+<div class="postcontent" id="postcontent${floor}">${body}</div></td></tr></table>`;
+    const page = (n, floor, pid, body) => `<!doctype html><html><body><div id="m_posts">${row(floor, pid, body)}</div>
+<div id="m_pbtnbtm">
+<a href="/read.php?tid=48004717&amp;page=${n + 1}">下一页(${n + 1})</a>
+<a href="/read.php?tid=48004717&amp;page=1">1</a>
+<a href="/read.php?tid=48004717&amp;page=2">2</a>
+<a href="/read.php?tid=48004717&amp;page=3">3</a>
+<a href="/read.php?tid=48004717&amp;page=4">4</a>
+<a href="/read.php?tid=48004717&amp;page=5">5</a>
+</div>
+<script>var __PAGE = {0:'/read.php?tid=48004717',1:5,2:${n},3:20};</script>
+</body></html>`;
+    const fetches = [];
+    const { window, cad, document } = load(page(1, 0, 1, 'page one'), 'https://bbs.nga.cn/read.php?tid=48004717&page=1', { cad_on: true, cad_autopage: false });
+    window.fetch = async (input) => {
+        const href = String(input && input.url ? input.url : input);
+        if (href.includes('nuke.php')) {
+            return {
+                ok: true, status: 200, url: href,
+                headers: { get: () => 'application/json' },
+                json: async () => ({ data: [{ ipLoc: 'local' }] }),
+                arrayBuffer: async () => new TextEncoder().encode('{}').buffer,
+            };
+        }
+        fetches.push(href);
+        const n = +((href.match(/page=(\d+)/) || [])[1] || 0);
+        const floor = (n - 1) * 20;
+        return pageResponse(page(n, floor, 1000 + n, 'body of page ' + n));
+    };
+    cad.boot();
+    const doc2 = new window.DOMParser().parseFromString(page(2, 20, 1020, 'body of page 2'), 'text/html');
+    const doc3 = new window.DOMParser().parseFromString(page(3, 40, 1040, 'body of page 3'), 'text/html');
+    cad.appendPage(doc2, 'https://bbs.nga.cn/read.php?tid=48004717&page=2', false);
+    cad.appendPage(doc3, 'https://bbs.nga.cn/read.php?tid=48004717&page=3', false);
+    fetches.length = 0;
+    await cad.runCmd('next');
+    await sleep(80);
+    assert.ok(fetches.some(h => /page=4/.test(h)), 'fetches ' + fetches.join(' '));
+    assert.equal(fetches.some(h => /page=2/.test(h)), false);
+    const posts = cad.getLastData().posts.filter(p => !p.sep);
+    assert.ok(posts.some(p => p.floor === 60 && /body of page 4/.test(p.text)));
+    const again = fetches.length;
+    const sep = [...document.querySelectorAll('.cad-pagesep')].find(el => /page\s+4/.test(el.textContent));
+    assert.ok(sep);
+    Object.defineProperty(sep, 'offsetTop', { configurable: true, value: 900 });
+    const pill = [...document.querySelectorAll('a.cad-pagelink')].find(a => a.textContent.trim() === '4');
+    assert.ok(pill);
+    pill.click();
+    await sleep(40);
+    assert.equal(fetches.length, again, 'page 4 is already loaded, so opening it scrolls instead of fetching');
+    assert.equal(document.querySelector('#cad__body').scrollTop, 892);
 });
