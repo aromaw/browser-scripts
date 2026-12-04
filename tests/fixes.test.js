@@ -1109,3 +1109,173 @@ test('an index with no boards shows the empty state, and other idle pages stay i
     const other = load(emptyHtml, 'https://bbs.nga.cn/thread.php?fid=7', { cad_on: true });
     assert.equal(other.cad.extract().kind, 'idle');
 });
+
+test('placeholders in the idle hint and the empty board list are readable', () => {
+    const idle = load(emptyHtml, 'https://bbs.nga.cn/nuke.php?func=noti', { cad_on: true });
+    idle.cad.boot();
+    const idleText = idle.document.querySelector('#cad__root').textContent;
+    assert.match(idleText, /board fid <fid>/);
+    assert.equal(idleText.includes('&lt;'), false);
+    const home = load(emptyHtml, 'https://bbs.nga.cn/', { cad_on: true });
+    home.cad.boot();
+    const homeText = home.document.querySelector('.cad-home-empty').textContent;
+    assert.match(homeText, /board fid <fid>/);
+    assert.equal(homeText.includes('&lt;'), false);
+});
+
+test('an ad interstitial is not disguised, and its target is followed only on NGA', () => {
+    const { cad } = load(emptyHtml, 'https://bbs.nga.cn/read.php?tid=1');
+    assert.equal(cad.isAdPage('https://bbs.nga.cn/misc/adpage_insert_2.html?https://bbs.nga.cn/thread.php?fid=-7'), true);
+    assert.equal(cad.isAdPage('https://bbs.nga.cn/thread.php?fid=-7'), false);
+    assert.equal(
+        cad.adSkipTarget('https://bbs.nga.cn/misc/adpage_insert_2.html?https://bbs.nga.cn/thread.php?fid=-7'),
+        'https://bbs.nga.cn/thread.php?fid=-7'
+    );
+    assert.equal(
+        cad.adSkipTarget('https://nga.178.com/misc/adpage_insert_2.html?5https://bbs.nga.cn/read.php?tid=48004717&page=2'),
+        'https://bbs.nga.cn/read.php?tid=48004717&page=2'
+    );
+    assert.equal(
+        cad.adSkipTarget('https://ngabbs.com/misc/adpage_insert_2.html?/thread.php?fid=-7'),
+        'https://ngabbs.com/thread.php?fid=-7'
+    );
+    assert.equal(cad.adSkipTarget('https://bbs.nga.cn/misc/adpage_insert_2.html?https://evil.example/phish'), '');
+    assert.equal(cad.adSkipTarget('https://bbs.nga.cn/misc/adpage_insert_2.html?javascript:alert(1)'), '');
+
+    const adUrl = 'https://bbs.nga.cn/misc/adpage_insert_2.html?https://bbs.nga.cn/thread.php?fid=-7';
+    const ad = load('<html><head><meta http-equiv="refresh" content="15;url=https://bbs.nga.cn/thread.php?fid=-7"></head><body><a href="https://bbs.nga.cn/thread.php?fid=-7">点此跳过广告</a></body></html>', adUrl, { cad_on: true });
+    assert.match(ad.window.location.href, /\/thread\.php\?fid=-7$/);
+    assert.equal(ad.document.documentElement.classList.contains('cad-on'), false);
+    assert.equal(ad.document.querySelector('#cad__root'), null);
+    assert.ok(ad.document.querySelector('meta[http-equiv="refresh" i]'));
+    assert.match(ad.document.body.textContent, /点此跳过广告/);
+});
+
+const rawUbbPage = `<!doctype html><html><head><title>t</title></head><body>
+<div id="m_posts">
+<table class="forumbox postbox"><tr id="post1strow20">
+<td class="c1"><span id="posterinfo20"><a href="nuke.php?func=ucp&amp;uid=42023922" id="postauthor20" class="author"></a></span></td>
+<td class="c2" id="postcontainer20"><a id="pid880227572Anchor"></a><a name="l20"></a>
+<div class="postInfo" id="postInfo20"><span id="postdate20">2026-08-31 20:40</span></div>
+<span id="postcontentandsubject20"><h3 id="postsubject20"></h3><br/>
+<span id="postcontent20" class="postcontent ubbcode">[quote][pid=880222830,47475364,1]Reply[/pid] [b]Post by [uid=2202186]帅靓灭世狂霸拽少[/uid] (2026-08-31 19:42):[/b]<br/><br/>这有啥好嘲讽的？[/quote]<br/><br/>说个不好听的&amp;#160;网易安排一个人[s:ac:哭笑]</span>
+</span>
+</td></tr></table>
+<table class="forumbox postbox"><tr id="post1strow1">
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=8578994" id="postauthor1" class="author">liyisi0000</a></td>
+<td class="c2" id="postcontainer1"><a id="pid889349778Anchor"></a><a name="l1"></a>
+<div class="postInfo" id="postInfo1"><span id="postdate1">2026-11-29 15:41</span></div>
+<span id="postcontent1" class="postcontent ubbcode">[b]Reply to [pid=889300001,48004717,1]Reply[/pid] Post by [uid=8578994]liyisi0000[/uid] [2026-11-29 15:29]:[/b]<br/>我看了下我这边的&amp;#160;139这档只有50G</span>
+</td></tr></table>
+</div>
+<script type="text/plain">
+commonui.userInfo.setAll({"42023922":{"uid":42023922,"username":"llllllIl"},"2202186":{"uid":2202186,"username":"帅靓灭世狂霸拽少"},"8578994":{"uid":8578994,"username":"liyisi0000"}});
+commonui.postArg.proc( 20, $('postcontainer20'),$('postsubject20'),$('postcontent20'),$('postsign20'),$('posterinfo20'),$('postInfo20'),$('postBtnPos20'), null,null,880227572,0, null,'42023922',1788180031,'0,0,0');
+commonui.postArg.proc( 20, $('postcontainer1'),$('postsubject1'),$('postcontent1'),$('postsign1'),$('posterinfo1'),$('postInfo1'),$('postBtnPos1'), null,null,889349778,0, null,'8578994',1788180031,'0,0,0');
+</script>
+</body></html>`;
+
+test('fetched pages turn raw BBCode into quotes and keep the postArg floor', () => {
+    const { cad } = load(rawUbbPage, 'https://bbs.nga.cn/read.php?tid=47475364&page=2');
+    const data = cad.extract();
+    assert.equal(data.posts.length, 2);
+    const quoted = data.posts[0];
+    assert.equal(quoted.floor, 20);
+    assert.equal(quoted.pid, '880227572');
+    assert.equal(quoted.name, 'llllllIl');
+    assert.equal(quoted.quotes.length, 1);
+    assert.equal(quoted.quotes[0].author, '帅靓灭世狂霸拽少');
+    assert.equal(quoted.quotes[0].time, '2026-08-31 19:42');
+    assert.match(quoted.quotes[0].text, /嘲讽/);
+    assert.match(quoted.text, /说个不好听的 网易安排一个人\[哭笑\]/);
+    assert.equal(/\[(?:quote|b|uid|pid)|&#160;/.test(quoted.text + quoted.quotes[0].text), false);
+
+    const reply = data.posts[1];
+    assert.equal(reply.floor, 20, 'postcontent1 still takes the floor from postArg.proc');
+    assert.equal(reply.pid, '889349778');
+    assert.equal(reply.quotes[0].author, 'liyisi0000');
+    assert.equal(reply.quotes[0].time, '2026-11-29 15:29');
+    assert.equal(reply.text.includes('Reply to'), false);
+    assert.match(reply.text, /我看了下我这边的 139这档只有50G/);
+    assert.equal(reply.text.includes('&#160;'), false);
+    assert.equal(/\[(?:b|uid|pid)\]/.test(reply.text), false);
+});
+
+test('a page numbered from 1 is shifted onto that page when it is appended', () => {
+    const local = `<!doctype html><html><body>
+<div id="m_posts">
+<table class="forumbox postbox"><tr>
+<td class="c2" id="postcontainer1"><a name="l1"></a><a id="pid9001Anchor"></a>
+<div class="postcontent" id="postcontent1">[quote][pid=1,9,1]Reply[/pid] [b]Post by [uid=5]Ann[/uid] [2026-11-29 15:34]:[/b]<br/>quoted line[/quote]<br/>body&amp;#160;text</div>
+</td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c2" id="postcontainer2"><a name="l2"></a><a id="pid9002Anchor"></a>
+<div class="postcontent" id="postcontent2">second floor</div>
+</td></tr></table>
+</div>
+<script>var __PAGE = {0:'/read.php?tid=9',1:2,2:3,3:20};</script>
+</body></html>`;
+    const { cad, window } = load(liveThread, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_autopage: false });
+    cad.boot();
+    const doc = new window.DOMParser().parseFromString(local, 'text/html');
+    cad.appendPage(doc, 'https://bbs.nga.cn/read.php?tid=9&page=2', false);
+    const posts = cad.getLastData().posts.filter(p => !p.sep);
+    const added = posts.filter(p => p.pid === '9001' || p.pid === '9002');
+    assert.equal(added.map(p => p.floor).join(','), '20,21');
+    assert.equal(added[0].quotes[0].author, 'Ann');
+    assert.equal(added[0].quotes[0].time, '2026-11-29 15:34');
+    assert.match(added[0].quotes[0].text, /quoted line/);
+    assert.match(added[0].text, /body text/);
+    assert.equal(added[0].text.includes('&#160;'), false);
+    assert.equal(/\[(?:quote|b|uid|pid)\]/.test(added[0].text), false);
+});
+
+test('a later page that repeats the original post does not append it as the next floors', () => {
+    const box = (floor, pid, body, date) => `<table class="forumbox postbox"><tr id="post1strow${floor}">
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=55" id="postauthor${floor}" class="author">staursetj</a><span>楼主</span></td>
+<td class="c2" id="postcontainer${floor}"><a id="pid${pid}Anchor"></a><a name="l${floor}"></a>
+<div class="postInfo" id="postInfo${floor}"><span id="postdate${floor}">${date}</span></div>
+<div class="postcontent" id="postcontent${floor}">${body}</div>
+</td></tr></table>`;
+    const opBody = '本是和宽带绑定的融合套餐 189一个月';
+    const page1 = `<!doctype html><html><body><div id="m_posts"><h1 id="toppedtopic"><span class="topic">电信流量真是贵啊</span></h1>
+${box(0, 0, opBody, '2026-11-29 15:18')}
+${box(12, 1200, '我看了下我这边的139这档', '2026-11-29 15:41')}
+</div>
+<script type="text/plain">
+commonui.postArg.setDefault(-7,0,48004717,55,0,"","","","",null,0,40,1794450000,20);
+commonui.postArg.proc(0,$('postcontainer0'),$('postsubject0'),$('postcontent0'),$('postsign0'),$('posterinfo0'),$('postInfo0'),$('postBtnPos0'),null,null,0,0,null,'55',1794450000,'0,0,0');
+commonui.postArg.proc(12,$('postcontainer12'),$('postsubject12'),$('postcontent12'),$('postsign12'),$('posterinfo12'),$('postInfo12'),$('postBtnPos12'),null,null,1200,0,null,'55',1794451000,'0,0,0');
+</script>
+</body></html>`;
+    // Page 2 repeats floor 0 (pid 0, same body and time) and adds the real next post.
+    const page2 = `<!doctype html><html><body><div id="m_posts">
+${box(0, 0, opBody, '2026-11-29 15:18')}
+${box(20, 2000, '第二页的新回复，不是主楼', '2026-11-29 18:02')}
+</div>
+<script type="text/plain">
+commonui.postArg.proc(0,$('postcontainer0'),$('postsubject0'),$('postcontent0'),$('postsign0'),$('posterinfo0'),$('postInfo0'),$('postBtnPos0'),null,null,0,0,null,'55',1794450000,'0,0,0');
+commonui.postArg.proc(20,$('postcontainer20'),$('postsubject20'),$('postcontent20'),$('postsign20'),$('posterinfo20'),$('postInfo20'),$('postBtnPos20'),null,null,2000,0,null,'55',1794460000,'0,0,0');
+var __PAGE = {0:'/read.php?tid=48004717',1:2,2:3,3:20};
+</script>
+</body></html>`;
+    const { cad, window, document } = load(page1, 'https://bbs.nga.cn/read.php?tid=48004717&page=1', { cad_on: true, cad_op_only: true, cad_autopage: false });
+    cad.boot();
+    const before = cad.getLastData().posts.filter(p => !p.sep);
+    assert.equal(before.map(p => p.floor).join(','), '0,12');
+    assert.equal(before.filter(p => p.text.includes(opBody)).length, 1);
+    const doc = new window.DOMParser().parseFromString(page2, 'text/html');
+    cad.appendPage(doc, 'https://bbs.nga.cn/read.php?tid=48004717&authorid=55&page=2', true);
+    const posts = cad.getLastData().posts.filter(p => !p.sep);
+    assert.equal(posts.filter(p => p.text.includes(opBody)).length, 1, 'the original post is not appended again');
+    assert.equal(posts.some(p => p.floor === 20 && p.text.includes(opBody)), false);
+    assert.equal(posts.some(p => p.floor === 40), false);
+    const added = posts.find(p => p.pid === '2000');
+    assert.ok(added);
+    assert.equal(added.floor, 20);
+    assert.match(added.text, /第二页的新回复/);
+    assert.equal(added.date, '2026-11-29 18:02');
+    const shown = [...document.querySelectorAll('.cad-post .cad-floor')].map(el => el.textContent).join(',');
+    assert.equal(shown.includes('#40'), false);
+    assert.equal((shown.match(/#0/g) || []).length, 1);
+});

@@ -2,6 +2,40 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.1.9 — 2026-12-04
+
+### Fixed: autopage no longer repeats the original post as #20 and #40
+
+- A fetched page that still contains floor 0 (pid 0) is already using thread
+  floors. NGA repeats that original post on later pages and on the authorid
+  pages OP-only mode loads. The local-floor shift was adding one page of
+  floors to it, then the "already loaded" check ignored pid 0 unless the
+  floor was still 0, so the same body and timestamp were appended again as
+  #20 and #40. Pages that include the original post are not shifted, and a
+  repeated pid 0 is dropped.
+
+## 4.1.8 — 2026-12-04
+
+### Fixed: ad interstitial and autopage BBCode
+
+- **Ad pages are no longer covered.** Opening a board can land on
+  `/misc/adpage_insert_*.html?<target>`. The disguise painted the idle view
+  over that interstitial and removed its meta refresh, which hid
+  「点此跳过广告」 and stalled navigation. Those URLs are left undisguised,
+  and when the target is an NGA board or thread the script follows it.
+- **Autopage renders the same posts as the first page.** A fetched
+  `read.php` still contains server BBCode (`[quote]`, `[pid]`, `[uid]`,
+  `[b]Reply to`, literal `&#160;`) because NGA converts that to HTML only
+  after its own scripts run. DOMParser does not run them. The body is the
+  `.postcontent` node (not the `postcontentandsubject` wrapper, whose id
+  also starts with `postcontent`), and that BBCode is converted before the
+  existing quote and body parser. `postArg.proc` supplies the thread floor
+  when the fetched markup numbers rows from 1, and a page that is still
+  numbered 0/1 is shifted onto that page (page 2 → #20, #21) instead of
+  restarting at #1.
+- The idle hint and the empty board list say `board fid <fid>` rather than
+  the characters `&lt;fid&gt;`.
+
 ## 4.1.7 — 2026-11-18
 
 ### Added: "Favorite boards" module on the home page
