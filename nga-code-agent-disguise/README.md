@@ -76,7 +76,7 @@ user [uid|name]            uid, location, floors on this page, profile link
 whoami
 noti                       notification links from the page, or the noti screen
 img · expand · vim · autopage · compact · pause
-theme · claude · codex · dark · light · togglekey <key>
+theme · claude · codex · reddit · dark · light · togglekey <key>
 y · n · edit               send, cancel, or revise the pending preview
 clear · exit · version · pwd
 ```

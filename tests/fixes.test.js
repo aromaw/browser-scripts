@@ -1472,3 +1472,85 @@ test('Next loads the first page that is not already in the column', async () => 
     assert.equal(fetches.length, again, 'page 4 is already loaded, so opening it scrolls instead of fetching');
     assert.equal(document.querySelector('#cad__body').scrollTop, 892);
 });
+
+test('reddit is a saved theme and renders a listing and a comments page', async () => {
+    assert.equal(source.includes("const THEME_ORDER = ['claude-dark', 'claude-light', 'codex-dark', 'codex-light', 'reddit-light', 'reddit-dark']"), true);
+    const switched = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'codex', cad_mode: 'light', cad_autopage: false });
+    switched.cad.boot();
+    await switched.cad.runCmd('theme');
+    assert.equal(switched.gm.cad_style, 'reddit');
+    assert.equal(switched.gm.cad_mode, 'light');
+    assert.match(switched.document.querySelector('#cad__root').className, /cad-reddit/);
+    assert.match(switched.document.querySelector('#cad__root').className, /cad-light/);
+    await switched.cad.runCmd('help');
+    assert.match(switched.document.querySelector('.cad-panel').textContent, /reddit/);
+    await switched.cad.runCmd('claude');
+    assert.equal(switched.gm.cad_style, 'claude');
+
+    assert.equal(switched.cad.subredditName('Hardware', '-7'), 'r/hardware');
+    assert.equal(switched.cad.subredditName('网事杂谈', '-7'), 'r/-7');
+    assert.match(switched.cad.agoLabel('2026-11-29 15:18'), /ago$/);
+
+    const board = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    board.cad.boot();
+    const root = board.document.querySelector('#cad__root');
+    assert.match(root.className, /cad-reddit/);
+    assert.match(root.querySelector('.cad-rd-logo').textContent, /reddit/);
+    assert.equal(root.querySelector('.cad-rd-sub').textContent, 'r/-7');
+    assert.equal(root.querySelectorAll('.cad-rd-tab').length, 4);
+    assert.match([...root.querySelectorAll('.cad-rd-tab')].map(el => el.textContent).join(' '), /hot new rising top/);
+    const row = root.querySelector('.cad-rd-row');
+    assert.ok(row);
+    assert.equal(row.querySelector('.cad-rd-rank').textContent, '1');
+    assert.equal(row.querySelectorAll('.cad-rd-arrow').length, 2);
+    assert.equal(row.querySelector('.cad-rd-score').textContent, '63');
+    const title = row.querySelector('a.cad-rd-title');
+    assert.equal(title.textContent, 'A popular thread');
+    assert.match(title.getAttribute('href'), /tid=1001/);
+    assert.match(row.querySelector('.cad-rd-tag').textContent, /submitted .+ by Alice to r\/-7/);
+    assert.match(row.querySelector('.cad-rd-links').textContent, /63 comments/);
+    assert.match(row.querySelector('.cad-rd-links').textContent, /share/);
+    const submit = [...root.querySelectorAll('.cad-rd-submit')].find(b => b.textContent === 'Submit a new link');
+    submit.click();
+    assert.equal(board.cad.getPending().kind, 'thread');
+    assert.equal(board.cad.getPending().phase, 'compose');
+    const titleColor = board.window.getComputedStyle(title).color;
+    assert.match(titleColor, /rgb\(0,\s*0,\s*255\)|#0000ff/);
+
+    const threadHtml = `<!doctype html><html><head><title>Weekend - NGA</title></head><body>
+<div id="m_nav"><a class="nav_link" href="/thread.php?fid=-7">Hardware</a></div>
+<div id="m_posts">
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=101" id="postauthor0" class="author">Alice</a></td>
+<td class="c2" id="postcontainer0"><a name="l0"></a>
+<div class="postInfo"><span id="postdate0">2026-11-29 15:18</span></div>
+<div class="postcontent" id="postcontent0">opening thought</div></td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=303" id="postauthor1" class="author">UID:303</a></td>
+<td class="c2" id="postcontainer1"><a name="l1"></a>
+<div class="postInfo"><span id="postdate1">2026-11-29 16:02</span></div>
+<div class="postcontent" id="postcontent1"><div class="quote"><a href="nuke.php?func=ucp&amp;uid=101" class="userlink">Alice</a> <span class="xtxt silver">2026-11-29 15:18</span><br>opening thought</div>a reply</div>
+</td></tr></table>
+</div>
+<div id="m_pbtnbtm"><a href="/read.php?tid=9&amp;page=2">下一页(2)</a></div>
+</body></html>`;
+    const thread = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    thread.cad.boot();
+    const doc = thread.document;
+    assert.equal(doc.querySelector('.cad-rd-sub').textContent, 'r/hardware');
+    assert.match(doc.querySelector('.cad-rd-self').textContent, /opening thought/);
+    assert.match(doc.querySelector('.cad-rd-sortbar').textContent, /all 1 comments/);
+    assert.match(doc.querySelector('.cad-rd-sortbar').textContent, /sorted by: best/);
+    const comment = doc.querySelector('#cad-floor-1');
+    assert.ok(comment.classList.contains('cad-rd-nested'));
+    assert.equal(comment.querySelector('.cad-posthead'), null);
+    assert.equal(comment.querySelector('.cad-floor').textContent, '#1');
+    assert.equal(comment.querySelector('.cad-rd-author').textContent, thread.cad.pseudonym('303'));
+    assert.match(comment.querySelector('.cad-rd-tagline').textContent, /points/);
+    assert.ok(comment.querySelector('.cad-qline'));
+    assert.match(doc.querySelector('.cad-rd-more').textContent, /view more:/);
+    assert.equal(doc.querySelector('.cad-rd-next').textContent, 'next ›');
+    comment.querySelector('.cad-quote').click();
+    assert.equal(thread.cad.getPending().phase, 'compose');
+    assert.equal(thread.cad.getPending().quote.floor, 1);
+});

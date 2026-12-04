@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.2.0
-// @description  Disguise NGA forum pages as a Claude Code / Codex CLI session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
+// @version      4.3.0
+// @description  Disguise NGA forum pages as a Claude, Codex, or old-reddit session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
 // @match        *://ngabbs.com/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.2.0';
+    const VERSION = '4.3.0';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -404,6 +404,90 @@
         .cad-home-title { font-size:22px; }
         .cad-img { max-width:100%; }
         .cad-topbar { padding:0 8px; }
+    }
+
+    /* old.reddit. Light is the real look; dark is the same layout with night colors. */
+    #cad__root.cad-reddit { font-family:verdana,arial,helvetica,sans-serif; font-size:12px; line-height:1.35; letter-spacing:0; }
+    #cad__root.cad-reddit.cad-light {
+        --bg:#fff; --bg-input:#fff; --bg-side:#fff; --bg-elev:#fff;
+        --text:#222; --dim:#555; --faint:#888;
+        --accent:#369; --accent2:#369; --border:#e4e4e4; --border-strong:#ccc; --link:#0000ff;
+        --bullet:#888; --green:#390; --band:#eef3f8; --hover:#f6f7f8;
+        --card-bg:#fff; --user-bubble:#e7eef3; --quote-bg:transparent; --side-w:0px;
+    }
+    #cad__root.cad-reddit.cad-dark {
+        --bg:#1a1a1b; --bg-input:#1a1a1b; --bg-side:#1a1a1b; --bg-elev:#232324;
+        --text:#d7dadc; --dim:#a7a7a8; --faint:#818384;
+        --accent:#4fbcff; --accent2:#4fbcff; --border:#343536; --border-strong:#3a3b3c; --link:#4fbcff;
+        --bullet:#818384; --green:#46d160; --band:#1e3348; --hover:#272729;
+        --card-bg:#1a1a1b; --user-bubble:#23283a; --quote-bg:transparent; --side-w:0px;
+    }
+    .cad-reddit .cad-side { display:none !important; }
+    .cad-reddit .cad-measure { max-width:980px; padding:0 8px 12px; }
+    .cad-reddit .cad-body { padding:0; }
+    .cad-reddit .cad-topbar { height:auto; min-height:40px; padding:6px 14px; border-bottom:0; justify-content:flex-start; gap:14px; }
+    .cad-reddit.cad-light .cad-topbar { background:#cee3f8; }
+    .cad-reddit.cad-dark .cad-topbar { background:#1e3348; }
+    .cad-rd-logo { font-weight:700; font-size:20px; letter-spacing:-0.04em; font-family:verdana,arial,helvetica,sans-serif; display:inline-flex; align-items:center; gap:6px; }
+    .cad-reddit.cad-light .cad-rd-logo { color:#369; }
+    .cad-reddit.cad-dark .cad-rd-logo { color:#cee3f8; }
+    .cad-rd-snoo { width:20px; height:20px; border-radius:50%; background:#ff4500; display:inline-block; box-shadow:inset -4px -3px 0 rgba(0,0,0,.12); }
+    .cad-rd-sub { font-weight:700; font-size:16px; }
+    .cad-reddit.cad-light .cad-rd-sub { color:#000; }
+    .cad-reddit.cad-dark .cad-rd-sub { color:#d7dadc; }
+    .cad-rd-wrap { display:flex; align-items:flex-start; gap:16px; }
+    .cad-rd-main { flex:1; min-width:0; }
+    .cad-rd-side { width:300px; flex-shrink:0; }
+    .cad-rd-tabs { display:flex; gap:2px; margin:8px 0 6px; border-bottom:1px solid var(--border); }
+    .cad-rd-tab { border:1px solid transparent; border-bottom:0; background:transparent; color:var(--link); font:inherit; font-size:12px; padding:3px 10px 4px; cursor:pointer; }
+    .cad-rd-tab-on { background:var(--bg); border-color:var(--border); color:var(--text); font-weight:700; margin-bottom:-1px; }
+    .cad-rd-row { display:flex; gap:8px; padding:6px 4px; border-bottom:1px solid var(--border); }
+    .cad-rd-rank { width:28px; text-align:right; color:var(--faint); font-size:14px; padding-top:2px; }
+    .cad-rd-votes { width:40px; display:flex; flex-direction:column; align-items:center; color:#c6c6c6; line-height:1; }
+    .cad-reddit.cad-dark .cad-rd-votes { color:#5c5c5e; }
+    .cad-rd-arrow { border:0; background:none; color:inherit; font-size:14px; padding:0; cursor:default; line-height:1; }
+    .cad-rd-score { color:var(--dim); font-size:12px; font-weight:700; margin:2px 0; }
+    .cad-rd-entry { min-width:0; flex:1; }
+    .cad-rd-title { color:#0000ff; font-size:16px; text-decoration:none; }
+    .cad-reddit.cad-light .cad-rd-title:visited { color:#551a8b; }
+    .cad-reddit.cad-dark .cad-rd-title { color:#4fbcff; }
+    .cad-reddit.cad-dark .cad-rd-title:visited { color:#c58af9; }
+    .cad-rd-title:hover { text-decoration:underline; }
+    .cad-rd-tag, .cad-rd-links, .cad-rd-tagline { font-size:10px; color:var(--faint); margin-top:2px; }
+    .cad-rd-links button, .cad-rd-links a, .cad-rd-links span, .cad-rd-tag button { border:0; background:none; color:var(--faint); font:inherit; font-size:10px; padding:0; margin:0 8px 0 0; cursor:pointer; text-decoration:none; }
+    .cad-reddit.cad-light .cad-rd-links a { color:#888; }
+    .cad-rd-links button:hover, .cad-rd-links a:hover, .cad-rd-tag button:hover { text-decoration:underline; }
+    .cad-rd-author { color:#369; font-weight:700; }
+    .cad-reddit.cad-dark .cad-rd-author { color:#4fbcff; }
+    .cad-rd-box { border:1px solid var(--border); background:var(--bg-elev); margin-top:10px; font-size:11px; }
+    .cad-rd-boxhead { background:#e8f0f8; color:#369; font-weight:700; padding:4px 8px; }
+    .cad-reddit.cad-dark .cad-rd-boxhead { background:#1e3348; color:#cee3f8; }
+    .cad-rd-box p { margin:8px; color:var(--dim); }
+    .cad-rd-submit { display:block; width:calc(100% - 16px); margin:6px 8px; border:1px solid #ccc; background:#f4f4f4; color:#369; font:inherit; font-size:11px; font-weight:700; padding:4px 8px; cursor:pointer; text-align:center; }
+    .cad-reddit.cad-dark .cad-rd-submit { background:#272729; border-color:#3a3b3c; color:#4fbcff; }
+    .cad-rd-linkpost { display:flex; gap:8px; padding:8px 0 10px; }
+    .cad-rd-self { background:#e7eef3; border:1px solid #d5e2ee; padding:8px 10px; margin:6px 0; font-size:12px; color:var(--text); }
+    .cad-reddit.cad-dark .cad-rd-self { background:#23283a; border-color:#343536; }
+    .cad-rd-sortbar { background:#f6f7f8; border:1px solid var(--border); padding:4px 8px; font-size:11px; color:var(--dim); margin:4px 0 8px; }
+    .cad-reddit.cad-dark .cad-rd-sortbar { background:#232324; }
+    .cad-rd-comment { margin:0 0 10px; padding:2px 0 6px 8px; }
+    .cad-rd-nested { margin-left:14px; border-left:1px solid #edeff1; padding-left:10px; }
+    .cad-reddit.cad-dark .cad-rd-nested { border-left-color:#343536; }
+    .cad-rd-tagline .cad-floor { color:var(--faint); font-weight:400; font-size:10px; background:none; border:0; padding:0 0 0 6px; font-family:verdana,arial,helvetica,sans-serif; }
+    .cad-reddit .cad-qline { border:0; border-left:2px solid #ccc; border-radius:0; background:transparent; margin:4px 0 6px; padding:0 0 0 8px; color:#888; font-size:11px; line-height:1.4; }
+    .cad-reddit .cad-qhead { color:#888; font-size:10px; font-weight:400; }
+    .cad-reddit .cad-text { font-size:12px; line-height:1.45; letter-spacing:0; }
+    .cad-rd-more { margin:12px 0 4px; font-size:12px; color:var(--dim); }
+    .cad-rd-next { border:0; background:none; color:var(--link); font:inherit; font-size:12px; cursor:pointer; padding:0; }
+    .cad-rd-next:hover { text-decoration:underline; }
+    .cad-reddit .cad-pagesep { opacity:.7; margin:10px 0; font-size:10px; }
+    .cad-reddit .cad-composer-box { border-radius:2px; box-shadow:none; }
+    .cad-reddit .cad-send { border-radius:2px; background:#cee3f8; color:#369; }
+    .cad-reddit.cad-dark .cad-send { background:#1e3348; color:#cee3f8; }
+    .cad-reddit.cad-light .cad-statusbar { background:#f6f7f8; border-top:1px solid #e4e4e4; }
+    @media (max-width:760px) {
+        .cad-rd-side { display:none; }
+        .cad-rd-rank { display:none; }
     }
     `;
 
@@ -1391,6 +1475,38 @@
         return 'user';
     }
 
+    function shownAuthor(name, uid) {
+        const id = uid || (isUidLabel(name) ? String(name).replace(/\D+/g, '') : '');
+        return displayName(name, id);
+    }
+
+    // r/<latin slug> when the board name has one, otherwise r/<fid>.
+    function subredditName(board, fid) {
+        const ascii = tidyName(board || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 21);
+        if (ascii.length >= 3) return 'r/' + ascii;
+        const id = String(fid || '').trim();
+        return 'r/' + (id || 'nga');
+    }
+
+    function agoLabel(dateStr) {
+        const m = String(dateStr || '').match(/(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+        if (!m) return 'some time ago';
+        const then = new Date(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0));
+        const diff = Date.now() - then.getTime();
+        if (!Number.isFinite(diff) || diff < 0) return 'just now';
+        const mins = Math.round(diff / 60000);
+        if (mins < 1) return 'just now';
+        if (mins < 60) return mins + (mins === 1 ? ' minute ago' : ' minutes ago');
+        const hrs = Math.round(mins / 60);
+        if (hrs < 48) return hrs + (hrs === 1 ? ' hour ago' : ' hours ago');
+        const days = Math.round(hrs / 24);
+        if (days < 45) return days + (days === 1 ? ' day ago' : ' days ago');
+        const months = Math.round(days / 30);
+        if (months < 18) return months + (months === 1 ? ' month ago' : ' months ago');
+        const years = Math.max(1, Math.round(days / 365));
+        return years + (years === 1 ? ' year ago' : ' years ago');
+    }
+
     function extractTopics(doc, baseUrl) {
         doc = doc || document;
         baseUrl = baseUrl || location.href;
@@ -2275,7 +2391,7 @@
     }
 
     /* ================= commands ================= */
-    const CMDS = ['help', 'home', 'search:', 'board', 'board list', 'board add', 'board del', 'board fid', 'next page', 'prev page', 'go page', 'open', 'ls', 'top', 'floor', 'sort reply', 'sort post', 'author', 'author off', 'reply', 'quote', 'post', 'bookmark', 'bookmark list', 'unbookmark', 'vote', 'noti', 'user', 'send', 'theme', 'claude', 'codex', 'dark', 'light', 'img', 'op', 'expand', 'vim', 'autopage', 'compact', 'pause', 'togglekey', 'clear', 'exit', 'version', 'pwd', 'whoami'];
+    const CMDS = ['help', 'home', 'search:', 'board', 'board list', 'board add', 'board del', 'board fid', 'next page', 'prev page', 'go page', 'open', 'ls', 'top', 'floor', 'sort reply', 'sort post', 'author', 'author off', 'reply', 'quote', 'post', 'bookmark', 'bookmark list', 'unbookmark', 'vote', 'noti', 'user', 'send', 'theme', 'claude', 'codex', 'reddit', 'dark', 'light', 'img', 'op', 'expand', 'vim', 'autopage', 'compact', 'pause', 'togglekey', 'clear', 'exit', 'version', 'pwd', 'whoami'];
     const NEEDS_ARG = new Set(['search:', 'board', 'board add', 'board del', 'board fid', 'go page', 'open', 'floor', 'author', 'reply', 'quote', 'post', 'vote', 'user', 'togglekey']);
 
     function helpOut() {
@@ -2300,7 +2416,7 @@
             line(esc('user [uid|name] · whoami · noti'), 'cad-dim'),
             line('<b>view</b>', 'cad-sect'),
             line(esc('img · op · expand · vim · autopage · compact · pause'), 'cad-dim'),
-            line(esc('theme · claude · codex · dark · light · togglekey <key>'), 'cad-dim'),
+            line(esc('theme · claude · codex · reddit · dark · light · togglekey <key>'), 'cad-dim'),
             line('<b>keys</b>', 'cad-sect'),
             line(esc('` toggles outside text fields. Esc closes help or a draft, then covers.'), 'cad-dim'),
             line(esc('Ctrl+[ leaves the prompt. Tab completes. Click a post to expand it.'), 'cad-dim'),
@@ -3601,6 +3717,7 @@
         }
         else if (m === 'claude' || m === 'style claude') { store.style = 'claude'; applyAttrs(); out = [line('style → claude', 'cad-faint')]; }
         else if (m === 'codex' || m === 'style codex') { store.style = 'codex'; applyAttrs(); out = [line('style → codex', 'cad-faint')]; }
+        else if (m === 'reddit' || m === 'style reddit') { store.style = 'reddit'; store.mode = 'light'; applyAttrs(); if (store.on) setFavicon(true); out = [line('style → reddit', 'cad-faint')]; }
         else if (m === 'dark') { store.mode = 'dark'; applyAttrs(); out = [line('mode → dark', 'cad-faint')]; }
         else if (m === 'light') { store.mode = 'light'; applyAttrs(); out = [line('mode → light', 'cad-faint')]; }
         else if (m === 'img' || m === 'images') {
@@ -3675,7 +3792,13 @@
     }
 
     /* ================= chrome ================= */
-    function fakeTitle() { return store.style === 'claude' ? '✻ Claude Code' : 'Codex CLI'; }
+    function fakeTitle() {
+        if (store.style === 'reddit') return 'reddit';
+        return store.style === 'claude' ? '✻ Claude Code' : 'Codex CLI';
+    }
+    const REDDIT_FAVICON = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ff4500"/><circle cx="24" cy="28" r="4" fill="#fff"/><circle cx="40" cy="28" r="4" fill="#fff"/><path d="M22 42c4 5 16 5 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+    );
 
     function setFavicon(on) {
         let link = document.querySelector('link[rel*="icon"]');
@@ -3686,7 +3809,7 @@
                 link.rel = 'icon';
                 (document.head || document.documentElement).appendChild(link);
             }
-            link.href = FAVICON;
+            link.href = store.style === 'reddit' ? REDDIT_FAVICON : FAVICON;
             document.title = fakeTitle();
         } else {
             if (origIcon !== null && link) link.href = origIcon;
@@ -3700,7 +3823,7 @@
         if (root) root.className = 'cad-' + store.style + ' cad-' + store.mode + (covered ? ' cad-covered' : '');
     }
 
-    const THEME_ORDER = ['claude-dark', 'claude-light', 'codex-dark', 'codex-light'];
+    const THEME_ORDER = ['claude-dark', 'claude-light', 'codex-dark', 'codex-light', 'reddit-light', 'reddit-dark'];
     function cycleTheme() {
         const cur = store.style + '-' + store.mode;
         const nxt = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1 + THEME_ORDER.length) % THEME_ORDER.length];
@@ -4772,6 +4895,121 @@
         <div class="cad-line cad-faint">board add reads the fid from the URL, the reply form, or the breadcrumb.</div>
     </div>`;
 
+    function boardBlurb(board) {
+        const meta = document.querySelector('meta[name="description"]');
+        let t = meta ? tidyName(meta.getAttribute('content') || '') : '';
+        if (!t || t.length > 180 || /NGA/.test(t)) t = '';
+        return t || ('Threads from ' + (board || 'this board') + '.');
+    }
+
+    function pointCount(p) {
+        const n = Number(p && p.likes);
+        if (p && p.likes !== '' && p.likes != null && Number.isFinite(n)) return String(Math.abs(n));
+        return '1';
+    }
+
+    const RedditTabs = () => {
+        const sort = viewBits().sort;
+        const tab = (id, label, cmd) => html`<button type="button" class=${'cad-rd-tab' + (((id === 'new' && sort === 'latest post') || (id === 'hot' && sort !== 'latest post')) ? ' cad-rd-tab-on' : '')} onClick=${cmd ? () => runCmd(cmd) : null}>${label}</button>`;
+        return html`<div class="cad-rd-tabs">${tab('hot', 'hot', 'sort reply')}${tab('new', 'new', 'sort post')}${tab('rising', 'rising', '')}${tab('top', 'top', '')}</div>`;
+    };
+
+    const RedditMore = () => {
+        const bounds = pagerBounds();
+        if (bounds.max > 0 && bounds.cur >= bounds.max && !bounds.hasNext) return null;
+        return html`<div class="cad-rd-more">view more: <button type="button" class="cad-rd-next" onClick=${() => pageNav(1)}>next ›</button></div>`;
+    };
+
+    const RedditSide = ({ sub, board }) => html`<aside class="cad-rd-side">
+        <div class="cad-rd-box">
+            <div class="cad-rd-boxhead">${sub}</div>
+            <p>${boardBlurb(board)}</p>
+            <button type="button" class="cad-rd-submit" onClick=${() => runCmd('post')}>Submit a new link</button>
+            <button type="button" class="cad-rd-submit" onClick=${() => runCmd('post')}>Submit a new text post</button>
+        </div>
+    </aside>`;
+
+    const RedditTopic = ({ t, i, sub }) => html`<div class="cad-rd-row">
+        <div class="cad-rd-rank">${i + 1}</div>
+        <div class="cad-rd-votes"><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▲</button><div class="cad-rd-score">${t.replies || '0'}</div><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▼</button></div>
+        <div class="cad-rd-entry">
+            <a class="cad-rd-title" href=${t.href}>${t.title}</a>
+            <div class="cad-rd-tag">submitted ${agoLabel(t.postDate)} by <span class="cad-rd-author">${shownAuthor(t.author)}</span> to ${sub}</div>
+            <div class="cad-rd-links"><a href=${t.href}>${t.replies || '0'} comments</a><button type="button">share</button><button type="button">save</button><button type="button">hide</button><button type="button">report</button></div>
+        </div>
+    </div>`;
+
+    const RedditComment = ({ p }) => html`<article id=${'cad-floor-' + p.floor} class=${'cad-rd-comment' + ((p.quotes && p.quotes.length) ? ' cad-rd-nested' : '')}>
+        <div class="cad-rd-tagline"><button type="button" class="cad-action cad-author cad-rd-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${pointCount(p)} points ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span></div>
+        ${(p.quotes || []).map(q => html`<${Quote} q=${q} />`)}
+        <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+        <div class="cad-rd-links">
+            <button type="button">permalink</button>
+            <button type="button">embed</button>
+            <button type="button" onClick=${() => runCmd('bookmark')}>save</button>
+            <button type="button">report</button>
+            <button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button>
+            <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button>
+        </div>
+    </article>`;
+
+    const RedditListing = ({ data }) => {
+        const sub = subredditName(data.board, pageFid());
+        let n = 0;
+        const rows = [];
+        (data.topics || []).forEach(t => {
+            if (t.sep) rows.push(html`<${PageSep} key=${t.sep} label=${t.sep} />`);
+            else { rows.push(html`<${RedditTopic} key=${t.href || ('t' + n)} t=${t} i=${n} sub=${sub} />`); n += 1; }
+        });
+        return html`<div class="cad-rd-wrap">
+            <div class="cad-rd-main">
+                <${RedditTabs} />
+                ${rows}
+                <${RedditMore} />
+            </div>
+            <${RedditSide} sub=${sub} board=${data.board} />
+        </div>`;
+    };
+
+    const RedditThread = ({ data }) => {
+        const sub = subredditName(pageBoardName() || '', pageFid());
+        const list = visiblePosts(data);
+        const op = list.find(p => !p.sep && p.floor === 0) || list.find(p => !p.sep) || null;
+        let passed = !op;
+        const comments = [];
+        list.forEach(p => {
+            if (!passed) { if (p === op) passed = true; return; }
+            comments.push(p);
+        });
+        const n = comments.filter(p => !p.sep).length;
+        return html`<div class="cad-rd-wrap">
+            <div class="cad-rd-main">
+                ${op ? html`<div class="cad-rd-linkpost" id=${'cad-floor-' + op.floor}>
+                    <div class="cad-rd-votes"><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▲</button><div class="cad-rd-score">${pointCount(op)}</div><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▼</button></div>
+                    <div class="cad-rd-entry">
+                        <div class="cad-rd-title">${data.title || 'thread'}</div>
+                        <div class="cad-rd-self"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>
+                        <div class="cad-rd-tag">submitted ${agoLabel(op.date)} by <button type="button" class="cad-action cad-author cad-rd-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> to ${sub} <span class="cad-floor">#${op.floor}</span></div>
+                        <div class="cad-rd-links"><span>${n} comments</span><button type="button">share</button><button type="button" onClick=${() => runCmd('bookmark')}>save</button><button type="button">hide</button><button type="button">report</button></div>
+                    </div>
+                </div>` : null}
+                <div class="cad-rd-sortbar">all ${n} comments<span style="float:right">sorted by: best</span></div>
+                ${comments.map(p => p.sep
+                    ? html`<${PageSep} key=${p.sep} label=${p.sep} />`
+                    : html`<${RedditComment} key=${p.id} p=${p} />`)}
+                <${RedditMore} />
+            </div>
+            <${RedditSide} sub=${sub} board=${pageBoardName() || ''} />
+        </div>`;
+    };
+
+    const RedditView = ({ data }) => {
+        if (data.kind === 'home') return html`<${HomeView} />`;
+        if (data.kind === 'topics') return html`<${RedditListing} data=${data} />`;
+        if (data.kind === 'posts') return html`<${RedditThread} data=${data} />`;
+        return html`<div class="cad-rd-tag">No thread or board list.</div>`;
+    };
+
     const ClaudeView = ({ data }) => {
         const cwd = cwdFor(data);
         if (data.kind === 'home') {
@@ -4913,10 +5151,10 @@
     const InputBar = () => {
         const placeholder = pendingReply && pendingReply.phase === 'confirm'
             ? 'y sends, n cancels'
-            : (store.style === 'claude' ? 'Reply to Claude or type /command...' : 'Ask Codex to do anything or type /command...');
+            : (store.style === 'reddit' ? 'comment or type /command...' : (store.style === 'claude' ? 'Reply to Claude or type /command...' : 'Ask Codex to do anything or type /command...'));
         const slash = typed.trim().startsWith('/') ? slashHits(typed).slice(0, 10) : [];
         if (slashIndex >= slash.length) slashIndex = Math.max(0, slash.length - 1);
-        const modelLabel = store.style === 'claude' ? 'Claude Sonnet 4.5 ⌄' : 'gpt-5-codex · medium ⌄';
+        const modelLabel = store.style === 'reddit' ? 'old reddit ⌄' : (store.style === 'claude' ? 'Claude Sonnet 4.5 ⌄' : 'gpt-5-codex · medium ⌄');
         return html`<div class="cad-inputbar" onClick=${() => { if (inputEl) inputEl.focus(); }}>
             ${slash.length ? html`<div class="cad-slash" role="listbox" aria-label="Commands">${slash.map((c, i) => html`<button type="button" role="option" aria-selected=${i === slashIndex} class=${'cad-slash-item' + (i === slashIndex ? ' cad-slash-on' : '')} onMouseDown=${e => { e.preventDefault(); applyCompletion(c, true); }}><span class="cad-slash-cmd">${'/' + c}</span>${NEEDS_ARG.has(c) ? html`<span class="cad-slash-hint">arg</span>` : null}</button>`)}</div>` : null}
             <div class="cad-composer-box">
@@ -4946,9 +5184,9 @@
                     onBlur=${() => { focused = false; }}></textarea>
                 <div class="cad-composer-foot">
                     <div class="cad-composer-meta">
-                        <span>${store.style === 'claude' ? 'Local workspace' : 'Local · worktree'}</span>
+                        <span>${store.style === 'reddit' ? 'reddit' : (store.style === 'claude' ? 'Local workspace' : 'Local · worktree')}</span>
                         <span>·</span>
-                        <span>Enter runs</span>
+                        <span>${store.style === 'reddit' ? 'y confirms' : 'Enter runs'}</span>
                     </div>
                     <div class="cad-composer-right">
                         <button type="button" class="cad-model-pill" title="Switch client style" onClick=${e => { e.stopPropagation(); cycleTheme(); }}>
@@ -5002,7 +5240,7 @@
         return html`<aside class=${'cad-side' + (sideOpen ? ' cad-side-open' : '')}>
             <div class="cad-side-top">
                 <span class="cad-traffic" aria-hidden="true"><i></i><i></i><i></i></span>
-                <button type="button" class="cad-action" title="Switch client style" onClick=${() => cycleTheme()}>${store.style === 'claude' ? 'Codex' : 'Claude'}</button>
+                <button type="button" class="cad-action" title="Switch client style" onClick=${() => cycleTheme()}>${(() => { const i = THEME_ORDER.indexOf(store.style + '-' + store.mode); return THEME_ORDER[(i + 1 + THEME_ORDER.length) % THEME_ORDER.length].split('-')[0]; })()}</button>
             </div>
             <div class="cad-brand">
                 ${store.style === 'claude' ? html`<${ClaudeLogo} size=${19} />` : html`<${CodexLogo} size=${19} />`}
@@ -5033,6 +5271,13 @@
     };
 
     const TopBar = ({ data }) => {
+        if (store.style === 'reddit') {
+            const sub = subredditName((data && data.board) || pageBoardName() || '', pageFid());
+            return html`<div class="cad-topbar cad-rd-header">
+                <span class="cad-rd-logo"><span class="cad-rd-snoo" aria-hidden="true"></span>reddit</span>
+                <span class="cad-rd-sub">${sub}</span>
+            </div>`;
+        }
         const title = data && data.kind === 'posts' ? (data.title || 'New chat')
             : data && data.kind === 'topics' ? (data.board || 'Board')
             : data && data.kind === 'home' ? 'Boards'
@@ -5085,7 +5330,7 @@
                 <div class="cad-body" id="cad__body" ref=${el => { bodyEl = el; }} onScroll=${onBodyScroll}>
                     <div class="cad-measure">
                         <${ReplyDock} />
-                        ${store.style === 'claude' ? html`<${ClaudeView} data=${data} />` : html`<${CodexView} data=${data} />`}
+                        ${store.style === 'reddit' ? html`<${RedditView} data=${data} />` : (store.style === 'claude' ? html`<${ClaudeView} data=${data} />` : html`<${CodexView} data=${data} />`)}
                         <${AutoLoadState} />
                     </div>
                 </div>
@@ -5241,6 +5486,8 @@
             isUidLabel,
             pseudonym,
             displayName,
+            subredditName,
+            agoLabel,
             getPanel: () => panel,
             loadNextPage,
             appendPage,

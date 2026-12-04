@@ -76,7 +76,7 @@ user [uid|名字]            uid、属地、本页楼层、资料链接
 whoami
 noti                       从页面上的通知链接，或通知页，列出帖子
 img · expand · vim · autopage · compact · pause
-theme · claude · codex · dark · light · togglekey <键>
+theme · claude · codex · reddit · dark · light · togglekey <键>
 y · n · edit               发送、取消，或回到预览前的编辑
 clear · exit · version · pwd
 ```
