@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.1.7
+// @version      4.1.8
 // @description  Disguise NGA forum pages as a Claude Code / Codex CLI session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.1.7';
+    const VERSION = '4.1.8';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -396,6 +396,53 @@
     }
     `;
 
+    // NGA sends a board or thread through /misc/adpage_insert_*.html?<target>
+    // before the real page. The disguise used to cover that interstitial, which
+    // hides 「点此跳过广告」 and, because meta refresh is stripped below, also
+    // cancels the timed skip. Follow the target when it stays on NGA; otherwise
+    // leave the native page alone.
+    function isAdPage(href) {
+        try {
+            const u = new URL(href || location.href, 'https://bbs.nga.cn/');
+            return /\/misc\/adpage/i.test(u.pathname);
+        } catch (err) {
+            return /\/misc\/adpage/i.test(String(href || ''));
+        }
+    }
+
+    function adSkipTarget(href) {
+        const raw = String(href || '');
+        let target = '';
+        const abs = raw.match(/\/misc\/adpage[^?#]*\?(?:\d+)?(https?:\/\/\S+)/i);
+        if (abs) target = abs[1];
+        else {
+            const rel = raw.match(/\/misc\/adpage[^?#]*\?(?:\d+)?(\/[^\s#]+)/i);
+            if (rel) {
+                try { target = new URL(rel[1], raw).href; } catch (err) { target = ''; }
+            }
+        }
+        if (!target) return '';
+        try { target = decodeURIComponent(target); } catch (err) { /* already plain */ }
+        try {
+            const u = new URL(target);
+            if (!/^https?:$/i.test(u.protocol)) return '';
+            if (/\/misc\/adpage/i.test(u.pathname)) return '';
+            if (!/(^|\.)(nga\.cn|ngabbs\.com|ngacn\.cc|178\.com)$/i.test(u.hostname)) return '';
+            return u.href;
+        } catch (err) { return ''; }
+    }
+
+    function skipAdInterstitial() {
+        if (!isAdPage()) return false;
+        const target = adSkipTarget(location.href);
+        if (target && target !== location.href) {
+            try { location.replace(target); } catch (err) { /* the native skip link stays on the page */ }
+        }
+        return true;
+    }
+
+    const adPage = skipAdInterstitial();
+
     let startupGuard = null;
     const injectStyle = () => {
         const add = () => {
@@ -414,12 +461,13 @@
             obs.observe(document, { childList: true });
         }
     };
-    injectStyle();
+    if (!adPage) injectStyle();
 
     // Hide the forum as soon as <html> exists. Main already waits for documentElement
     // before observing; this keeps that guard and still drops the class if boot never paints an input.
+    // Ad interstitials stay visible so the skip control is not covered.
     const armEarlyHide = () => {
-        if (!store.on || !document.documentElement) return;
+        if (adPage || isAdPage() || !store.on || !document.documentElement) return;
         document.documentElement.classList.add('cad-on');
     };
     if (!TEST) {
@@ -454,7 +502,7 @@
             bootObs.observe(document, { childList: true });
         }
     };
-    stripMetaRefresh();
+    if (!adPage && !isAdPage()) stripMetaRefresh();
 
     const vendored = (() => {
         const exports = {};
@@ -744,7 +792,13 @@
     }
 
     function cleanText(s) {
-        const lines = String(s || '').split(String.fromCharCode(0x200b)).join('').split('\n').map(l => l.trimEnd());
+        // NGA stores ordinary spaces as the literal characters "&#160;" inside
+        // BBCode (double-encoded &amp;#160;). ubbcode turns those into spaces
+        // when it runs; a DOMParser fetch never runs it.
+        const lines = String(s || '')
+            .replace(/&amp;#160;|&#160;|&amp;nbsp;|&nbsp;/gi, ' ')
+            .replace(/\u00a0/g, ' ')
+            .split(String.fromCharCode(0x200b)).join('').split('\n').map(l => l.trimEnd());
         const invis = /^\s*$/;
         while (lines.length && invis.test(lines[0])) lines.shift();
         while (lines.length && invis.test(lines[lines.length - 1])) lines.pop();
@@ -798,6 +852,122 @@
             return '%%IMG' + (imgs.length - 1) + '%%';
         });
         return { text: cleanText(stripQuoteHeader(raw)), imgs };
+    }
+
+    // A fetched read.php still has the server BBCode in .postcontent. NGA's own
+    // ubbcode.bbsCode turns that into .quote / userlink / br on the live page,
+    // after document scripts run. DOMParser does not run those scripts, so the
+    // autopage path has to do the same conversion before the HTML extractor.
+    function looksLikeRawUbb(node) {
+        if (!node || !node.querySelectorAll) return false;
+        const kids = [...node.querySelectorAll('*')];
+        if (kids.some(el => el.tagName !== 'BR')) return false;
+        const t = node.textContent || '';
+        return /\[\/?(?:quote|b|i|u|url|img|code|collapse|list)\]/i.test(t)
+            || /\[(?:pid|uid|tid|img|url|s)(?:=|:)[^\]]{0,80}\]/i.test(t)
+            || t.indexOf('&#160;') >= 0;
+    }
+
+    function ubbSource(node) {
+        let s = node.innerHTML || node.textContent || '';
+        s = s.replace(/<br\s*\/?>/gi, '\n');
+        s = s.replace(/<[^>]+>/g, '');
+        s = s.replace(/&amp;#160;|&#160;|&amp;nbsp;|&nbsp;/gi, ' ').replace(/\u00a0/g, ' ');
+        s = s.replace(/&amp;#(\d{2,8});|&#(\d{2,8});/g, (all, a, b) => {
+            const c = parseInt(a || b, 10);
+            if ((c > 127 && c < 19968) || (c > 40869 && c < 65536)) return String.fromCharCode(c);
+            if (c > 65535 && c < 1114112) return String.fromCodePoint(c);
+            return all;
+        });
+        s = s.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'");
+        return s;
+    }
+
+    function ubbAttr(s) {
+        return esc(s).replace(/"/g, '&quot;');
+    }
+
+    function ubbReplyChrome(pidSpec, uid, name, time) {
+        const pid = String(pidSpec || '').split(',')[0].replace(/\D/g, '');
+        const href = '/read.php?pid=' + pid;
+        const when = String(time || '').trim();
+        return '<a class="block_txt block_txt_c2" title="打开链接" href="' + href + '">+</a>'
+            + '<a class="block_txt block_txt_c0" title="快速浏览这个帖子" href="' + href + '">R</a> by '
+            + '<a href="nuke.php?func=ucp&amp;uid=' + String(uid).replace(/\D/g, '') + '" class="userlink">' + esc(name) + '</a>'
+            + (when ? ' <span class="xtxt silver">' + esc(when) + '</span>' : '')
+            + '<br><br>';
+    }
+
+    function renderRawUbb(src) {
+        let s = String(src || '');
+        const slots = [];
+        const slot = html => {
+            slots.push(html);
+            return '\u0000' + (slots.length - 1) + '\u0000';
+        };
+        const timeTail = '(?:\\[([^\\]]+)\\]|\\(([^)]+)\\))';
+        let guard = 0;
+        const quoteRe = /\[quote\]((?:(?!\[quote\])[\s\S])*?)\[\/quote\]/i;
+        while (quoteRe.test(s) && guard++ < 8) {
+            s = s.replace(quoteRe, (_, inner) => {
+                const headerRe = new RegExp('^\\s*\\[(?:pid|tid)=([\\d,]+)\\](?:Reply|Topic)\\[\\/(?:pid|tid)\\]\\s*(?:\\[b\\])?\\s*Post by\\s*\\[uid=(\\d+)\\]([\\s\\S]*?)\\[\\/uid\\]\\s*' + timeTail + '\\s*:?\\s*(?:\\[\\/b\\])?\\s*', 'i');
+                const header = inner.match(headerRe);
+                let body = inner;
+                let chrome = '';
+                if (header) {
+                    chrome = ubbReplyChrome(header[1], header[2], header[3], header[4] || header[5]);
+                    body = inner.slice(header[0].length);
+                }
+                const innerHtml = renderRawUbb(body);
+                return slot('<div class="quote">' + chrome + innerHtml + '</div>');
+            });
+        }
+        const replyRe = new RegExp('\\[b\\]\\s*Reply to\\s*\\[(?:pid|tid)=([\\d,]+)\\](?:Reply|Topic)\\[\\/(?:pid|tid)\\]\\s*Post by\\s*\\[uid=(\\d+)\\]([\\s\\S]*?)\\[\\/uid\\]\\s*' + timeTail + '\\s*:?\\s*\\[\\/b\\]', 'gi');
+        s = s.replace(replyRe, (_, pidSpec, uid, name, brack, paren) => slot('Reply to ' + ubbReplyChrome(pidSpec, uid, name, brack || paren)));
+        s = s.replace(/\[uid=(\d+)\]([\s\S]*?)\[\/uid\]/gi, (_, uid, name) => slot('<a href="nuke.php?func=ucp&amp;uid=' + uid + '" class="userlink">' + esc(name) + '</a>'));
+        s = s.replace(/\[(?:pid|tid)=([\d,]+)\]([\s\S]*?)\[\/(?:pid|tid)\]/gi, (_, spec) => {
+            const pid = String(spec).split(',')[0].replace(/\D/g, '');
+            return slot('<a class="block_txt" href="/read.php?pid=' + pid + '">+</a><a class="block_txt" href="/read.php?pid=' + pid + '">R</a>');
+        });
+        s = s.replace(/\[img\]\s*([^[\]]+?)\s*\[\/img\]/gi, (_, u) => slot('<img src="' + ubbAttr(String(u).trim()) + '" alt="">'));
+        s = s.replace(/\[url=([^[\]]+)\]([\s\S]*?)\[\/url\]/gi, (_, href, text) => {
+            const label = String(text || '').trim();
+            const link = String(href || '').trim();
+            return slot(esc(label) + (label && label !== link ? ' ' + esc(link) : ''));
+        });
+        s = s.replace(/\[url\]([\s\S]*?)\[\/url\]/gi, (_, href) => slot(esc(href)));
+        s = s.replace(/\[code\]([\s\S]*?)\[\/code\]/gi, (_, code) => slot('<pre>' + esc(code) + '</pre>'));
+        s = s.replace(/\[s:[^\]:]{0,12}:([^\]]+)\]/gi, '[$1]');
+        s = s.replace(/\[s:(\d+)\]/gi, '[$1]');
+        const unwrap = (re) => {
+            let n = 0;
+            let prev = '';
+            while (s !== prev && n++ < 6) {
+                prev = s;
+                s = s.replace(re, '$1');
+            }
+        };
+        unwrap(/\[(?:b|i|u|del|h|strike|sub|sup)\]([\s\S]*?)\[\/(?:b|i|u|del|h|strike|sub|sup)\]/gi);
+        unwrap(/\[(?:color|size|font|align|collapse|list)(?:=[^\]]*)?\]([\s\S]*?)\[\/(?:color|size|font|align|collapse|list)\]/gi);
+        s = s.replace(/\[\*\]/g, '\n');
+        s = esc(s).replace(/\n/g, '<br>');
+        return s.replace(/\u0000(\d+)\u0000/g, (_, i) => slots[+i] || '');
+    }
+
+    function materializeUbb(node) {
+        if (!looksLikeRawUbb(node)) return node;
+        const clone = node.cloneNode(true);
+        clone.innerHTML = renderRawUbb(ubbSource(node));
+        return clone;
+    }
+
+    // postcontentandsubjectN wraps the subject and the body. The body is the
+    // .postcontent node; the wrapper's id also starts with "postcontent".
+    function postContentNode(b) {
+        if (!b || !b.querySelector) return null;
+        return b.querySelector('.postcontent')
+            || b.querySelector('[id^="postcontent"]:not([id^="postcontentand"])')
+            || b.querySelector('[id^="postcontent"]');
     }
 
     function cleanTitle(t) {
@@ -966,6 +1136,7 @@
     function parsePostArgs(doc) {
         doc = doc || document;
         const byFloor = Object.create(null);
+        const byNode = Object.create(null);
         let topicAuthor = '';
         let topicTid = '';
         let topicReplies = '';
@@ -989,7 +1160,7 @@
                 const pid = String(args[10] == null ? '' : args[10]).replace(/\D+/g, '');
                 const uid = String(args[13] == null ? '' : args[13]).replace(/\D+/g, '');
                 const postTs = args[14];
-                byFloor[floor] = {
+                const info = {
                     floor,
                     pid: pid === '' ? '' : pid,
                     uid,
@@ -998,9 +1169,28 @@
                     recommend: args[15] || '',
                     type: args[11] || '',
                 };
+                byFloor[floor] = info;
+                // proc(i, $('postcontainerN'), ...). On a normal page N is the
+                // thread floor. A fetched page sometimes numbers the nodes from
+                // 1 while `i` stays the real floor; key both ways.
+                for (let n = 1; n <= 7; n++) {
+                    const id = String(args[n] || '').trim();
+                    if (id && /^[A-Za-z][\w:-]*$/.test(id)) byNode[id] = info;
+                }
             });
         }
-        return { byFloor, topicAuthor, topicTid, topicReplies };
+        return { byFloor, byNode, topicAuthor, topicTid, topicReplies };
+    }
+
+    function postArgForBox(b, postArgs) {
+        const byNode = postArgs && postArgs.byNode;
+        if (!byNode || !b || !b.querySelectorAll) return null;
+        if (b.id && byNode[b.id]) return byNode[b.id];
+        const nodes = b.querySelectorAll('[id^="postcontainer"], [id^="postcontent"], [id^="postauthor"], [id^="post1strow"], [id^="posterinfo"], [id^="postInfo"], [id^="postBtnPos"], [id^="postsubject"], [id^="postsign"], [id^="postdate"]');
+        for (const el of nodes) {
+            if (el.id && byNode[el.id]) return byNode[el.id];
+        }
+        return null;
     }
 
     function decodeUuname(raw) {
@@ -1381,12 +1571,17 @@
     }
 
     function parsePost(b, i, opUid, postArgs, attachByFloor) {
-        const content = b.querySelector('.postcontent, [id^="postcontent"]');
+        const content = materializeUbb(postContentNode(b));
         const infoText = text(b.querySelector('[class*="postinfo" i], [id^="postInfo"], [id^="postdate"]')) || text(b.querySelector('.postBtnPos'));
         const dateEl = b.querySelector('[id^="postdate"], .postdatec, .postinfot');
         const dateM = (dateEl ? text(dateEl) : infoText).match(/\d{4}-\d{2}-\d{2}(?:\s+\d{2}:\d{2})?/);
-        const floor = postFloor(b, i, infoText);
-        const arg = postArgs && postArgs.byFloor && postArgs.byFloor[floor];
+        const linked = postArgForBox(b, postArgs);
+        let floor = postFloor(b, i, infoText);
+        // postArg.proc's first argument is the floor NGA prints as #N after its
+        // own script runs. On a normal page it matches the DOM. When it does
+        // not, the call is the one NGA itself trusts.
+        if (linked && Number.isFinite(linked.floor)) floor = linked.floor;
+        const arg = linked || (postArgs && postArgs.byFloor && postArgs.byFloor[floor]) || null;
         let uid = postUid(b) || (arg && arg.uid) || '';
         let pid = postPid(b);
         // postArg.proc is authoritative and survives NGA's later DOM rewrites.
@@ -3369,6 +3564,42 @@
         autoPageLoading = false;
     }
 
+    function postsPerPage(doc) {
+        try {
+            for (const src of scriptTexts(doc)) {
+                const m = src.match(/__PAGE\s*=\s*\{[^}]*?\b3\s*:\s*(\d+)/);
+                if (!m) continue;
+                const n = parseInt(m[1], 10);
+                if (n >= 5 && n <= 100) return n;
+            }
+        } catch (err) { /* default */ }
+        return 20;
+    }
+
+    // Fetched pages usually already carry absolute floors (name="l20"). Some
+    // responses number the rows from 0 or 1. Only that local shape is shifted
+    // onto the page (page 2, 20 per page → #1 becomes #20).
+    function liftLocalFloors(posts, pageNo, per) {
+        if (!pageNo || pageNo < 2 || !posts || !posts.length) return;
+        const size = per >= 5 && per <= 100 ? per : 20;
+        const start = (pageNo - 1) * size;
+        let min = Infinity;
+        let max = -1;
+        posts.forEach(p => {
+            if (!Number.isFinite(p.floor)) return;
+            if (p.floor < min) min = p.floor;
+            if (p.floor > max) max = p.floor;
+        });
+        if (max < 0 || min > 1 || max > size || min >= start) return;
+        const delta = start - min;
+        if (delta <= 0) return;
+        posts.forEach(p => {
+            p.floor += delta;
+            if (p.head) p.head = String(p.head).replace(/^#\d+/, '#' + p.floor);
+            if (p.id) p.id = String(p.id).replace(/^floor:\d+/, 'floor:' + p.floor);
+        });
+    }
+
     function appendPage(doc, pageUrl, opMode) {
         let pageNo = 0;
         try { pageNo = +(new URL(pageUrl).searchParams.get('page') || 0); } catch (err) { pageNo = 0; }
@@ -3383,8 +3614,20 @@
             const opUid = opUidSticky || (lastData.posts.find(p => p.isOP) || {}).uid || '';
             const data = extractPosts(doc, opUid);
             if (!data || !data.posts.length) { emptyFail('#m_posts'); return; }
-            const seen = new Set(lastData.posts.filter(p => !p.sep).map(p => p.id));
-            const freshPosts = data.posts.filter(p => !seen.has(p.id));
+            liftLocalFloors(data.posts, pageNo, postsPerPage(doc));
+            const seen = new Set();
+            lastData.posts.forEach(p => {
+                if (!p || p.sep) return;
+                seen.add(p.id);
+                if (p.pid && p.pid !== '0') seen.add('pid:' + p.pid);
+                else if (p.pid === '0' && p.floor === 0) seen.add('pid:0');
+            });
+            const freshPosts = data.posts.filter(p => {
+                if (seen.has(p.id)) return false;
+                if (p.pid && p.pid !== '0' && seen.has('pid:' + p.pid)) return false;
+                if (p.pid === '0' && p.floor === 0 && seen.has('pid:0')) return false;
+                return true;
+            });
             if (!freshPosts.length) {
                 // authorid page 1 can be entirely inside the current page; keep walking.
                 let onAuthor = false;
@@ -4268,7 +4511,7 @@
             ${groups.map((g, i) => section(g.name || 'Boards', g.boards, 'g' + i))}
             ${!total ? html`<div class="cad-home-empty">
                 <div><b>No board groups found on this page.</b></div>
-                <div class="cad-faint">Saved boards and fid search still work — open a board with board fid &lt;fid&gt;, or pick one from the sidebar.</div>
+                <div class="cad-faint">${'Saved boards and fid search still work — open a board with board fid <fid>, or pick one from the sidebar.'}</div>
             </div>` : null}
         </div>`;
     };
@@ -4279,7 +4522,7 @@
         <div class="cad-line" style="margin-top:8px"><span class="cad-sect">try</span></div>
         <div class="cad-line">· <button type="button" class="cad-action cad-idlebtn" onClick=${() => runCmd('help')}>help</button> — commands and keys</div>
         <div class="cad-line">· <button type="button" class="cad-action cad-idlebtn" onClick=${() => runCmd('board list')}>board list</button> — favorites</div>
-        <div class="cad-line">· <button type="button" class="cad-action cad-idlebtn" onClick=${() => focusInput('board fid ')}>board fid &lt;fid&gt;</button> — open a board by id</div>
+        <div class="cad-line">· <button type="button" class="cad-action cad-idlebtn" onClick=${() => focusInput('board fid ')}>${'board fid <fid>'}</button> — open a board by id</div>
         <div class="cad-line cad-faint">board add reads the fid from the URL, the reply form, or the breadcrumb.</div>
     </div>`;
 
@@ -4636,6 +4879,12 @@
     }
 
     function boot() {
+        if (isAdPage()) {
+            if (document.documentElement) document.documentElement.classList.remove('cad-on');
+            skipAdInterstitial();
+            if (startupGuard) clearTimeout(startupGuard);
+            return;
+        }
         realTitle = document.title || realTitle;
         lastHref = location.href;
         if (!TEST) {
@@ -4735,6 +4984,8 @@
             discoverPageBoards,
             extractHome,
             isIndexPage,
+            isAdPage,
+            adSkipTarget,
             isUidLabel,
             getPanel: () => panel,
             loadNextPage,
