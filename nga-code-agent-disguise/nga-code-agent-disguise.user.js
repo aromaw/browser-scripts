@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.1.11
+// @version      4.2.0
 // @description  Disguise NGA forum pages as a Claude Code / Codex CLI session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.1.11';
+    const VERSION = '4.2.0';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -83,18 +83,18 @@
        Open Claude UI's reverse-engineering). Values the sources don't give
        stay close to the previous theme instead of being invented. */
     #cad__root.cad-claude.cad-dark {
-        --bg:#151515; --bg-input:#1d1c1a; --bg-side:#131313; --bg-elev:#1f1e1c;
-        --text:#eceae4; --dim:#a6a49d; --faint:#8f8d87;
-        --accent:#d97757; --accent2:#e08a6d; --border:rgba(255,250,240,.08); --border-strong:rgba(255,250,240,.16); --link:#e5947a;
-        --bullet:#d97757; --green:#8ed898; --band:rgba(217,119,87,.12); --hover:rgba(255,250,240,.05);
-        --card-bg:#1d1c1a; --user-bubble:#242321; --quote-bg:#1c1b19; --side-w:256px;
+        --bg:#262624; --bg-input:#30302e; --bg-side:#1f1e1c; --bg-elev:#30302e;
+        --text:#faf9f5; --dim:#b0aea5; --faint:#8a877e;
+        --accent:#d97757; --accent2:#e08a6d; --border:rgba(250,249,245,.08); --border-strong:rgba(250,249,245,.16); --link:#e7a08a;
+        --bullet:#d97757; --green:#8ed898; --band:rgba(217,119,87,.14); --hover:rgba(250,249,245,.05);
+        --card-bg:#30302e; --user-bubble:#30302e; --quote-bg:transparent; --side-w:256px;
     }
     #cad__root.cad-claude.cad-light {
-        --bg:#fcfcfb; --bg-input:#ffffff; --bg-side:#f5f4f0; --bg-elev:#f4f2ec;
-        --text:#0b0b0b; --dim:#52514e; --faint:#898781;
-        --accent:#c6613f; --accent2:#a34d2e; --border:rgba(11,11,11,.08); --border-strong:rgba(11,11,11,.16); --link:#184f95;
-        --bullet:#c6613f; --green:#22743c; --band:rgba(198,97,63,.10); --hover:rgba(11,11,11,.04);
-        --card-bg:#f5f4f0; --user-bubble:#f1efe8; --quote-bg:#f5f4f0; --side-w:256px;
+        --bg:#faf9f5; --bg-input:#ffffff; --bg-side:#f5f4ed; --bg-elev:#f0eee6;
+        --text:#141413; --dim:#5e5d59; --faint:#8e8b82;
+        --accent:#c6613f; --accent2:#a34d2e; --border:rgba(20,20,19,.08); --border-strong:rgba(20,20,19,.14); --link:#184f95;
+        --bullet:#c6613f; --green:#22743c; --band:rgba(198,97,63,.10); --hover:rgba(20,20,19,.04);
+        --card-bg:#f0eee6; --user-bubble:#e8e6dc; --quote-bg:transparent; --side-w:256px;
     }
     #cad__root.cad-codex.cad-dark {
         --bg:#0d0d0d; --bg-input:#181818; --bg-side:#131313; --bg-elev:#212121;
@@ -158,7 +158,9 @@
     #cad__root pre, #cad__root .cad-preview { background:transparent !important; color:var(--text) !important; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:13px; }
     #cad__root .cad-body { min-height:0; overflow-x:hidden; overscroll-behavior:contain; }
 
-    .cad-topbar { flex-shrink:0; height:48px; display:flex; align-items:center; gap:8px; padding:0 18px; user-select:none; border-bottom:1px solid var(--border); background:var(--bg); }
+    .cad-topbar { flex-shrink:0; height:48px; display:flex; align-items:center; gap:8px; padding:0 18px; user-select:none; border-bottom:1px solid transparent; background:var(--bg); }
+    .cad-topbar-chat { justify-content:center; }
+    .cad-topbar-chat .cad-crumb { font-size:15px; font-weight:600; letter-spacing:-0.015em; text-align:center; }
     .cad-action { border:0; background:none; color:var(--dim); cursor:pointer; padding:3px 7px; border-radius:6px; transition:background .12s, color .12s; }
     .cad-action:hover { color:var(--text); background:var(--hover); }
     .cad-topbar .cad-action { font-size:12px; font-weight:500; display:inline-flex; align-items:center; gap:4px; }
@@ -223,22 +225,31 @@
     .cad-body::-webkit-scrollbar-thumb { background:var(--border-strong); border-radius:4px; }
     .cad-title { font-size:22px; line-height:1.35; font-weight:680; margin:6px 0 4px; letter-spacing:-0.02em; }
     .cad-kicker { color:var(--faint); font-size:13px; margin-bottom:14px; }
-    /* Desktop conversation turns: OP reads as user prompt bubble; replies read as Claude / Codex assistant turns */
-    .cad-post { position:relative; margin:0 0 10px; padding:14px 16px; border-radius:14px; border:1px solid transparent; transition:background .12s, border-color .12s; }
-    .cad-post-op { background:var(--user-bubble); border:1px solid var(--border); padding:16px 18px; margin:4px 0 16px; }
-    .cad-claude .cad-post:not(.cad-post-op) { border-radius:0; border-bottom:1px solid var(--border); padding:14px 4px 16px; margin-bottom:4px; }
-    .cad-codex .cad-post:not(.cad-post-op) { border-radius:0; border-bottom:1px solid var(--border); padding:12px 4px 16px; margin-bottom:4px; }
-    .cad-post .cad-posthead { display:flex; flex-wrap:wrap; align-items:center; gap:8px; color:var(--faint); font-size:13px; margin:0 0 8px; }
+    /* Claude chat: floor 0 is a right-aligned user bubble. Later floors are
+       assistant prose. Floor, time, author and quote stay in the DOM for
+       shortcuts, and show only while the turn is hovered or focused. */
+    .cad-post { position:relative; margin:0 0 28px; padding:4px 2px 2px; border-radius:0; border:0; background:transparent; transition:background .12s; }
+    .cad-claude .cad-post-op { width:fit-content; max-width:min(78%, 40rem); margin:4px 0 28px auto; padding:12px 16px; background:var(--user-bubble); border:0; border-radius:18px; }
+    .cad-claude .cad-post:not(.cad-post-op) { padding:18px 2px 4px; margin:0 0 28px; }
+    .cad-codex .cad-post:not(.cad-post-op) { border-bottom:1px solid var(--border); padding:18px 4px 16px; margin-bottom:8px; }
+    .cad-post .cad-posthead {
+        position:absolute; left:0; right:0; top:0; z-index:2;
+        display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+        margin:0; padding:1px 2px; color:var(--faint); font-size:12px; line-height:1.3; font-weight:450;
+        opacity:0; pointer-events:none; transition:opacity .12s ease;
+    }
+    .cad-claude .cad-post-op .cad-posthead { left:auto; right:0; top:auto; bottom:calc(100% + 4px); width:max-content; }
+    .cad-post:hover .cad-posthead, .cad-post:focus-within .cad-posthead { opacity:1; pointer-events:auto; }
     .cad-post.cad-collapsed { cursor:pointer; }
     .cad-post.cad-collapsed:hover { background:var(--hover); }
     .cad-turn-ico { width:20px; height:20px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; flex-shrink:0; font-size:11px; font-weight:650; }
     .cad-turn-ico-bot { background:var(--band); color:var(--accent); }
     .cad-turn-ico-user { background:var(--bg-elev); border:1px solid var(--border-strong); color:var(--text); }
-    .cad-floor { color:var(--dim); font-weight:600; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:11.5px; background:var(--bg-elev); border:1px solid var(--border); padding:0 6px; border-radius:5px; }
+    .cad-posthead .cad-floor, .cad-posthead .cad-author, .cad-posthead .cad-quote { color:var(--faint); font-weight:500; font-size:12px; font-family:inherit; background:transparent; border:0; padding:0 2px; border-radius:0; }
     .cad-author { color:var(--text); font-weight:600; padding:0 2px; }
     .cad-likes { color:var(--accent2); font-size:12px; font-weight:550; }
-    .cad-post .cad-text { color:var(--text); font-size:14px; line-height:1.7; }
-    .cad-qline { color:var(--dim); white-space:pre-wrap; word-break:break-word; margin:8px 0 10px; padding:8px 12px; border:1px solid var(--border); border-left:3px solid var(--accent); border-radius:8px; background:var(--quote-bg); font-size:13.5px; }
+    .cad-post .cad-text { color:var(--text); font-size:16.5px; line-height:1.75; letter-spacing:-0.011em; }
+    .cad-qline { color:var(--dim); white-space:pre-wrap; word-break:break-word; margin:10px 0 12px; padding:2px 0 2px 14px; border:0; border-left:3px solid var(--border-strong); border-radius:0; background:transparent; font-size:15px; line-height:1.65; }
     .cad-codex .cad-qline { border-left:1px solid var(--border); border-radius:10px; padding:0; overflow:hidden; }
     .cad-codex .cad-qline > div:last-child { padding:8px 12px; }
     .cad-codex .cad-qhead { background:var(--hover); border-bottom:1px solid var(--border); padding:5px 12px; margin-bottom:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--dim); }
@@ -292,8 +303,8 @@
     .cad-statusbar .sep { color:var(--faint); opacity:.55; }
     .cad-statusbar .grow { flex:1; }
     .cad-statusbar .cad-flag { padding:1px 5px; font-size:11.5px; }
-    .cad-pagesep { color:var(--faint); margin:14px 0 6px; font-size:12px; display:flex; align-items:center; gap:10px; user-select:none; }
-    .cad-pagesep::before, .cad-pagesep::after { content:''; flex:1; border-top:1px solid var(--border); }
+    .cad-pagesep { color:var(--faint); opacity:.5; margin:32px 12px 24px; font-size:11px; font-weight:500; letter-spacing:.08em; display:flex; align-items:center; gap:12px; user-select:none; }
+    .cad-pagesep::before, .cad-pagesep::after { content:''; flex:1; border-top:1px solid var(--border); opacity:.65; }
     /* Newly appended pages fade in once. Preact preserves the keyed
        separator node across renders, so the entrance does not replay. */
     @keyframes cad-fade-up { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
@@ -1358,6 +1369,26 @@
         if (fromMap) return fromMap;
         if (name) return name;
         return uid || 'user';
+    }
+
+    // Stable stand-in when nuke.php never returns a name. The stored name
+    // stays a uid label so a later real name can still replace it.
+    function pseudonym(uid) {
+        const s = String(uid || '').trim();
+        if (!s) return 'user';
+        let h = 2166136261;
+        for (let i = 0; i < s.length; i++) {
+            h ^= s.charCodeAt(i);
+            h = Math.imul(h, 16777619);
+        }
+        return 'user·' + (h >>> 0).toString(16).padStart(8, '0').slice(-4);
+    }
+
+    function displayName(name, uid) {
+        const n = cleanAuthorName(name);
+        if (n && n !== 'user' && !isUidLabel(n)) return n;
+        if (uid) return pseudonym(uid);
+        return 'user';
     }
 
     function extractTopics(doc, baseUrl) {
@@ -4475,7 +4506,7 @@
         onError=${e => { const t = e.currentTarget; if (o.alt && t.src !== o.alt) t.src = o.alt; else t.classList.add('cad-imghide'); }} />`;
     const Loc = ({ uid }) => (uid && locMap[uid]) ? html`<span> · ${locMap[uid]}</span>` : null;
     const Quote = ({ q }) => html`<div class="cad-qline" style=${'margin-left:' + ((q.depth || 0) * 12) + 'px'}>
-        ${(q.author || q.time) ? html`<div class="cad-qhead">${q.author || 'quote'}${q.time ? ' · ' + q.time : ''}</div>` : null}
+        ${(q.author || q.uid || q.time) ? html`<div class="cad-qhead">${q.author || q.uid ? displayName(q.author, q.uid) : 'quote'}${q.time ? ' · ' + q.time : ''}</div>` : null}
         ${q.text ? html`<div>${q.text}</div>` : null}
     </div>`;
     const TextWithLinks = ({ text: value }) => html`${linkifySegments(value).map(seg => seg.type === 'link'
@@ -4531,9 +4562,9 @@
         const clip = clipState(p.text, maxLines);
         const clipped = !store.expand && !expandedPosts.has(p.id) && clip.clipped;
         const tip = (p.uid ? 'uid ' + p.uid : p.name) + (p.uid && locMap[p.uid] ? ' · ' + locMap[p.uid] : '');
-        const isFirstTurn = p.floor === 0 || p.isOP;
-        const initial = String(p.name || '?').trim().slice(0, 1).toUpperCase() || '?';
-        return html`<article id=${'cad-floor-' + p.floor} class=${'cad-post' + (isFirstTurn ? ' cad-post-op' : '') + (clipped ? ' cad-collapsed' : '')} onClick=${e => {
+        const userTurn = p.floor === 0;
+        const shownName = displayName(p.name, p.uid);
+        return html`<article id=${'cad-floor-' + p.floor} class=${'cad-post' + (userTurn ? ' cad-post-op' : '') + (clipped ? ' cad-collapsed' : '')} onClick=${e => {
             if (!clipped) return;
             const t = e.target;
             if (t && t.closest && t.closest('a, button, textarea, input')) return;
@@ -4541,15 +4572,14 @@
             renderApp();
         }}>
             <header class="cad-posthead">
-                <span class=${'cad-turn-ico ' + (isFirstTurn ? 'cad-turn-ico-user' : 'cad-turn-ico-bot')}>${isFirstTurn ? initial : (store.style === 'claude' ? html`<${ClaudeLogo} size=${13} />` : '●')}</span>
-                <button type="button" class="cad-action cad-author" title=${tip} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${p.name}</button>
+                <button type="button" class="cad-action cad-author" title=${tip} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownName}</button>
                 <span class="cad-floor">#${p.floor}</span>
-                ${p.isOP ? html`<span class="cad-op">OP</span>` : null}
-                ${p.date ? html`<span>${p.date}</span>` : null}
+                ${p.isOP && !userTurn ? html`<span class="cad-op">OP</span>` : null}
+                ${p.date ? html`<span class="cad-time">${p.date}</span>` : null}
                 ${p.likes !== '' ? html`<span class="cad-likes">${formatScore(p.likes)}</span>` : null}
                 <${Loc} uid=${p.uid} />
                 <span style="flex:1"></span>
-                <button type="button" class="cad-action" onClick=${() => beginReply({ post: p, text: '', compose: true })}>quote</button>
+                <button type="button" class="cad-action cad-quote" onClick=${() => beginReply({ post: p, text: '', compose: true })}>quote</button>
             </header>
             ${(p.quotes || []).map(q => html`<${Quote} q=${q} />`)}
             <${PostBody} p=${p} maxLines=${maxLines} />
@@ -4760,15 +4790,10 @@
             </div>`;
         }
         if (data.kind === 'posts') {
-            return html`<div>
-                <${CmdLine} cwd=${cwd} cmd=${store.compact ? 'cat notes/review.md' : 'open "' + data.title + '"'} />
-                <h1 class="cad-title">${data.title}</h1>
-                <div class="cad-kicker">${contextLine(data)}</div>
+            return html`<div class="cad-thread">
                 ${hotBlock(data)}
-                <div class="cad-line" style="margin-top:6px"><span class="cad-sect">${store.compact ? 'output' : 'replies'}</span></div>
                 ${postNodes(visiblePosts(data))}
                 <${Pager} pager=${data.pager} />
-                <div class="cad-kicker">ctrl+o ${store.expand ? 'collapses' : 'expands'} every post. reply, quote, post, and vote wait for y.</div>
             </div>`;
         }
         return html`<${IdleView} />`;
@@ -4848,6 +4873,7 @@
     };
 
     const HintBar = () => {
+        if (!String(typed || '').trim().startsWith('/')) return null;
         const hint = (name, label, run) => html`<button type="button" class="cad-action cad-hint" data-hint=${name} onClick=${run}>${label}</button>`;
         return html`<div class="cad-hints">
             ${hint('help', '/help', () => runCmd('help'))}
@@ -4938,6 +4964,11 @@
 
     const StatusBar = () => {
         const flag = (name, label, cmd) => html`<button type="button" class="cad-action cad-flag" data-flag=${name} title=${name} onClick=${() => runCmd(cmd)}>${label}</button>`;
+        const ctx = viewBits();
+        const data = lastData || { kind: 'idle' };
+        const bounds = pagerBounds();
+        const atFirst = bounds.cur <= 1 && !bounds.hasPrev;
+        const atLast = data.kind === 'home' || (bounds.max > 0 && bounds.cur >= bounds.max && !bounds.hasNext);
         return html`<div class="cad-statusbar">
             ${store.style === 'codex' ? html`<span class="seg hi">gpt-5-codex</span><span class="sep">|</span>` : html`<span class="seg hi">help</span><span class="sep">·</span>`}
             ${flag('img', 'img ' + (store.img ? 'on' : 'off'), 'img')}
@@ -4946,11 +4977,16 @@
             <span class="sep">·</span>
             ${flag('autopage', 'autopage ' + (store.autopage ? 'on' : 'off'), 'autopage')}
             <span class="sep">·</span>
+            <button type="button" class="cad-action cad-topbar-btn" disabled=${atFirst} aria-label="Previous page" onClick=${() => pageNav(-1)}>‹ Prev</button>
             <span class="seg">${pageLabel()}</span>
+            ${autoPageLoading ? html`<span role="status">Loading…</span>` : null}
+            <button type="button" class="cad-action cad-topbar-btn" disabled=${atLast} aria-label="Next page" onClick=${() => pageNav(1)}>Next ›</button>
+            ${ctx.sort && (data.kind === 'topics' || data.kind === 'posts') ? html`<span class="sep">·</span><button type="button" class="cad-action" onClick=${() => runCmd(ctx.sort === 'latest post' ? 'sort reply' : 'sort post')}>${ctx.sort}</button>` : null}
+            ${ctx.filter ? html`<span class="sep">·</span><button type="button" class="cad-action" onClick=${() => runCmd(store.opOnly ? 'op' : 'author off')}>${ctx.filter}</button>` : null}
             <span class="grow"></span>
             ${(store.vim && pendingCount) ? html`<span class="seg hi">${pendingCount}</span><span class="sep">·</span>` : null}
             ${store.vim ? html`<span class="seg">vim</span><span class="sep">·</span>` : null}
-            <span class="seg cad-secondary">${store.mode}</span>
+            <button type="button" class="cad-action cad-secondary" title="Toggle dark or light" onClick=${() => { store.mode = store.mode === 'dark' ? 'light' : 'dark'; applyAttrs(); renderApp(); }}>${store.mode}</button>
             <button type="button" class="cad-action" title="cycle theme" onClick=${() => cycleTheme()}>${store.style}</button>
             <span class="sep cad-secondary">·</span>
             <span class="seg cad-secondary">${new Date().toTimeString().slice(0, 5)}</span>
@@ -4997,24 +5033,13 @@
     };
 
     const TopBar = ({ data }) => {
-        const ctx = viewBits();
-        const board = (data && data.board) || pageBoardName() || 'board';
-        const title = data && data.kind === 'posts' ? data.title : '';
-        const bounds = pagerBounds();
-        const atFirst = bounds.cur <= 1 && !bounds.hasPrev;
-        const atLast = data.kind === 'home' || (bounds.max > 0 && bounds.cur >= bounds.max && !bounds.hasNext);
-        return html`<div class="cad-topbar">
+        const title = data && data.kind === 'posts' ? (data.title || 'New chat')
+            : data && data.kind === 'topics' ? (data.board || 'Board')
+            : data && data.kind === 'home' ? 'Boards'
+            : 'New chat';
+        return html`<div class="cad-topbar cad-topbar-chat">
             <button type="button" class="cad-action cad-topbar-btn cad-menu-btn" aria-label="Boards and favorites" onClick=${() => { sideOpen = !sideOpen; renderApp(); }}>☰</button>
-            <span class="cad-crumb">${board}${title ? '  /  ' + title : ''}</span>
-            <span class="cad-pill">${pageLabel()}</span>
-            ${ctx.sort && data && (data.kind === 'topics' || data.kind === 'posts') ? html`<button type="button" class="cad-pill" onClick=${() => runCmd(ctx.sort === 'latest post' ? 'sort reply' : 'sort post')}>${ctx.sort}</button>` : null}
-            ${ctx.filter ? html`<button type="button" class="cad-pill" onClick=${() => runCmd(store.opOnly ? 'op' : 'author off')}>${ctx.filter}</button>` : null}
-            <span style="flex:1"></span>
-            <button type="button" class="cad-action cad-topbar-btn" disabled=${atFirst} aria-label="Previous page" onClick=${() => pageNav(-1)}>‹ Prev</button>
-            ${autoPageLoading ? html`<span class="cad-pill" role="status">Loading…</span>` : null}
-            <button type="button" class="cad-action cad-topbar-btn" disabled=${atLast} aria-label="Next page" onClick=${() => pageNav(1)}>Next ›</button>
-            <button type="button" class="cad-action cad-topbar-btn" onClick=${() => { store.mode = store.mode === 'dark' ? 'light' : 'dark'; applyAttrs(); renderApp(); }}>${store.mode}</button>
-            <button type="button" class="cad-action cad-topbar-btn" onClick=${() => toggleCover()}>Esc</button>
+            <span class="cad-crumb">${title}</span>
         </div>`;
     };
 
@@ -5214,6 +5239,8 @@
             isAdPage,
             adSkipTarget,
             isUidLabel,
+            pseudonym,
+            displayName,
             getPanel: () => panel,
             loadNextPage,
             appendPage,
