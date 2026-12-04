@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.1.8
+// @version      4.1.9
 // @description  Disguise NGA forum pages as a Claude Code / Codex CLI session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.1.8';
+    const VERSION = '4.1.9';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -3576,11 +3576,15 @@
         return 20;
     }
 
-    // Fetched pages usually already carry absolute floors (name="l20"). Some
-    // responses number the rows from 0 or 1. Only that local shape is shifted
-    // onto the page (page 2, 20 per page → #1 becomes #20).
+    // Fetched pages usually already carry absolute floors (name="l20"). A page
+    // whose rows are only 0..n or 1..n, with no original post, is the local
+    // shape (page 2, 20 per page → #1 becomes #20).
+    // Later pages and authorid pages repeat the original post (floor 0, pid 0).
+    // That floor is already absolute. Shifting it appends the same body again
+    // as #20, then #40.
     function liftLocalFloors(posts, pageNo, per) {
         if (!pageNo || pageNo < 2 || !posts || !posts.length) return;
+        if (posts.some(p => p.floor === 0 || String(p.pid) === '0')) return;
         const size = per >= 5 && per <= 100 ? per : 20;
         const start = (pageNo - 1) * size;
         let min = Infinity;
@@ -3625,7 +3629,9 @@
             const freshPosts = data.posts.filter(p => {
                 if (seen.has(p.id)) return false;
                 if (p.pid && p.pid !== '0' && seen.has('pid:' + p.pid)) return false;
-                if (p.pid === '0' && p.floor === 0 && seen.has('pid:0')) return false;
+                // pid 0 is the original post, including when a later page repeats
+                // it under a shifted floor number.
+                if (p.pid === '0' && seen.has('pid:0')) return false;
                 return true;
             });
             if (!freshPosts.length) {

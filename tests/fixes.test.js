@@ -1229,3 +1229,53 @@ test('a page numbered from 1 is shifted onto that page when it is appended', () 
     assert.equal(added[0].text.includes('&#160;'), false);
     assert.equal(/\[(?:quote|b|uid|pid)\]/.test(added[0].text), false);
 });
+
+test('a later page that repeats the original post does not append it as the next floors', () => {
+    const box = (floor, pid, body, date) => `<table class="forumbox postbox"><tr id="post1strow${floor}">
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=55" id="postauthor${floor}" class="author">staursetj</a><span>楼主</span></td>
+<td class="c2" id="postcontainer${floor}"><a id="pid${pid}Anchor"></a><a name="l${floor}"></a>
+<div class="postInfo" id="postInfo${floor}"><span id="postdate${floor}">${date}</span></div>
+<div class="postcontent" id="postcontent${floor}">${body}</div>
+</td></tr></table>`;
+    const opBody = '本是和宽带绑定的融合套餐 189一个月';
+    const page1 = `<!doctype html><html><body><div id="m_posts"><h1 id="toppedtopic"><span class="topic">电信流量真是贵啊</span></h1>
+${box(0, 0, opBody, '2026-11-29 15:18')}
+${box(12, 1200, '我看了下我这边的139这档', '2026-11-29 15:41')}
+</div>
+<script type="text/plain">
+commonui.postArg.setDefault(-7,0,48004717,55,0,"","","","",null,0,40,1794450000,20);
+commonui.postArg.proc(0,$('postcontainer0'),$('postsubject0'),$('postcontent0'),$('postsign0'),$('posterinfo0'),$('postInfo0'),$('postBtnPos0'),null,null,0,0,null,'55',1794450000,'0,0,0');
+commonui.postArg.proc(12,$('postcontainer12'),$('postsubject12'),$('postcontent12'),$('postsign12'),$('posterinfo12'),$('postInfo12'),$('postBtnPos12'),null,null,1200,0,null,'55',1794451000,'0,0,0');
+</script>
+</body></html>`;
+    // Page 2 repeats floor 0 (pid 0, same body and time) and adds the real next post.
+    const page2 = `<!doctype html><html><body><div id="m_posts">
+${box(0, 0, opBody, '2026-11-29 15:18')}
+${box(20, 2000, '第二页的新回复，不是主楼', '2026-11-29 18:02')}
+</div>
+<script type="text/plain">
+commonui.postArg.proc(0,$('postcontainer0'),$('postsubject0'),$('postcontent0'),$('postsign0'),$('posterinfo0'),$('postInfo0'),$('postBtnPos0'),null,null,0,0,null,'55',1794450000,'0,0,0');
+commonui.postArg.proc(20,$('postcontainer20'),$('postsubject20'),$('postcontent20'),$('postsign20'),$('posterinfo20'),$('postInfo20'),$('postBtnPos20'),null,null,2000,0,null,'55',1794460000,'0,0,0');
+var __PAGE = {0:'/read.php?tid=48004717',1:2,2:3,3:20};
+</script>
+</body></html>`;
+    const { cad, window, document } = load(page1, 'https://bbs.nga.cn/read.php?tid=48004717&page=1', { cad_on: true, cad_op_only: true, cad_autopage: false });
+    cad.boot();
+    const before = cad.getLastData().posts.filter(p => !p.sep);
+    assert.equal(before.map(p => p.floor).join(','), '0,12');
+    assert.equal(before.filter(p => p.text.includes(opBody)).length, 1);
+    const doc = new window.DOMParser().parseFromString(page2, 'text/html');
+    cad.appendPage(doc, 'https://bbs.nga.cn/read.php?tid=48004717&authorid=55&page=2', true);
+    const posts = cad.getLastData().posts.filter(p => !p.sep);
+    assert.equal(posts.filter(p => p.text.includes(opBody)).length, 1, 'the original post is not appended again');
+    assert.equal(posts.some(p => p.floor === 20 && p.text.includes(opBody)), false);
+    assert.equal(posts.some(p => p.floor === 40), false);
+    const added = posts.find(p => p.pid === '2000');
+    assert.ok(added);
+    assert.equal(added.floor, 20);
+    assert.match(added.text, /第二页的新回复/);
+    assert.equal(added.date, '2026-11-29 18:02');
+    const shown = [...document.querySelectorAll('.cad-post .cad-floor')].map(el => el.textContent).join(',');
+    assert.equal(shown.includes('#40'), false);
+    assert.equal((shown.match(/#0/g) || []).length, 1);
+});

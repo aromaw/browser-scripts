@@ -2,6 +2,18 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.1.9 — 2026-12-04
+
+### Fixed: autopage no longer repeats the original post as #20 and #40
+
+- A fetched page that still contains floor 0 (pid 0) is already using thread
+  floors. NGA repeats that original post on later pages and on the authorid
+  pages OP-only mode loads. The local-floor shift was adding one page of
+  floors to it, then the "already loaded" check ignored pid 0 unless the
+  floor was still 0, so the same body and timestamp were appended again as
+  #20 and #40. Pages that include the original post are not shifted, and a
+  repeated pid 0 is dropped.
+
 ## 4.1.8 — 2026-12-04
 
 ### Fixed: ad interstitial and autopage BBCode
