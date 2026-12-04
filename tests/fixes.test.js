@@ -1327,6 +1327,57 @@ test('re-rendering and next-page keep the reader scrolled in the disguise column
     assert.equal(document.querySelector('#cad__body').scrollTop, 320);
 });
 
+test('a missing name is a stable pseudonym, and turn meta shows only on hover or focus', () => {
+    const html = `<!doctype html><html><head><title>Chat title - NGA</title></head><body>
+<div id="m_posts">
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=101" id="postauthor0" class="author">Alice</a></td>
+<td class="c2" id="postcontainer0"><a name="l0"></a>
+<div class="postInfo"><span id="postdate0">2026-11-29 15:18</span></div>
+<div class="postcontent" id="postcontent0">opening thought</div></td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=303" id="postauthor1" class="author">UID:303</a></td>
+<td class="c2" id="postcontainer1"><a name="l1"></a>
+<div class="postInfo"><span id="postdate1">2026-11-29 16:02</span></div>
+<div class="postcontent" id="postcontent1">a reply with no real name</div></td></tr></table>
+</div>
+<div id="m_pbtnbtm"><a href="/read.php?tid=9&amp;page=2">下一页(2)</a><a href="/read.php?tid=9&amp;page=1">1</a><a href="/read.php?tid=9&amp;page=2">2</a></div>
+</body></html>`;
+    const { cad, window, document } = load(html, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_autopage: false });
+    assert.match(cad.pseudonym('303'), /^user·[0-9a-f]{4}$/);
+    assert.equal(cad.pseudonym('303'), cad.pseudonym('303'));
+    assert.notEqual(cad.pseudonym('303'), cad.pseudonym('101'));
+    assert.equal(cad.displayName('Alice', '101'), 'Alice');
+    assert.equal(cad.displayName('UID:303', '303'), cad.pseudonym('303'));
+    assert.equal(cad.displayName('user', '303'), cad.pseudonym('303'));
+    const data = cad.extract();
+    assert.equal(cad.isUidLabel(data.posts.find(p => p.uid === '303').name), true);
+    cad.boot();
+    const op = document.querySelector('#cad-floor-0');
+    const reply = document.querySelector('#cad-floor-1');
+    assert.ok(op.classList.contains('cad-post-op'));
+    assert.equal(reply.classList.contains('cad-post-op'), false);
+    assert.equal(op.querySelector('.cad-author').textContent, 'Alice');
+    assert.equal(reply.querySelector('.cad-author').textContent, cad.pseudonym('303'));
+    assert.equal(reply.querySelector('.cad-author').textContent.includes('303'), false);
+    assert.equal(reply.querySelector('.cad-floor').textContent, '#1');
+    assert.equal(reply.querySelector('.cad-quote').textContent, 'quote');
+    const head = reply.querySelector('.cad-posthead');
+    assert.equal(window.getComputedStyle(head).opacity, '0');
+    const css = [...document.querySelectorAll('style')].map(el => el.textContent).join('\n');
+    assert.match(css, /\.cad-post:hover \.cad-posthead/);
+    assert.match(css, /\.cad-post:focus-within \.cad-posthead/);
+    const top = document.querySelector('.cad-topbar').textContent;
+    assert.match(top, /Chat title/);
+    assert.equal(top.includes('Prev'), false);
+    assert.equal(top.includes('page '), false);
+    const bar = document.querySelector('.cad-statusbar');
+    assert.match(bar.textContent, /Prev/);
+    assert.match(bar.textContent, /Next/);
+    assert.match(bar.textContent, /page 1 of 2/);
+    assert.equal(document.querySelector('.cad-hints'), null);
+});
+
 test('an empty row is not committed, and the same floor is not appended twice', () => {
     const real = (floor, pid, body) => `<table class="forumbox postbox"><tr id="post1strow${floor}">
 <td class="c1"><a href="nuke.php?func=ucp&amp;uid=55" id="postauthor${floor}" class="author">staursetj</a></td>

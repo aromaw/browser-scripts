@@ -319,6 +319,10 @@ test('reading: links, per-post expand, image toggle, help panel and real status'
     assert.match(panel.textContent, /sort reply/);
     assert.match(panel.textContent, /vote <floor>/);
     assert.equal(document.querySelector('#cad-floor-1').textContent.includes('quote <floor>'), false);
+    assert.equal(document.querySelector('[data-hint="reply"]'), null);
+    const composer = document.querySelector('.cad-real');
+    composer.value = '/';
+    composer.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
     document.querySelector('[data-hint="reply"]').click();
     assert.match(document.querySelector('.cad-real').value, /^\/reply /);
     const collapsed = document.querySelector('#cad-floor-2');
@@ -395,6 +399,10 @@ test('clicking a collapsed post expands it, and hint chips are discoverable', ()
     assert.equal(post.textContent.includes('line-15-hidden'), false);
     post.click();
     assert.match(document.querySelector('#cad-floor-2').textContent, /line-15-hidden/);
+    assert.equal(document.querySelector('[data-hint="help"]'), null);
+    const composer = document.querySelector('.cad-real');
+    composer.value = '/';
+    composer.dispatchEvent(new document.defaultView.Event('input', { bubbles: true }));
     document.querySelector('[data-hint="help"]').click();
     assert.match(document.querySelector('.cad-panel').textContent, /bookmark list/);
 });

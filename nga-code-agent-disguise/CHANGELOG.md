@@ -2,6 +2,22 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.2.0 — 2026-12-04
+
+### Changed: the Claude view reads as a chat
+
+- Floor 0 is a right-aligned user bubble. Later floors are prose, without the
+  avatar, uid, floor, and timestamp row. That line (author, floor, time,
+  quote) stays in the page for keyboard shortcuts and shows on hover or
+  focus. Body type is larger, turns have more space, and page dividers are
+  lighter.
+- The thread title is the only thing in the top bar. Page, Prev, and Next
+  sit in the bottom status bar.
+- A missing name is a short stable label such as `user·3f2a` instead of the
+  raw uid. A real name still replaces it when one is known.
+- The slash chips above the composer stay hidden until the composer starts
+  with `/`.
+
 ## 4.1.11 — 2026-12-04
 
 ### Fixed: ghost floor at the page boundary, and Next after several pages are open
