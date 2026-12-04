@@ -2,6 +2,23 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.1.10 — 2026-12-04
+
+### Fixed: autopage on a normal thread, and page turns no longer jump to the top
+
+- **Autopage never started when the filter was off.** NGA's pager says
+  `下一页(3)` (and, after its own script, `>` with the title 加载下一页),
+  not the exact word `下一页`. Those links were dropped, so there was no
+  next URL to fetch. OP-only mode does not use that link — it requests the
+  author's pages — which is why only that mode showed "Loading page 3…".
+  The parenthetical label, the titled `>` button, and `__PAGE` (current
+  page vs last page) all count now.
+- **The reader stays put.** The thread scrolls inside the disguise column,
+  not the window. Rebuilding that column, and forcing `scrollTop = 0` on a
+  URL change, threw the view back to the first post. The column keeps its
+  scroll offset across those updates. Next, Prev, and the page links append
+  in place instead of loading a new document at the top.
+
 ## 4.1.9 — 2026-12-04
 
 ### Fixed: autopage no longer repeats the original post as #20 and #40

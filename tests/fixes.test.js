@@ -1279,3 +1279,48 @@ var __PAGE = {0:'/read.php?tid=48004717',1:2,2:3,3:20};
     assert.equal(shown.includes('#40'), false);
     assert.equal((shown.match(/#0/g) || []).length, 1);
 });
+
+test('autopage follows a next link labeled 下一页(N) and __PAGE', async () => {
+    const html = `<!doctype html><html><head><title>t</title></head><body>
+<div id="m_posts">
+<table class="forumbox postbox"><tr><td class="c2" id="postcontainer0"><a name="l0"></a>
+<div class="postcontent" id="postcontent0">page one body</div></td></tr></table>
+</div>
+<div id="m_pbtnbtm">
+<a href="/read.php?tid=48004717&amp;page=1" title="上一页">上一页(1)</a>
+<a href="/read.php?tid=48004717&amp;page=3" title="下一页">下一页(3)</a>
+</div>
+<script>var __PAGE = {0:'/read.php?tid=48004717',1:4,2:2,3:20};</script>
+</body></html>`;
+    const fetches = [];
+    const { window, cad } = load(html, 'https://bbs.nga.cn/read.php?tid=48004717&page=2', { cad_on: true, cad_autopage: true });
+    window.fetch = async (input) => {
+        const href = String(input && input.url ? input.url : input);
+        fetches.push(href);
+        return pageResponse('<html><body><div id="m_posts"></div></body></html>', 404);
+    };
+    cad.boot();
+    await sleep(400);
+    assert.ok(fetches.some(h => /read\.php/.test(h) && /page=3/.test(h)), 'fetches ' + fetches.join(' '));
+});
+
+test('re-rendering and next-page keep the reader scrolled in the disguise column', async () => {
+    const { window, document, cad } = load(liveThread, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_autopage: false });
+    const seen = [];
+    window.fetch = async (input) => {
+        seen.push(String(input && input.url ? input.url : input));
+        return pageResponse('<html><body><div id="m_posts"></div></body></html>', 404);
+    };
+    cad.boot();
+    const body = document.querySelector('#cad__body');
+    assert.ok(body, 'the disguise scrolls #cad__body, not the window');
+    body.scrollTop = 320;
+    await cad.runCmd('compact');
+    assert.equal(document.querySelector('#cad__body').scrollTop, 320);
+    const before = window.location.href;
+    await cad.runCmd('next');
+    await sleep(50);
+    assert.equal(window.location.href, before, 'next appends in place');
+    assert.ok(seen.some(h => /page=2/.test(h)));
+    assert.equal(document.querySelector('#cad__body').scrollTop, 320);
+});
