@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.1.9
+// @version      4.1.10
 // @description  Disguise NGA forum pages as a Claude Code / Codex CLI session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.1.9';
+    const VERSION = '4.1.10';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -1710,8 +1710,10 @@
         const seen = new Set();
         const out = [];
         for (const a of links) {
-            const t = a.textContent.trim();
-            if (!/^(\d{1,4}|\u4e0b\u4e00\u9875|\u4e0b\u9875|\u4e0a\u4e00\u9875|\u4e0a\u9875|>{1,2}|<{1,2}|\u5c3e\u9875|\u9996\u9875)$/.test(t)) continue;
+            // Live NGA writes "下一页(3)" / "上一页(1)", and pageBtn later uses ">"
+            // with title "加载下一页" plus nbsp-padded numbers. Exact "下一页" is rare.
+            const t = pagerToken(a);
+            if (!t) continue;
             let u;
             try { u = new URL(a.getAttribute('href') || '', baseUrl); } catch (err) { continue; }
             if (!u.pathname.includes(pathKey)) continue;
@@ -1722,6 +1724,41 @@
             out.push({ t, href: u.href });
         }
         return out;
+    }
+
+    // Normalized pager label, or '' when the anchor is not a page control.
+    function pagerToken(el) {
+        const title = String((el && el.getAttribute && el.getAttribute('title')) || '');
+        const raw = String((el && el.textContent) || '')
+            .replace(/\u00a0/g, '')
+            .replace(/[\u0323\u0324\u200b]/g, '')
+            .trim();
+        const labeled = raw.match(/^(首页|尾页|上一页|下一页|上页|下页|前页)(?:\s*[（(]\d+[)）])?$/);
+        if (labeled) return labeled[1] === '前页' ? '上一页' : labeled[1];
+        if (/^\d{1,4}$/.test(raw)) return raw;
+        if (/^>{1,2}$/.test(raw) || /下一页|加载下一页/.test(title)) return '>';
+        if (/^<{1,2}$/.test(raw) || /上一页|加载上一页/.test(title)) return '<';
+        return '';
+    }
+
+    // __PAGE = {0: base, 1: last page, 2: current page, 3: posts per page}
+    function pageMeta(doc) {
+        try {
+            for (const src of scriptTexts(doc || document)) {
+                const m = src.match(/__PAGE\s*=\s*\{0\s*:\s*'([^']*)'\s*,\s*1\s*:\s*(-?\d+)\s*,\s*2\s*:\s*(-?\d+)\s*,\s*3\s*:\s*(\d+)/);
+                if (!m) continue;
+                const max = parseInt(m[2], 10);
+                const cur = parseInt(m[3], 10);
+                const per = parseInt(m[4], 10);
+                return {
+                    base: m[1],
+                    max: Number.isFinite(max) ? max : 0,
+                    cur: Number.isFinite(cur) ? cur : 0,
+                    per: per >= 5 && per <= 100 ? per : 20,
+                };
+            }
+        } catch (err) { /* no script */ }
+        return null;
     }
 
     const JUNK_BOARD_NAME = /^(后页|前页|发表新帖|精华区|下一页|上一页|首页|尾页|后页|\[\s*\]|\d+)$/;
@@ -2501,22 +2538,34 @@
         const pick = dir > 0
             ? pager.find(l => /^(\u4e0b\u4e00\u9875|\u4e0b\u9875|>{1,2})$/.test(l.t))
             : pager.find(l => /^(\u4e0a\u4e00\u9875|\u4e0a\u9875|<{1,2})$/.test(l.t));
-        if (pick) { location.href = withAuthorid(pick.href); return; }
+        if (pick) { openPageInPlace(withAuthorid(pick.href)); return; }
         const u = new URL(location.href);
         const cur = parseInt(u.searchParams.get('page') || '1', 10);
         const nxt = cur + dir;
         if (nxt < 1) return;
         u.searchParams.set('page', String(nxt));
-        location.href = withAuthorid(u.href);
+        openPageInPlace(withAuthorid(u.href));
+    }
+
+    // Stay on this document. A full location load paints the next page at
+    // scroll 0 and throws away the posts the reader is looking at.
+    function openPageInPlace(href) {
+        let abs = href;
+        try { abs = new URL(href, location.href).href; } catch (err) { return; }
+        if (loadedPages.has(abs)) return;
+        nextPageUrl = abs;
+        nextPageGuessed = false;
+        autoPageError = false;
+        loadNextPage();
     }
 
     function jumpPost(n) {
         const pager = (lastData && lastData.pager) || [];
         const hit = pager.find(l => l.t === String(n));
-        if (hit) { location.href = withAuthorid(hit.href); return; }
+        if (hit) { openPageInPlace(withAuthorid(hit.href)); return; }
         const u = new URL(location.href);
         u.searchParams.set('page', String(n));
-        location.href = withAuthorid(u.href);
+        openPageInPlace(withAuthorid(u.href));
     }
 
     function contextLine(data) {
@@ -3517,18 +3566,44 @@
 
     function quickSig() {
         const el = document.querySelector('#m_posts') || document.querySelector('#m_threads');
+        const pagerSig = [...document.querySelectorAll('#m_pbtnbtm a, #m_pbtntop a, #pagebbtm a, #pagebtop a')].map(a => pagerToken(a) || '').join(',');
         return [
             location.href,
             el ? el.id : 'idle',
             document.querySelectorAll('.forumbox.postbox').length,
             document.querySelectorAll('.topicrow').length,
             el ? el.childElementCount : 0,
+            pagerSig,
         ].join('|');
     }
 
     function findNextUrl(pager) {
         const hit = (pager || []).find(x => /^(\u4e0b\u4e00\u9875|\u4e0b\u9875|>{1,2})$/.test(x.t));
         return hit ? hit.href : null;
+    }
+
+    // The link NGA actually printed, or page+1 when __PAGE / the numbered
+    // pager says this is not the last page. Exact "下一页" is not required.
+    function resolveNextUrl(pager, doc) {
+        const direct = findNextUrl(pager);
+        if (direct) return direct;
+        const cur = curPageNo();
+        const numberedMax = maxPageNo(pager);
+        const meta = pageMeta(doc || document);
+        const max = Math.max(numberedMax, meta && meta.max > 0 ? meta.max : 0);
+        if (!(max > cur)) return null;
+        const numbered = (pager || []).find(p => parseInt(p.t, 10) === cur + 1);
+        if (numbered) return numbered.href;
+        try {
+            const u = new URL((meta && meta.base) || location.href, location.href);
+            if (!/read\.php|thread\.php/.test(u.pathname)) return null;
+            if (!u.searchParams.get('tid')) {
+                const tid = curTid();
+                if (tid) u.searchParams.set('tid', tid);
+            }
+            u.searchParams.set('page', String(cur + 1));
+            return u.href;
+        } catch (err) { return null; }
     }
 
     // Highest numbered page in a pager, or 0 when the pager has no numbers.
@@ -3795,6 +3870,12 @@
     function loadNextPage() {
         if (!store.on || covered || document.hidden || autoPageLoading || !lastData || lastData.kind === 'idle') return;
         const opMode = opModeOn();
+        if (!opMode && !nextPageUrl && lastData) {
+            const again = resolveNextUrl(lastData.pager, document);
+            // The live pager still points at the first unread page. Once that
+            // URL has been appended, do not fetch it again from here.
+            if (again && !loadedPages.has(again)) nextPageUrl = again;
+        }
         if (opMode ? opEnd : !nextPageUrl) return;
         // A URL synthesised as page+1 (no pager link pointed at it) is a
         // guess. When it fails, that is evidence there is no next page —
@@ -3912,7 +3993,7 @@
         lastData = fresh;
         dataHref = location.href;
         if (!merged) {
-            nextPageUrl = findNextUrl(lastData && lastData.pager);
+            nextPageUrl = resolveNextUrl(lastData && lastData.pager, document);
             loadedPages.add(location.href);
         }
         ensureLocs();
@@ -4346,7 +4427,7 @@
         </article>`;
     };
 
-    const Pager = ({ pager }) => (pager && pager.length) ? html`<div class="cad-line" style="margin-top:8px"><span class="cad-sect">pages</span>${pager.map(l => html` <a class="cad-pagelink" href=${l.href}>${l.t}</a>`)}</div>` : null;
+    const Pager = ({ pager }) => (pager && pager.length) ? html`<div class="cad-line" style="margin-top:8px"><span class="cad-sect">pages</span>${pager.map(l => html` <a class="cad-pagelink" href=${l.href} onClick=${e => { e.preventDefault(); openPageInPlace(l.href); }}>${l.t}</a>`)}</div>` : null;
     const PageSep = ({ label }) => html`<div class="cad-pagesep">${label}</div>`;
     const TopicRow = ({ t, i }) => html`<div class="cad-trow cad-line">
         <span class="cad-topicnum">${i + 1}</span><span class="cad-trep">${t.replies || '0'}</span><a class="cad-tlink" href=${t.href}>${t.title}</a>
@@ -4864,6 +4945,9 @@
     function renderApp() {
         if (!root) return;
         if (!root.isConnected && document.body) document.body.appendChild(root);
+        // The reader scrolls .cad-body, not the window. Rebuilding that node
+        // (or assigning scrollTop 0 on a URL change) throws them to the top.
+        const y = bodyEl ? bodyEl.scrollTop : 0;
         const hrefChanged = lastHref && location.href !== lastHref;
         lastHref = location.href;
         if (hrefChanged) {
@@ -4881,7 +4965,13 @@
         }
         applyAttrs();
         preactRender(html`<${App} />`, root);
-        if (hrefChanged && bodyEl) bodyEl.scrollTop = 0;
+        if (bodyEl && y) {
+            const node = bodyEl;
+            const prev = node.style.scrollBehavior;
+            node.style.scrollBehavior = 'auto';
+            if (node.scrollTop !== y) node.scrollTop = y;
+            node.style.scrollBehavior = prev;
+        }
     }
 
     function boot() {
