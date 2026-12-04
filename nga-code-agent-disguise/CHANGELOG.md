@@ -2,6 +2,22 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.3.0 — 2026-12-04
+
+### Added: an old.reddit view
+
+- `reddit` joins `claude` and `codex` on the same style switch. It is stored
+  the same way, it is in the theme cycle (light, then dark), and `/help`
+  lists it. Choosing it starts in the light look.
+- A board is a subreddit listing: blue header, rank, vote arrows, reply
+  count as the score, blue title, a grey submitted line, and comment links.
+  The side box can start a new thread through the existing confirm step.
+- A thread is a comments page. Floor 0 is the self-post. Later floors are
+  comments with a small `#N` in the tagline. A comment that quotes another
+  floor is indented under a left border, still in time order. Reply and
+  quote use the existing confirm flow. `view more: next ›` turns the page;
+  autopage is unchanged.
+
 ## 4.2.0 — 2026-12-04
 
 ### Changed: the Claude view reads as a chat
