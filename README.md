@@ -32,10 +32,10 @@ Switches a page between a light and a dark appearance, per site. The default is 
 
 ### [linux.do Themes](linux-do-themes/README.md)
 
-Reskins [linux.do](https://linux.do) as old.reddit, lobste.rs, or Hacker News, each in light and dark. It is CSS on top of linux.do's own Discourse pages, so search, notifications, the composer, reactions, bookmarks, the timeline, polls, keyboard shortcuts and every other forum feature keep working.
+Turns [linux.do](https://linux.do) into old.reddit, lobste.rs, or Hacker News, each in light and dark, the way the NGA script does: the page is rebuilt from Discourse's own JSON (lists, categories, tags, topics with a threaded reply tree, search, user pages) with each site's real layout. Reply, quote, like, bookmark and new topic go through Discourse's own controls. The stock page stays one click (or the `` ` `` key) away, and anything not rebuilt shows it automatically.
 
 - Install: [linux-do-themes.user.js](https://raw.githubusercontent.com/aromaw/browser-scripts/main/linux-do-themes/linux-do-themes.user.js)
-- Switch: the bottom-right chip, `Alt+Shift+K` (theme: old.reddit → lobste.rs → Hacker News → Off), `Alt+Shift+N` (Auto → Light → Dark), or the userscript menu
+- Switch: the bottom-right chip, `Alt+Shift+K` (theme: old.reddit → lobste.rs → Hacker News → Off), `Alt+Shift+N` (Auto → Light → Dark), `` ` `` (stock page), or the userscript menu
 - Notes: [English](linux-do-themes/README.md), [中文](linux-do-themes/README.zh-CN.md)
 
 ## Development
@@ -47,4 +47,4 @@ npm install
 npm test
 ```
 
-`npm test` runs the NGA jsdom suites, the Readable Theme unit and headless-Chromium tests, and the linux.do Themes jsdom suite. It does not contact NGA, linux.do, or the sites used for screenshots. `npm run theme-shots` writes the Readable Theme before/after screenshots. `npm run linuxdo-shots` runs the linux.do Themes live smoke test on meta.discourse.org and writes its screenshots.
+`npm test` runs the NGA jsdom suites, the Readable Theme unit and headless-Chromium tests, and the linux.do Themes jsdom suites. It does not contact NGA, linux.do, or the sites used for screenshots. `npm run theme-shots` writes the Readable Theme before/after screenshots. `npm run linuxdo-disguise-shots` runs the linux.do rebuilt-view live smoke test on meta.discourse.org and writes its screenshots (`npm run linuxdo-shots` is the older recolour one).

@@ -41,9 +41,10 @@ async function go(page, p) {
     await until(page, () => document.documentElement.classList.contains('ldd-on'), null, 15000);
 }
 async function topicLinkHref(page) {
+    // A topic that has replies, so the comment tree has something to draw.
     return page.evaluate((sel) => {
         for (const r of document.querySelectorAll(sel)) {
-            if (r.classList.contains('ldd-sticky')) continue;
+            if (r.classList.contains('ldd-sticky') || !/(?:[2-9]|[1-9]\d+)\s+comments/.test(r.textContent)) continue;
             const a = r.querySelector('a[href^="/t/"]');
             if (a && /\/t\/[^/]+\/\d+/.test(a.getAttribute('href'))) return a.getAttribute('href');
         }
@@ -150,9 +151,11 @@ const CHECKS = {
         await page.keyboard.press('Backquote');
         return ok;
     },
-    async 'deep link /t/slug/id/N shows post N'(page) {
+    async 'deep link /t/slug/id/N shows post N'(page, st, tag) {
         await go(page, '/t/try-the-experimental-mobile-footer-navigation/417307/40');
-        return until(page, () => !!document.getElementById('ldd-p-40'));
+        const ok = await until(page, () => !!document.getElementById('ldd-p-40'));
+        if (ok) { await page.waitForTimeout(1200); await page.evaluate(() => { document.getElementById('ldd-p-40').scrollIntoView({ block: 'start' }); window.scrollBy(0, -60); }); await page.waitForTimeout(600); await shoot(page, 'comments-' + tag); }
+        return ok;
     },
     // Anonymous visitors: Discourse's own reply/login controls open a login modal, or on
     // sites with a full-page login route, /login. Either proves the native control ran.
