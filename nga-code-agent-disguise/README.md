@@ -4,8 +4,6 @@
 
 A Tampermonkey script that shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session (or, with `theme reddit` / `theme lobsters`, an old.reddit or lobste.rs front page): a project sidebar, a conversation in the main pane, and a composer along the bottom.
 
-![Desktop session, Claude theme](docs/screenshots/desktop-dark.png)
-
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/).
