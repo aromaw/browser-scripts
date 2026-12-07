@@ -2,7 +2,7 @@
 
 # NGA Code Agent 伪装
 
-Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`nga.178.com`）显示成 Claude 或 Codex 桌面会话：左侧是版块和收藏，中间是对话，底部是输入框。
+Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`nga.178.com`）显示成 Claude 桌面会话（用 `theme reddit` / `theme lobsters` 也可以显示成 old.reddit 或 lobste.rs 的样子）：左侧是版块和收藏，中间是对话，底部是输入框。
 
 ![桌面会话，Claude 主题](docs/screenshots/desktop-dark.png)
 
@@ -76,7 +76,7 @@ user [uid|名字]            uid、属地、本页楼层、资料链接
 whoami
 noti                       从页面上的通知链接，或通知页，列出帖子
 img · expand · vim · autopage · compact · pause
-theme · claude · codex · reddit · dark · light · togglekey <键>
+theme · claude · reddit · lobsters · dark · light · togglekey <键>
 y · n · edit               发送、取消，或回到预览前的编辑
 clear · exit · version · pwd
 ```

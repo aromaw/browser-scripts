@@ -12,7 +12,7 @@ Userscripts for Tampermonkey and Violentmonkey. Install links use `aromaw/browse
 
 ### [NGA Code Agent Disguise](nga-code-agent-disguise/README.md)
 
-Shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude or Codex desktop session.
+Shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session, or as a Reddit or Lobsters front page.
 
 - Install: [nga-code-agent-disguise.user.js](https://raw.githubusercontent.com/aromaw/browser-scripts/main/nga-code-agent-disguise/nga-code-agent-disguise.user.js)
 - Notes: [English](nga-code-agent-disguise/README.md), [中文](nga-code-agent-disguise/README.zh-CN.md)

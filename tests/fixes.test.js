@@ -1052,7 +1052,7 @@ test('switching themes keeps the home search filter and count', async () => {
     assert.equal(visible().length, 1);
     // A theme switch re-renders the picker: visibility and the count must
     // derive from the query still in the box, not reset to show-all.
-    await cad.runCmd('codex');
+    await cad.runCmd('lobsters');
     assert.equal(cad.getLastData().kind, 'home');
     assert.equal(document.querySelector('.cad-home-search').value, '原神');
     assert.equal(visible().length, 1);
@@ -1474,8 +1474,8 @@ test('Next loads the first page that is not already in the column', async () => 
 });
 
 test('reddit is a saved theme and renders a listing and a comments page', async () => {
-    assert.equal(source.includes("const THEME_ORDER = ['claude-dark', 'claude-light', 'codex-dark', 'codex-light', 'reddit-light', 'reddit-dark']"), true);
-    const switched = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'codex', cad_mode: 'light', cad_autopage: false });
+    assert.equal(source.includes("const THEME_ORDER = ['claude-dark', 'claude-light', 'reddit-light', 'reddit-dark', 'lobsters-light', 'lobsters-dark']"), true);
+    const switched = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'claude', cad_mode: 'light', cad_autopage: false });
     switched.cad.boot();
     await switched.cad.runCmd('theme');
     assert.equal(switched.gm.cad_style, 'reddit');
@@ -1638,4 +1638,199 @@ test('reddit nav reads NGA home, sub-boards including stid, and board-list dates
     const stLink = [...page.document.querySelectorAll('.cad-rd-srbar a')].find(a => a.textContent === '[股市]技术分析');
     assert.ok(stLink);
     assert.equal(stLink.getAttribute('href'), '/thread.php?stid=47206901');
+});
+
+
+test('the codex theme is gone, and a saved codex setting falls back to claude without errors', async () => {
+    assert.equal(/cad-codex|codex-(dark|light)|CodexView|CodexLogo|CodexBanner|OpenAI Codex|gpt-5-codex/.test(source), false);
+    for (const mode of ['dark', 'light']) {
+        const old = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'codex', cad_mode: mode, cad_autopage: false });
+        assert.equal(old.cad.store.style, 'claude', 'the getter never returns a removed style');
+        old.cad.boot();
+        assert.equal(old.gm.cad_style, 'claude', 'boot writes the fallback back');
+        assert.equal(old.gm.cad_mode, mode);
+        const root = old.document.querySelector('#cad__root');
+        assert.match(root.className, /cad-claude/);
+        assert.match(root.className, new RegExp('cad-' + mode));
+        assert.doesNotMatch(root.className, /codex/);
+        assert.ok(old.document.querySelector('.cad-trow, .cad-topic, .cad-kicker'), 'the claude view still renders the board');
+        await old.cad.runCmd('help');
+        const panel = old.document.querySelector('.cad-panel').textContent;
+        assert.doesNotMatch(panel, /codex/i);
+        assert.match(panel, /claude · reddit · lobsters/);
+        await old.cad.runCmd('codex');
+        assert.match(old.document.querySelector('.cad-panel').textContent, /command not found/);
+        assert.equal(old.gm.cad_style, 'claude');
+    }
+    // A garbage value falls back the same way.
+    const junk = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'nope', cad_autopage: false });
+    junk.cad.boot();
+    assert.equal(junk.gm.cad_style, 'claude');
+    // The theme cycle visits only the three remaining styles.
+    const cyc = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'codex', cad_mode: 'dark', cad_autopage: false });
+    cyc.cad.boot();
+    const seen = [];
+    for (let i = 0; i < 6; i++) { await cyc.cad.runCmd('theme'); seen.push(cyc.gm.cad_style + '-' + cyc.gm.cad_mode); }
+    assert.equal(seen.join(','), 'claude-light,reddit-light,reddit-dark,lobsters-light,lobsters-dark,claude-dark');
+    assert.equal(seen.some(x => /codex/.test(x)), false);
+});
+
+const lobstersThreadHtml = `<!doctype html><html><head><title>Weekend - NGA</title></head><body>
+<div id="m_nav"><a class="nav_root" href="/">N&nbsp;G&nbsp;A</a><a class="nav_link" href="/thread.php?fid=-7">Hardware</a></div>
+<div id="m_posts">
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=101" id="postauthor0" class="author">Alice</a></td>
+<td class="c2" id="postcontainer0"><a name="l0"></a>
+<div class="postInfo"><span id="postdate0">2026-11-29 15:18</span></div>
+<div class="postcontent" id="postcontent0">opening thought</div></td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=303" id="postauthor1" class="author">UID:303</a></td>
+<td class="c2" id="postcontainer1"><a name="l1"></a>
+<div class="postInfo"><span id="postdate1">2026-11-29 16:02</span></div>
+<div class="postcontent" id="postcontent1"><div class="quote"><a href="nuke.php?func=ucp&amp;uid=101" class="userlink">Alice</a> <span class="xtxt silver">2026-11-29 15:18</span><br>opening thought</div>a reply</div>
+</td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=404" id="postauthor2" class="author">Dana</a></td>
+<td class="c2" id="postcontainer2"><a name="l2"></a>
+<div class="postInfo"><span id="postdate2">2026-11-29 16:30</span></div>
+<div class="postcontent" id="postcontent2">a top-level comment</div>
+</td></tr></table>
+</div>
+<div id="m_pbtnbtm"><a href="/read.php?tid=9&amp;page=2">下一页(2)</a></div>
+</body></html>`;
+
+test('lobsters is a saved theme and renders a story listing with NGA navigation', async () => {
+    const sw = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'dark', cad_autopage: false });
+    sw.cad.boot();
+    await sw.cad.runCmd('lobsters');
+    assert.equal(sw.gm.cad_style, 'lobsters');
+    assert.equal(sw.gm.cad_mode, 'light');
+    assert.match(sw.document.querySelector('#cad__root').className, /cad-lobsters cad-light/);
+    assert.match(sw.document.querySelector('link[rel*="icon"]').href, /^data:image\/svg\+xml/);
+    assert.equal(sw.document.title, 'Lobsters');
+    await sw.cad.runCmd('style lobsters');
+    assert.equal(sw.gm.cad_style, 'lobsters');
+    await sw.cad.runCmd('dark');
+    assert.match(sw.document.querySelector('#cad__root').className, /cad-lobsters cad-dark/);
+    await sw.cad.runCmd('light');
+    await sw.cad.runCmd('claude');
+    assert.equal(sw.gm.cad_style, 'claude');
+    assert.equal(sw.document.title, '✻ Claude Code');
+
+    const b = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'lobsters', cad_mode: 'light', cad_autopage: false });
+    b.cad.boot();
+    const doc = b.document;
+    const root = doc.querySelector('#cad__root');
+    assert.match(root.className, /cad-lobsters/);
+    // NGA navigation, from hrefs already on the page.
+    assert.equal(root.querySelector('.cad-lb-logo').getAttribute('href'), '/');
+    assert.equal(root.querySelector('.cad-lb-home').getAttribute('href'), '/');
+    assert.equal(root.querySelector('.cad-lb-home').textContent, 'NGA');
+    assert.equal(root.querySelector('a.cad-lb-board').getAttribute('href'), '/thread.php?fid=-7');
+    assert.equal(root.querySelector('a.cad-lb-board').textContent, '网事杂谈');
+    const subs = [...root.querySelectorAll('.cad-lb-subbar a')];
+    assert.equal(subs.map(a => a.textContent).join('|'), '优惠信息 购物指南|漩涡书院|生活万象');
+    assert.ok(subs.every(a => a.classList.contains('cad-lb-tag')));
+    assert.ok(subs.some(a => /fid=570/.test(a.getAttribute('href'))));
+    assert.equal(subs.some(a => a.getAttribute('href') === '/thread.php?fid=-7'), false);
+    // Sort tabs behave like the reddit hot/new tabs.
+    const tabs = [...root.querySelectorAll('.cad-lb-tab')];
+    assert.equal(tabs.map(x => x.textContent).join(' '), 'Active Recent');
+    assert.ok(tabs[0].classList.contains('cad-lb-tab-on'));
+    // Story rows.
+    const rows = root.querySelectorAll('.cad-lb-story');
+    assert.equal(rows.length, 2);
+    const row = rows[0];
+    assert.equal(row.querySelector('.cad-lb-up').textContent, '63');
+    const title = row.querySelector('a.cad-lb-title');
+    assert.equal(title.textContent, 'A popular thread');
+    assert.match(title.getAttribute('href'), /tid=1001/);
+    assert.equal(row.querySelector('a.cad-lb-tag').textContent, '网事杂谈');
+    assert.equal(row.querySelector('a.cad-lb-tag').getAttribute('href'), '/thread.php?fid=-7');
+    assert.ok(row.querySelector('.cad-lb-domain').textContent.length > 0);
+    const by = row.querySelector('.cad-lb-byline').textContent;
+    assert.match(by, /via Alice .+ ago/);
+    assert.equal(by.includes('some time ago'), false);
+    assert.match(by, /63 comments/);
+    assert.equal(row.querySelector('.cad-lb-byline a').getAttribute('href'), title.getAttribute('href'));
+    // Look: lobste.rs tokens, no sidebar.
+    const w = b.window;
+    const tok = name => w.getComputedStyle(doc.querySelector('#cad__root')).getPropertyValue(name).trim();
+    assert.equal(tok('--link'), '#1c59d1');
+    assert.equal(tok('--accent'), '#ac130d');
+    assert.equal(tok('--lb-tag-bg'), '#fffcd7');
+    assert.equal(tok('--bg'), '#fefefe');
+    assert.equal(w.getComputedStyle(doc.querySelector('.cad-side')).display, 'none');
+    // Active/Recent run the same sort commands as hot/new.
+    tabs[1].click();
+    await new Promise(r => setTimeout(r, 20));
+    assert.equal(b.cad.getPending(), null);
+    // Starting a thread still goes through the composer.
+    await b.cad.runCmd('post');
+    assert.equal(b.cad.getPending().kind, 'thread');
+    // Dark uses the dark tokens.
+    await b.cad.runCmd('dark');
+    const darkRoot = doc.querySelector('#cad__root');
+    assert.equal(w.getComputedStyle(darkRoot).getPropertyValue('--link').trim(), '#8ab1ff');
+    assert.equal(w.getComputedStyle(darkRoot).getPropertyValue('--bg').trim(), '#0c0c0c');
+    assert.equal(w.getComputedStyle(darkRoot).getPropertyValue('--lb-tag-bg').trim(), '#3b320d');
+});
+
+test('lobsters renders a story header, readable body text, and threaded comments', async () => {
+    const withSubs = lobstersThreadHtml.replace('<div id="m_posts">', '<div id="sub_forums"><a href="/thread.php?fid=570&amp;ff=-7">Deals</a></div>\n<div id="m_posts">');
+    const t = load(withSubs, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'lobsters', cad_mode: 'light', cad_autopage: false });
+    t.cad.boot();
+    const doc = t.document;
+    const w = t.window;
+    // Navigation from inside a thread.
+    assert.equal(doc.querySelector('.cad-lb-logo').getAttribute('href'), '/');
+    assert.equal(doc.querySelector('.cad-lb-home').getAttribute('href'), '/');
+    assert.equal(doc.querySelector('a.cad-lb-board').getAttribute('href'), '/thread.php?fid=-7');
+    assert.equal(doc.querySelector('a.cad-lb-board').textContent, 'Hardware');
+    assert.equal(doc.querySelector('.cad-lb-subbar a').getAttribute('href'), '/thread.php?fid=570&ff=-7');
+    assert.equal(doc.querySelectorAll('.cad-lb-tab').length, 0, 'sort tabs belong to the board listing');
+    // Story header.
+    const head = doc.querySelector('.cad-lb-storyhead');
+    assert.ok(head);
+    assert.equal(head.querySelector('.cad-lb-title').textContent, 'Weekend');
+    assert.equal(head.querySelector('a.cad-lb-tag').getAttribute('href'), '/thread.php?fid=-7');
+    assert.match(head.querySelector('.cad-lb-byline').textContent, /authored by Alice .+ ago/);
+    assert.match(head.querySelector('.cad-lb-byline').textContent, /2 comments/);
+    assert.match(doc.querySelector('.cad-lb-storytext').textContent, /opening thought/);
+    assert.match(doc.querySelector('.cad-lb-heading').textContent, /2 comments/);
+    // Body text is 16px with room to read; only the body, not the byline.
+    const bodyText = doc.querySelector('.cad-lb-storytext .cad-text');
+    assert.equal(w.getComputedStyle(bodyText).fontSize, '16px');
+    assert.notEqual(w.getComputedStyle(doc.querySelector('.cad-lb-byline')).fontSize, '16px');
+    // Threaded comments: a comment that quotes another floor is indented under a border.
+    const comments = doc.querySelectorAll('.cad-lb-comment');
+    assert.equal(comments.length, 2);
+    const c1 = doc.querySelector('#cad-floor-1');
+    assert.ok(c1.classList.contains('cad-lb-nested'));
+    assert.equal(doc.querySelector('#cad-floor-2').classList.contains('cad-lb-nested'), false);
+    assert.equal(c1.querySelector('.cad-posthead'), null);
+    assert.equal(c1.querySelector('.cad-floor').textContent, '#1');
+    assert.equal(c1.querySelector('.cad-lb-author').textContent, t.cad.pseudonym('303'));
+    assert.ok(c1.querySelector('.cad-qline'));
+    assert.match(c1.querySelector('.cad-text').textContent, /a reply/);
+    assert.equal(w.getComputedStyle(c1.querySelector('.cad-text')).fontSize, '16px');
+    assert.equal(w.getComputedStyle(c1).marginLeft, '20px');
+    assert.equal(w.getComputedStyle(doc.querySelector('#cad-floor-2')).marginLeft, '');
+    // Paging.
+    assert.equal(doc.querySelector('.cad-lb-next').textContent, 'Page 2 >>');
+    assert.equal(doc.querySelector('.cad-lb-prev'), null);
+    // Reply and quote use the existing confirm flow.
+    c1.querySelector('.cad-quote').click();
+    assert.equal(t.cad.getPending().phase, 'compose');
+    assert.equal(t.cad.getPending().quote.floor, 1);
+});
+
+test('lobsters falls back to a plain NGA link when a page has no board or sub-board data', () => {
+    const bare = load('<!doctype html><html><head><title>x - NGA</title></head><body><div id="m_posts"><table class="forumbox postbox"><tr><td class="c1"><a href="nuke.php?func=ucp&amp;uid=1" id="postauthor0" class="author">Zed</a></td><td class="c2" id="postcontainer0"><a name="l0"></a><div class="postInfo"><span id="postdate0">2026-11-29 15:18</span></div><div class="postcontent" id="postcontent0">solo</div></td></tr></table></div></body></html>',
+        'https://bbs.nga.cn/read.php?tid=5', { cad_on: true, cad_style: 'lobsters', cad_mode: 'light', cad_autopage: false });
+    bare.cad.boot();
+    assert.equal(bare.document.querySelector('.cad-lb-home').getAttribute('href'), '/');
+    assert.equal(bare.document.querySelector('.cad-lb-subbar'), null);
+    assert.equal(bare.document.querySelector('a.cad-lb-board'), null);
+    assert.match(bare.document.querySelector('.cad-lb-storytext').textContent, /solo/);
 });

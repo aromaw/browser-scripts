@@ -261,3 +261,36 @@ maybe('real dumps: reddit theme uses NGA nav links, sub-boards, and real board d
     assert.ok(body);
     assert.equal(thread.window.getComputedStyle(body).fontSize, '14px');
 });
+
+maybe('real dumps: lobsters theme uses NGA nav links, sub-boards, story rows, and nested comments', () => {
+    const index = JSON.parse(fs.readFileSync(DUMP_INDEX, 'utf8'));
+    const board = loadDump('board--7', index['board--7']);
+    board.gm.cad_style = 'lobsters';
+    board.gm.cad_mode = 'dark';
+    board.cad.boot();
+    const root = board.document.querySelector('#cad__root');
+    assert.match(root.className, /cad-lobsters/);
+    assert.equal(root.querySelector('.cad-lb-logo').getAttribute('href'), '/');
+    assert.match(root.querySelector('a.cad-lb-board').getAttribute('href'), /fid=-7/);
+    const hrefs = [...root.querySelectorAll('.cad-lb-subbar a')].map(a => a.getAttribute('href'));
+    assert.ok(hrefs.some(h => /fid=570/.test(h)));
+    assert.ok(hrefs.some(h => /stid=47206901/.test(h)));
+    const rows = root.querySelectorAll('.cad-lb-story');
+    assert.ok(rows.length > 5);
+    const bylines = [...root.querySelectorAll('.cad-lb-byline')].map(el => el.textContent);
+    assert.equal(bylines.some(t => t.includes('some time ago')), false);
+    assert.ok([...rows].every(r => r.querySelector('a.cad-lb-title').getAttribute('href')));
+
+    const thread = loadDump('thread-47902131-p1', index['thread-47902131-p1']);
+    thread.gm.cad_style = 'lobsters';
+    thread.gm.cad_mode = 'light';
+    thread.cad.boot();
+    const tdoc = thread.document;
+    assert.equal(tdoc.querySelector('.cad-lb-logo').getAttribute('href'), '/');
+    assert.match(tdoc.querySelector('a.cad-lb-board').getAttribute('href'), /fid=-7/);
+    assert.ok(tdoc.querySelector('.cad-lb-storyhead .cad-lb-title').textContent.length > 0);
+    const body = tdoc.querySelector('.cad-lb-storytext .cad-text');
+    assert.ok(body);
+    assert.equal(thread.window.getComputedStyle(body).fontSize, '16px');
+    assert.ok(tdoc.querySelectorAll('.cad-lb-comment').length > 0);
+});
