@@ -19,7 +19,7 @@ Data comes from linux.do's own same-origin JSON (`/latest.json`, `/c/…`, `/t/<
 
 | View | Route | What you get |
 |---|---|---|
-| Topic lists | `/latest` `/new` `/unread` `/top` (+ `?period=`) `/hot`, and `/` | Ranked story rows (title, category, tags, author, age, replies, views, likes, last poster), pinned markers, sort and ascending, top-period links, **Load more** (and auto-load when you scroll) |
+| Topic lists | `/latest` `/new` `/unread` `/top` (+ `?period=`) `/hot`, and `/` | Ranked story rows (title, category, tags, author, age, replies, views, likes, last poster), pinned markers, sort as text links like the original site (reddit `sorted by: activity ▾`, lobsters/HN `sort:` links), ascending/descending, top-period links, **Load more** (and auto-load when you scroll) |
 | Categories | `/categories` | Category list with descriptions, topic counts and sub-categories |
 | Category | `/c/<slug>/<id>`, sub-categories, `/l/latest\|new\|top` | Category header with description and sub-categories, the same list, filters and paging |
 | Tag | `/tag/<name>` (with or without the tag id) | Tag header and list |
@@ -72,7 +72,7 @@ If the post is outside the stock page's loaded window, the stock page is moved t
 - `Alt+Shift+K` cycles old.reddit → lobste.rs → Hacker News → Off. `Alt+Shift+N` cycles Auto → Light → Dark.
 - `` ` `` toggles the stock page. `/` focuses the view's search box. `Esc` closes the lightbox or notifications. None of these fire while you type in a text field.
 - **Userscript menu**: theme, mode, chip, "Show the stock page", "Auto-load more when scrolling".
-- Saved settings (`GM_setValue`): `ldt_theme`, `ldt_mode`, `ldt_chip`, `ldt_on` (rebuilt view on/off, default on), `ldt_autopage` (default on).
+- Saved settings (`GM_setValue`): `ldt_theme`, `ldt_mode`, `ldt_chip`, `ldt_on` (rebuilt view on/off, default on), `ldt_autopage` (default on; also in the chip as "Auto-load more" and in the script menu).
 
 Off restores stock linux.do at once. With the rebuilt view switched off (`ldt_on` false, or the `` ` `` key) the script falls back to the 0.1 recolour of the stock page, so the theme still applies.
 

@@ -19,7 +19,7 @@ Tampermonkey 脚本。把 [linux.do](https://linux.do) 整个换成 old.reddit�
 
 | 视图 | 路径 | 内容 |
 |---|---|---|
-| 话题列表 | `/latest` `/new` `/unread` `/top`（含 `?period=`）`/hot` 和 `/` | 带排名的帖子行（标题、类别、标签、作者、时间、回复数、浏览数、点赞、最后回复者），置顶标记，排序和升序，热门的时间段链接，**加载更多**（滚动时也可自动加载） |
+| 话题列表 | `/latest` `/new` `/unread` `/top`（含 `?period=`）`/hot` 和 `/` | 带排名的帖子行（标题、类别、标签、作者、时间、回复数、浏览数、点赞、最后回复者），置顶标记，排序（各站原生样式的文字链接）和升降序，热门的时间段链接，**加载更多**（滚动时也可自动加载） |
 | 类别列表 | `/categories` | 类别、简介、话题数和子类别 |
 | 类别 | `/c/<slug>/<id>`、子类别、`/l/latest\|new\|top` | 类别标题、简介、子类别，同样的列表、筛选和翻页 |
 | 标签 | `/tag/<名称>`（带不带标签 id 都行） | 标签标题和列表 |
@@ -72,7 +72,7 @@ Tampermonkey 脚本。把 [linux.do](https://linux.do) 整个换成 old.reddit�
 - `Alt+Shift+K` 按 old.reddit → lobste.rs → Hacker News → 关闭 循环。`Alt+Shift+N` 按 自动 → 亮色 → 暗色 循环。
 - `` ` `` 切换原版页面。`/` 聚焦视图里的搜索框。`Esc` 关闭灯箱或通知。在输入框里打字时这些键都不会触发。
 - **脚本菜单**：主题、模式、小标签、"显示原版页面"、"滚动时自动加载更多"。
-- 保存的设置（`GM_setValue`）：`ldt_theme`、`ldt_mode`、`ldt_chip`、`ldt_on`（是否用重建视图，默认开）、`ldt_autopage`（默认开）。
+- 保存的设置（`GM_setValue`）：`ldt_theme`、`ldt_mode`、`ldt_chip`、`ldt_on`（是否用重建视图，默认开）、`ldt_autopage`（默认开；也可在小标签的"滚动自动加载"或脚本菜单里切换）。
 
 关闭主题会立刻恢复原版 linux.do。只关掉重建视图（`ldt_on` 为 false，或按 `` ` ``）时，脚本退回 0.1 版的换色，主题仍然生效。
 

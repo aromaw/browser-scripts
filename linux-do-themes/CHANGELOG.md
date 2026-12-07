@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.2.1 — 2026-12-07
+
+Fixes from an anonymous retest of 0.2.0 on linux.do.
+
+### Fixed
+
+- **Non-ASCII tags** (for example 纯水, which Discourse links as `/tag/1461-tag/1461`) loaded "Rebuilt view unavailable": the script asked for `/tag/1461-tag.json`, which is a 404. Tag routes now keep the id and request `/tag/<slug>/<id>.json`; the page shows the tag's real name, and tag links, filter links and period links all use the id form. ASCII tags are unchanged.
+- **Topic header counter** ("20 of 41 comments loaded") now follows **load earlier** and **load later**, and so do the gap links.
+- **Reading position** on **load earlier** is held on the post you were reading, also while images in the inserted posts load (until you scroll yourself).
+- **First topic opened scrolled down.** A topic opened without a post number starts at the top. The stock page rewrites the URL to the post under the reader while it scrolls; such a rewrite on the same history entry no longer moves the view. A real navigation (Back, a link, a typed URL) still does. This guard uses Chrome's Navigation API and is a no-op elsewhere.
+- **History.** Route handling in the view only goes through Discourse's router, so one click is one history entry. (The skipped Back entry was not reproduced on meta.discourse.org; a test now pins the behaviour.)
+- **Lists did not keep auto-loading**: the scroll check could miss a short list or a throttled event and then stall. It now re-checks after every paint and load. `ldt_autopage` is on by default, as designed; it is now also in the chip ("Auto-load more" / "Load more by click") and in the menu.
+- **HN dark**: titles, meta lines, "go to post" and visited titles are lighter, with contrast of 7:1 or more on the page and the table; visited titles are still distinguishable.
+
+### Changed
+
+- **Sorting** is drawn the way each site does it: old.reddit `sorted by: activity ▾` text menu, then `ascending` / `descending` as a link; lobste.rs and HN `sort:` text links. The select and checkbox are gone.
+- The HN footer search input is visible.
+
+### Performance
+
+- Appending posts at the end of a long topic re-renders only the threads that changed (390 posts: first 20 comments 195 ms, and about 257 ms for the next ones, flat; it used to grow from 236 ms to 395 ms with 56 to 208 ms long tasks). Opening a chunk of posts above the reader repaints once.
+- `apply()` no longer rewrites the chip title; an idle page has zero DOM mutations and zero long tasks.
+
 ## 0.2.0 — 2026-12-07
 
 ### Added: a rebuilt view, like the NGA disguise

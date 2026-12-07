@@ -152,9 +152,15 @@ test('routes: the rebuilt views and the stock-page fallbacks are decided by URL'
     const t = R('/tag/hosting/l/top');
     assert.deepEqual([t.kind, t.tag, t.key, t.json], ['list', 'hosting', 'top', '/tag/hosting/l/top.json']);
     const ti = R('/tag/hosting/1113');
-    assert.deepEqual([ti.kind, ti.tag, ti.key, ti.json, ti.path], ['list', 'hosting', 'latest', '/tag/hosting.json', '/tag/hosting']);
+    assert.deepEqual([ti.kind, ti.tag, ti.tagId, ti.key, ti.json, ti.path], ['list', 'hosting', 1113, 'latest', '/tag/hosting/1113.json', '/tag/hosting']);
     const tl = R('/tag/hosting/1113/l/top');
-    assert.deepEqual([tl.kind, tl.key, tl.json], ['list', 'top', '/tag/hosting/l/top.json']);
+    assert.deepEqual([tl.kind, tl.key, tl.json], ['list', 'top', '/tag/hosting/1113/l/top.json']);
+    // A non-ASCII tag has a generated slug; /tag/1461-tag.json is a 404, so the id stays in the request.
+    const nz = R('/tag/1461-tag/1461');
+    assert.deepEqual([nz.tag, nz.tagId, nz.json], ['1461-tag', 1461, '/tag/1461-tag/1461.json']);
+    assert.equal(R('/tag/1461-tag/1461/l/top?period=weekly').json, '/tag/1461-tag/1461/l/top.json?period=weekly');
+    const enc = R('/tag/%E7%BA%AF%E6%B0%B4');
+    assert.deepEqual([enc.tag, enc.tagId, enc.json], ['纯水', 0, '/tag/%E7%BA%AF%E6%B0%B4.json']);
     assert.equal(R('/tags').kind, 'native');
     assert.equal(R('/categories').kind, 'categories');
     assert.deepEqual([R('/t/some-slug/123').kind, R('/t/some-slug/123').id, R('/t/some-slug/123').post], ['topic', 123, null]);
@@ -179,8 +185,8 @@ function loadApi() {
 
 /* ---------------- structure of the takeover ---------------- */
 
-test('header: version 0.2.0, unsafeWindow granted, still document-start on linux.do only', () => {
-    assert.match(SRC, /@version\s+0\.2\.0/);
+test('header: version 0.2.1, unsafeWindow granted, still document-start on linux.do only', () => {
+    assert.match(SRC, /@version\s+0\.2\.1/);
     assert.match(SRC, /@grant\s+unsafeWindow/);
     assert.match(SRC, /@run-at\s+document-start/);
     assert.equal((SRC.match(/@match/g) || []).length, 1);
@@ -294,18 +300,56 @@ test('lists: filters, sort, top periods, category and tag headers', async () => 
     top.close();
 });
 
-test('lists: the sort control navigates with Discourse order parameters', async () => {
-    const c = await open('/latest');
-    const form = c.q('form[data-form="sort"]');
-    form.elements.order.value = 'views';
-    form.elements.ascending.checked = true;
-    form.elements.order.dispatchEvent(new c.w.Event('change', { bubbles: true }));
-    await c.ready();
-    assert.equal(c.w.location.pathname + c.w.location.search, '/latest?order=views&ascending=true');
-    assert.ok(c.gets(/^\/latest\.json\?order=views&ascending=true$/).length === 1);
-    assert.equal(c.q('form[data-form="sort"] select').value, 'views');
-    c.close();
+test('tags with non-ASCII names: the id form is requested, the real name is shown, links use slug/id', async () => {
+    const tagData = () => {
+        const d = J('tag');
+        const obj = { id: 1461, name: '纯水', slug: '1461-tag' };
+        d.topic_list.topics.forEach((t) => { t.tags = [obj]; });
+        d.topic_list.tags = [obj];
+        return d;
+    };
+    const over = (full) => (full === '/tag/1461-tag/1461.json' ? tagData() : full === '/tag/1461-tag.json' ? 404 : undefined);
+    for (const theme of THEMES) {
+        const c = await open('/tag/1461-tag/1461', { theme, over });
+        assert.equal(c.gets(/^\/tag\/1461-tag\.json/).length, 0, 'the slug-only URL is never requested');
+        assert.equal(c.gets(/^\/tag\/1461-tag\/1461\.json$/).length, 1);
+        assert.doesNotMatch(text(c.root()), /Rebuilt view unavailable/);
+        assert.match(text(c.q('.ldd-pagehead')), /tag: 纯水/);
+        assert.ok(c.qa(ROW[theme]).length > 5);
+        assert.ok(c.qa('a[href="/tag/1461-tag/1461"]').length > 5, 'tag links on rows use /tag/<slug>/<id>');
+        const links = c.qa('.ldd-subnav a').map((a) => a.getAttribute('href'));
+        assert.ok(links.includes('/tag/1461-tag/1461') && links.includes('/tag/1461-tag/1461/l/top'), links.join());
+        c.close();
+    }
+    // arriving by the name only (what a row link to an object-less tag does) also works
+    const byName = await open('/tag/%E7%BA%AF%E6%B0%B4', { over: (full) => (full === '/tag/%E7%BA%AF%E6%B0%B4.json' ? tagData() : undefined) });
+    assert.match(text(byName.q('.ldd-pagehead')), /tag: 纯水/);
+    byName.close();
 });
+
+for (const theme of THEMES) {
+    test('lists: sorting is plain links in ' + theme + "'s own idiom, using Discourse's order parameters", async () => {
+        const c = await open('/latest', { theme });
+        assert.equal(c.root().querySelectorAll('select, input[type="checkbox"]').length, 0, 'no form controls in the sort bar');
+        const bar = c.q('.ldd-sortbar');
+        assert.match(text(bar), theme === 'reddit' ? /sorted by:\s*activity ▾/ : /sort:\s*activity.*created.*views.*replies.*likes/);
+        if (theme === 'reddit') assert.ok(bar.querySelector('details.ldd-sortmenu > summary'));
+        const views = Array.from(bar.querySelectorAll('a')).find((a) => a.textContent === 'views');
+        assert.equal(views.getAttribute('href'), '/latest?order=views');
+        c.click(views);
+        await c.ready();
+        assert.equal(c.w.location.pathname + c.w.location.search, '/latest?order=views');
+        assert.equal(c.gets(/^\/latest\.json\?order=views$/).length, 1);
+        assert.equal(c.q('.ldd-sortbar .ldd-cur').textContent, 'views');
+        const dir = c.q('.ldd-sortdir');
+        assert.equal(dir.getAttribute('href'), '/latest?order=views&ascending=true');
+        c.click(dir);
+        await c.ready();
+        assert.equal(c.w.location.search, '?order=views&ascending=true');
+        assert.equal(c.q('.ldd-sortdir').textContent, 'ascending');
+        c.close();
+    });
+}
 
 for (const theme of THEMES) {
     test('list "load more" appends the next page in ' + theme + ', skips duplicates and ends cleanly', withDom('/latest', { theme }, async (c) => {
@@ -321,8 +365,17 @@ for (const theme of THEMES) {
     }));
 }
 
+// jsdom has no layout: give the cover a window height and a scroll position.
+const layout = (w, ch, sh, st) => {
+    const r = w.document.getElementById('ldd-root');
+    for (const [k, v] of Object.entries({ clientHeight: ch, scrollHeight: sh, scrollTop: st })) Object.defineProperty(r, k, { configurable: true, get: () => v, set: () => {} });
+};
 test('auto-load: one request when the reader reaches the bottom, never a burst, and it can be turned off', async () => {
     const c = await open('/latest');
+    layout(c.w, 800, 5000, 0);
+    c.root().dispatchEvent(new c.w.Event('scroll'));
+    assert.equal(c.gets(/page=1/).length, 0, 'far from the bottom: nothing');
+    layout(c.w, 800, 5000, 4300);
     c.root().dispatchEvent(new c.w.Event('scroll'));
     c.root().dispatchEvent(new c.w.Event('scroll'));
     c.root().dispatchEvent(new c.w.Event('scroll'));
@@ -331,10 +384,38 @@ test('auto-load: one request when the reader reaches the bottom, never a burst, 
     assert.equal(c.gets(/page=1/).length, 1);
     c.close();
     const off = await open('/latest', { values: { ldt_autopage: false } });
+    layout(off.w, 800, 5000, 4300);
     off.root().dispatchEvent(new off.w.Event('scroll'));
     await new Promise((r) => setTimeout(r, 80));
     assert.equal(off.gets(/page=1/).length, 0);
     off.close();
+});
+
+test('auto-load: a list shorter than the window, or a reader already at the bottom when a load ends, still loads (no scroll event will come)', async () => {
+    // ldt_autopage defaults on
+    const d = await open('/latest', { noWait: true, beforeBoot: (w) => {
+        const proto = w.HTMLElement.prototype;
+        Object.defineProperty(proto, 'clientHeight', { configurable: true, get() { return this.id === 'ldd-root' ? 900 : 0; } });
+        Object.defineProperty(proto, 'scrollHeight', { configurable: true, get() { return this.id === 'ldd-root' ? 900 : 0; } });
+    } });
+    assert.equal(d.store.ldt_autopage, undefined, 'default, not set by the test');
+    await until(() => d.gets(/page=1/).length >= 1, 3000);
+    d.close();
+});
+
+test('auto-load is reachable from the chip and the menu, on by default', async () => {
+    const c = await open('/latest');
+    assert.equal(c.api.store.autopage, true);
+    const grp = Array.from(c.doc.querySelectorAll('#ldt-chip .ldt-group')).find((g) => g.dataset.kind === 'auto');
+    assert.ok(grp, 'chip has an auto-load group');
+    const off = Array.from(grp.querySelectorAll('button')).find((b) => b.dataset.value === 'off');
+    off.click();
+    assert.equal(c.store.ldt_autopage, false);
+    assert.equal(grp.querySelector('[data-value="off"]').getAttribute('aria-checked'), 'true');
+    assert.ok(c.w.__menus.some((m) => m.live && /Auto-load more/.test(m.name) && /^ {3}/.test(m.name)), 'menu entry shows it as off');
+    Array.from(grp.querySelectorAll('button')).find((b) => b.dataset.value === 'on').click();
+    assert.equal(c.store.ldt_autopage, true);
+    c.close();
 });
 
 test('unread state: resume link, new-post badge and visited styling come from the topic fields', async () => {
@@ -1000,3 +1081,190 @@ test('the "/" key focuses the view\'s search box unless the reader is typing', a
     assert.equal(c.q('.ldd-search input').value, 'x');
     c.close();
 });
+
+/* ---------------- 0.2.1 regressions ---------------- */
+
+for (const theme of THEMES) {
+    test('topic head count follows what is loaded after "load earlier" in ' + theme, async () => {
+        const c = await open('/t/try-the-experimental-mobile-footer-navigation/417307/40', { native: 'topic', theme });
+        const head = () => text(c.q('.ldd-commenthead'));
+        const loaded = () => c.qa(CMT[theme]).length;
+        const total = c.dd.D.view.topic.posts_count - 1;
+        const n0 = loaded();
+        assert.ok(n0 < total, 'a partial window to start with');
+        assert.ok(new RegExp('\\b' + n0 + '\\b').test(head()), 'before: ' + head() + ' / loaded ' + n0);
+        c.click(c.q('[data-act="earlier"]'));
+        await until(() => loaded() > n0);
+        const n1 = loaded();
+        assert.ok(n1 > n0);
+        assert.ok(new RegExp('\\b' + n1 + '\\b').test(head()), 'after: "' + head() + '" should say ' + n1);
+        assert.ok(!new RegExp('\\b' + n0 + '\\b (of|loaded)|\\(' + n0 + ' loaded').test(head()), 'the old count is gone: ' + head());
+        // load everything: the "loaded" note goes away
+        for (let i = 0; i < 8 && c.q('[data-act="earlier"],[data-act="later"]'); i++) {
+            const b = c.q('[data-act="earlier"]') || c.q('[data-act="later"]');
+            const before = loaded();
+            c.click(b);
+            await until(() => loaded() > before);
+        }
+        assert.ok(!/loaded/.test(head()), 'fully loaded: ' + head());
+        assert.equal(c.qa('.ldd-commenthead').length <= 1, true);
+        c.close();
+    });
+}
+
+test('"load earlier" keeps the reader on the same comment (no jump when posts are inserted above)', async () => {
+    const c = await open('/t/try-the-experimental-mobile-footer-navigation/417307/40', { native: 'topic' });
+    const root = c.root();
+    let shift = 0;                 // jsdom has no layout: pretend each comment above the anchor is 100px tall
+    const el40 = () => c.q('#ldd-p-40');
+    Object.defineProperty(root, 'getBoundingClientRect', { value: () => ({ top: 0, bottom: 800 }) });
+    for (const e of c.qa('.ldd-comment')) e.getBoundingClientRect = function () { const idx = Array.from(root.querySelectorAll('.ldd-comment')).indexOf(this); return { top: idx * 100 - root.scrollTop, bottom: idx * 100 + 99 - root.scrollTop }; };
+    let st = 300;
+    Object.defineProperty(root, 'scrollTop', { configurable: true, get: () => st, set: (v) => { st = v; } });
+    const proto = c.w.Element.prototype;
+    const orig = proto.getBoundingClientRect;
+    proto.getBoundingClientRect = function () { if (this.classList && this.classList.contains('ldd-comment')) { const idx = Array.from(root.querySelectorAll('.ldd-comment')).indexOf(this); return { top: idx * 100 - st, bottom: idx * 100 + 99 - st }; } return orig.call(this); };
+    const before = Array.from(root.querySelectorAll('.ldd-comment')).indexOf(c.q('.ldd-comment'));
+    const first = c.qa('.ldd-comment').find((e) => e.getBoundingClientRect().bottom > 1);
+    const id = first.id, topBefore = first.getBoundingClientRect().top;
+    c.click(c.q('[data-act="earlier"]'));
+    await until(() => !c.q('#' + id) || root.querySelectorAll('.ldd-comment').length > 20);
+    await until(() => Array.from(root.querySelectorAll('.ldd-comment')).indexOf(c.q('#' + id)) > before);
+    assert.equal(c.q('#' + id).getBoundingClientRect().top, topBefore, 'the comment that was at the top is still at the same place');
+    void shift; void el40;
+    c.close();
+});
+
+test('the stock page rewriting its own URL to the post under it (replaceState while it scrolls) does not move the view; a click does', async () => {
+    const c = await open('/t/try-the-experimental-mobile-footer-navigation/417307', { native: 'topic' });
+    const nav = { currentEntry: { key: 'k1' } };
+    c.w.navigation = nav;
+    c.dd.checkUrl();                          // learns the entry
+    c.w.history.replaceState({}, '', '/t/try-the-experimental-mobile-footer-navigation/417307/7');
+    c.dd.checkUrl();
+    assert.equal(c.qa('.ldd-target').length, 0, 'no jump to #7 for a passive URL rewrite');
+    // a real navigation (new entry) to a post that is already on screen jumps there
+    nav.currentEntry = { key: 'k2' };
+    c.w.history.pushState({}, '', '/t/try-the-experimental-mobile-footer-navigation/417307/9');
+    c.dd.checkUrl();
+    await c.ready();
+    assert.ok(c.q('#ldd-p-9').classList.contains('ldd-target'));
+    // and our own navigate() counts as asked for, even when the router replaces instead of pushes
+    c.w.require = () => ({ default: { routeTo: (u) => c.w.history.replaceState({}, '', u) } });
+    c.dd.navigate('/t/try-the-experimental-mobile-footer-navigation/417307/12');
+    c.dd.checkUrl();
+    await c.ready();
+    assert.ok(c.q('#ldd-p-12').classList.contains('ldd-target'));
+    c.close();
+});
+
+test('opening a topic starts at the top of the view', async () => {
+    const c = await open('/latest');
+    c.root().scrollTop = 0;
+    let st = 450;
+    Object.defineProperty(c.root(), 'scrollTop', { configurable: true, get: () => st, set: (v) => { st = v; } });
+    c.w.navigation = { currentEntry: { key: 'a' } };
+    await c.go('/t/try-the-experimental-mobile-footer-navigation/417307');
+    assert.equal(st, 0);
+    // the stock page then "scrolls" to post 2 and rewrites the URL: still at the top
+    c.w.history.replaceState({}, '', '/t/try-the-experimental-mobile-footer-navigation/417307/2');
+    c.dd.checkUrl();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(st, 0);
+    assert.equal(c.qa('.ldd-target').length, 0);
+    c.close();
+});
+
+test("the view's own route handling never writes history entries: one click is one entry, Back is the stock router's", async () => {
+    const calls = [];
+    const c = await open('/latest', { beforeBoot: (w) => {
+        const ps = w.history.pushState.bind(w.history), rs = w.history.replaceState.bind(w.history);
+        w.history.pushState = (...a) => { calls.push(['push', a[2]]); return ps(...a); };
+        w.history.replaceState = (...a) => { calls.push(['replace', a[2]]); return rs(...a); };
+        w.require = () => ({ default: { routeTo: (u) => { calls.push(['routeTo', u]); ps({}, '', u); } } });
+    } });
+    calls.length = 0;
+    c.click(c.q('a[href="/top"]'));
+    c.dd.checkUrl();                 // the poll does this every 400 ms in the browser
+    await c.ready();
+    c.click(c.qa('a[href^="/c/"]')[0]);
+    c.dd.checkUrl();
+    await c.ready();
+    assert.deepEqual(calls.map((x) => x[0]), ['routeTo', 'routeTo'], 'only the router navigates, once per click: ' + JSON.stringify(calls));
+    assert.equal(calls.filter((x) => x[0] === 'replace').length, 0);
+    // history.back() lands on the previous view without touching history
+    calls.length = 0;
+    c.w.history.back();
+    await new Promise((r) => setTimeout(r, 50));
+    c.dd.checkUrl();
+    await c.ready();
+    assert.equal(calls.length, 0);
+    assert.equal(c.w.location.pathname, '/top');
+    c.close();
+});
+
+test('HN dark: meta lines, visited titles and tags are readable (WCAG AA, aiming at AAA) on the page background', () => {
+    const { api } = (() => { const w = new JSDOM('<html><body></body></html>', { runScripts: 'outside-only', url: 'https://linux.do/' }).window; w.__LDT_TEST = true; w.GM_getValue = (k, d) => d; w.GM_setValue = () => {}; w.GM_registerMenuCommand = () => 0; w.eval(SRC); return { api: w.__ldt }; })();
+    const hex = (c) => { c = c.replace('#', ''); return [0, 2, 4].map((i) => parseInt(c.substr(i, 2), 16) / 255); };
+    const lum = (c) => { const v = hex(c).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4))); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const cr = (a, b) => { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); };
+    const d = api.BASE.hn.dark;
+    for (const k of ['meta', 'rank', 'user', 'read', 'tagText', 'title', 'primary']) assert.ok(cr(d[k], '#121211') >= 7, k + ' ' + d[k] + ' on the page: ' + cr(d[k], '#121211').toFixed(2));
+    for (const k of ['meta', 'read', 'user']) assert.ok(cr(d[k], d.secondary) >= 7, k + ' on the table: ' + cr(d[k], d.secondary).toFixed(2));
+    assert.ok(cr(d.read, d.title) < 3, 'visited titles are still distinguishable from unvisited ones');
+});
+
+test('Hacker News footer search has a visible input in light and dark', async () => {
+    for (const mode of ['light', 'dark']) {
+        const c = await open('/latest', { theme: 'hn', mode });
+        const input = c.q('.ldd-hnfoot input[name="q"]');
+        assert.ok(input);
+        const css = c.dd.disguiseCss();
+        assert.match(css, /#ldd-root\.ldd-hn \.ldd-hnfoot input \{[^}]*border: 1px solid/);
+        assert.match(css, /#ldd-root\.ldd-hn\.ldd-dark \.ldd-hnfoot input \{[^}]*background/);
+        c.close();
+    }
+});
+
+test('idle cost: re-running apply() with nothing changed touches the DOM zero times', async () => {
+    const c = await open('/latest');
+    let n = 0;
+    const mo = new c.w.MutationObserver((m) => { n += m.length; });
+    mo.observe(c.doc, { subtree: true, childList: true, attributes: true, characterData: true });
+    for (let i = 0; i < 20; i++) c.api.apply();
+    await new Promise((r) => setTimeout(r, 30));
+    mo.disconnect();
+    assert.equal(n, 0, n + ' DOM mutations from 20 idle apply() calls');
+    c.close();
+});
+
+test('auto-load keeps going while the reader stays at the bottom (no new scroll event is needed between chunks)', async () => {
+    const c = await open('/t/try-the-experimental-mobile-footer-navigation/417307', { native: 'topic' });
+    layout(c.w, 800, 5000, 4300);
+    const n0 = c.qa('.ldd-comment').length;
+    c.root().dispatchEvent(new c.w.Event('scroll'));          // the only event
+    await until(() => c.gets(/posts\.json/).length >= 2, 4000);
+    assert.ok(c.qa('.ldd-comment').length > n0 + 20, 'two chunks of posts arrived');
+    c.close();
+});
+
+for (const theme of THEMES) {
+    test('"load more" posts at the end of a long topic appends instead of rebuilding the tree in ' + theme, async () => {
+        const c = await open('/t/try-the-experimental-mobile-footer-navigation/417307', { native: 'topic', theme });
+        const tops = () => c.qa('.ldd-comments > ' + CMT[theme]);
+        const before = tops(), n0 = c.qa(CMT[theme]).length;
+        c.click(c.q('[data-act="later"]'));
+        await until(() => c.qa(CMT[theme]).length > n0);
+        const kept = before.filter((e) => e.isConnected).length;
+        const joined = 20;                                  // at most one thread per new post (a chunk is 20) is drawn again
+        assert.ok(kept >= before.length - joined && kept > 0, kept + ' of ' + before.length + ' top-level comments are the same DOM nodes');
+        assert.ok(before.length - kept < before.length, 'not everything was redrawn');
+        // the result is the same tree a full rebuild would give: same posts, same order, same depth
+        const sig = (els) => els.map((e) => e.id + ':' + ((e.className.match(/ldd-d\d+/) || [''])[0]));
+        const V = c.dd.D.view;
+        const full = new c.w.DOMParser().parseFromString('<body>' + V.inner(c.dd.makeCtx(V.route)) + '</body>', 'text/html');
+        assert.deepEqual(sig(c.qa('.ldd-comments [id^="ldd-p-"]')), sig(Array.from(full.querySelectorAll('.ldd-comments [id^="ldd-p-"]'))));
+        assert.equal(c.qa('.ldd-commenthead').length, 1);
+        c.close();
+    });
+}

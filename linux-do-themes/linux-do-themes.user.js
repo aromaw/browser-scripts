@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         linux.do themes: old.reddit, lobste.rs, Hacker News
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      0.2.0
+// @version      0.2.1
 // @description  Rebuild linux.do (Discourse) as old.reddit, lobste.rs or Hacker News, in light or dark; the stock page is one keystroke away.
 // @author       aromaw
 // @match        *://linux.do/*
@@ -36,7 +36,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.0';
+    const VERSION = '0.2.1';
     const THEMES = ['reddit', 'lobsters', 'hn'];
     const CHOICES = THEMES.concat(['off']);
     const MODES = ['auto', 'light', 'dark'];
@@ -103,7 +103,7 @@
                 title: '#000000', read: '#828282', meta: '#828282', rank: '#828282', user: '#828282', tagBg: 'transparent', tagBorder: 'transparent', tagText: '#828282',
                 tabBg: 'transparent', tabBorder: 'transparent', tabActive: '#ff6600', opBg: 'transparent', opBorder: 'transparent', thread: '#e0e0d6', link: '#000000', headerBorder: '#ff6600' },
             dark: { primary: '#dcdcdc', secondary: '#1d1d1b', tertiary: '#ff8533', quaternary: '#ff6600', header: '#cc5200', headerText: '#000000', highlight: '#4d4500', danger: '#ff6b6b', success: '#5cc45c', love: '#ff6600',
-                title: '#e8e8e8', read: '#8a8a8a', meta: '#8f8f8f', rank: '#8f8f8f', user: '#a0a0a0', tagBg: 'transparent', tagBorder: 'transparent', tagText: '#8f8f8f',
+                title: '#ececec', read: '#a8a8a0', meta: '#b8b8b0', rank: '#b8b8b0', user: '#c4c4bc', tagBg: 'transparent', tagBorder: 'transparent', tagText: '#b8b8b0',
                 tabBg: 'transparent', tabBorder: 'transparent', tabActive: '#ff8533', opBg: 'transparent', opBorder: 'transparent', thread: '#33332f', link: '#dcdcdc', headerBorder: '#cc5200' },
         },
     };
@@ -619,6 +619,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         panel.appendChild(group(CHOICES.map((t) => [t, LABELS[t]]), 'theme', setTheme));
         panel.appendChild(group(MODES.map((m) => [m, MODE_LABELS[m]]), 'mode', setMode));
         panel.appendChild(group([['on', 'Rebuilt view'], ['off', 'Stock page  ( ` )']], 'view', (v) => { store.on = v === 'on'; D.failsafe = false; apply(); refreshMenu(); }));
+        panel.appendChild(group([['on', 'Auto-load more'], ['off', 'Load more by click']], 'auto', (v) => { store.autopage = v === 'on'; refreshMenu(); renderChip(); if (store.autopage) maybeAuto(); }));
         const hint = document.createElement('div');
         hint.className = 'ldt-hint';
         hint.textContent = 'Alt+Shift+K theme · Alt+Shift+N light/dark · ` stock page';
@@ -657,9 +658,10 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         const viewTag = theme === 'off' ? '' : !store.on ? ' · stock' : D.failsafe ? ' · stock (view failed)' : isRebuilt(here()) ? '' : ' · stock page';
         const text = theme === 'off' ? 'theme: off' : SHORT[theme] + ' · ' + (mode === 'auto' ? 'auto' : mode) + viewTag;
         if (btn.textContent !== text) btn.textContent = text;
-        btn.title = 'linux.do theme: ' + LABELS[theme] + ', ' + MODE_LABELS[mode];
+        const tip = 'linux.do theme: ' + LABELS[theme] + ', ' + MODE_LABELS[mode];
+        if (btn.title !== tip) btn.title = tip;   // setting an attribute is a DOM mutation even when the value is the same
         for (const g of chipEl.querySelectorAll('.ldt-group')) {
-            const cur = g.dataset.kind === 'theme' ? theme : g.dataset.kind === 'mode' ? mode : (store.on ? 'on' : 'off');
+            const cur = g.dataset.kind === 'theme' ? theme : g.dataset.kind === 'mode' ? mode : g.dataset.kind === 'auto' ? (store.autopage ? 'on' : 'off') : (store.on ? 'on' : 'off');
             for (const b of g.querySelectorAll('button')) {
                 const on = String(b.dataset.value === cur);
                 if (b.getAttribute('aria-checked') !== on) b.setAttribute('aria-checked', on);
@@ -741,9 +743,14 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if ((m = path.match(/^\/c\/((?:[^/]+\/)*[^/]+)\/(\d+)(?:\/l\/(latest|new|unread|top|hot|posted))?(?:\/(?:none|all))?$/))) {
             return { kind: 'list', key: m[3] || 'latest', cat: +m[2], catPath: m[1], json: path + '.json' + search, path, search, period: qs.get('period') };
         }
-        // Newer Discourse puts the tag id in the URL (/tag/name/12) and /tag/name redirects to it; the id is not needed for the JSON.
-        if ((m = path.match(/^\/tag\/([^/]+)(?:\/\d+)?(?:\/l\/(latest|new|unread|top|hot))?$/))) {
-            return { kind: 'list', key: m[2] || 'latest', tag: decodeURIComponent(m[1]), json: '/tag/' + m[1] + (m[2] ? '/l/' + m[2] : '') + '.json' + search, path: '/tag/' + m[1] + (m[2] ? '/l/' + m[2] : ''), search, period: qs.get('period') };
+        // Newer Discourse puts the tag id in the URL (/tag/name/12). Tags with non-ASCII names get a
+        // generated slug ("1461-tag"), and /tag/1461-tag.json is a 404, so when the URL has the id the
+        // JSON request keeps it: /tag/<slug>/<id>[/l/<key>].json (the same form as the page URL).
+        if ((m = path.match(/^\/tag\/([^/]+)(?:\/(\d+))?(?:\/l\/(latest|new|unread|top|hot))?$/))) {
+            const idPart = m[2] ? '/' + m[2] : '';
+            return { kind: 'list', key: m[3] || 'latest', tag: decodeURIComponent(m[1]), tagId: m[2] ? +m[2] : 0,
+                json: '/tag/' + m[1] + idPart + (m[3] ? '/l/' + m[3] : '') + '.json' + search,
+                path: '/tag/' + m[1] + (m[3] ? '/l/' + m[3] : ''), search, period: qs.get('period') };
         }
         if (path === '/categories') return { kind: 'categories', json: '/categories.json?include_subcategories=true', path, search };
         if (path === '/search') return { kind: 'search', q: (qs.get('q') || '').trim(), path, search };
@@ -858,7 +865,12 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         return '<a class="' + (cls || 'ldd-cat') + '" href="' + esc(catUrl(site, c)) + '" style="--ldd-cat:#' + esc(String(c.color || '888').replace(/^#/, '')) + '">' + esc(c.name) + '</a>';
     }
     function tagLinks(tags, cls) {
-        return (tags || []).map((t) => { const n = typeof t === 'string' ? t : t.name; return '<a class="' + (cls || 'ldd-tag') + '" href="/tag/' + encodeURIComponent(n) + '">' + esc(n) + '</a>'; }).join(' ');
+        // Tag objects carry a slug and id: link the way Discourse does (/tag/<slug>/<id>); a bare name only works for ASCII tags.
+        return (tags || []).map((t) => {
+            const n = typeof t === 'string' ? t : t.name;
+            const href = t && typeof t === 'object' && t.id && t.slug ? '/tag/' + encodeURIComponent(t.slug) + '/' + t.id : '/tag/' + encodeURIComponent(n);
+            return '<a class="' + (cls || 'ldd-tag') + '" href="' + href + '">' + esc(n) + '</a>';
+        }).join(' ');
     }
     const userLink = (name, cls) => name ? '<a class="' + (cls || 'ldd-user') + '" href="/u/' + encodeURIComponent(name) + '">' + esc(name) + '</a>' : '';
     function domainOf(t) {
@@ -978,11 +990,11 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
     function treeHtml(V, skin) {
         const posts = Array.from(V.posts.values()).sort((a, b) => a.post_number - b.post_number);
         const { roots, kids } = buildTree(posts);
-        const node = (p, depth) => {
-            const ch = (kids.get(p.post_number) || []).map((k) => node(k, depth + 1)).join('');
-            return skin.comment(p, ch, depth, V, (kids.get(p.post_number) || []).length);
-        };
-        return roots.map((p) => node(p, 0)).join('');
+        return roots.map((p) => treeNode(V, skin, kids, p, 0)).join('');
+    }
+    function treeNode(V, skin, kids, p, depth) {
+        const ch = (kids.get(p.post_number) || []).map((k) => treeNode(V, skin, kids, k, depth + 1)).join('');
+        return skin.comment(p, ch, depth, V, (kids.get(p.post_number) || []).length);
     }
     const collapsedKey = (V, p) => V.topic.id + ':' + p.post_number;
     const depthCls = (d) => ' ldd-d' + Math.min(d, CFG.maxDepth) + (d % 2 ? ' ldd-odd' : ' ldd-even');
@@ -1156,25 +1168,43 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         return R.kind + ':' + (R.path || '') + (R.search || '') + (R.kind === 'search' ? R.q : '');
     }
 
+    const tagBase = (R) => '/tag/' + encodeURIComponent(R.tag) + (R.tagId ? '/' + R.tagId : '');
     function filterLinks(R) {
-        const base = R.cat ? '/c/' + R.catPath + '/' + R.cat : R.tag ? '/tag/' + encodeURIComponent(R.tag) : '';
+        const base = R.cat ? '/c/' + R.catPath + '/' + R.cat : R.tag ? tagBase(R) : '';
         const hrefFor = (k) => (base ? base + (k === 'latest' ? '' : '/l/' + k) : '/' + k);
         return ['latest', 'new', 'unread', 'top', 'hot'].filter((k) => k !== 'unread' || getMe())
             .map((k) => '<a href="' + esc(hrefFor(k)) + '"' + (R.key === k ? ' class="ldd-cur"' : '') + '>' + k + '</a>').join(' ');
     }
     function periodLinks(R) {
-        const base = R.cat ? '/c/' + R.catPath + '/' + R.cat + '/l/top' : R.tag ? '/tag/' + encodeURIComponent(R.tag) + '/l/top' : '/top';
+        const base = R.cat ? '/c/' + R.catPath + '/' + R.cat + '/l/top' : R.tag ? tagBase(R) + '/l/top' : '/top';
         const cur = R.period || 'all';
         return PERIODS_ALL.map((p) => '<a href="' + esc(R.cat || R.tag ? base + '?period=' + p : '/top/' + p) + '"' + (p === cur ? ' class="ldd-cur"' : '') + '>' + PERIOD_LABEL[p] + '</a>').join(' ');
     }
     const PERIODS_ALL = ['daily', 'weekly', 'monthly', 'quarterly', 'yearly', 'all'];
-    function sortBar(R) {
+    // Sorting is plain links, in each site's own idiom: old.reddit's "sorted by: activity ▾" menu,
+    // and a row of text links on lobste.rs and Hacker News. The links are Discourse's own ?order=&ascending= URLs.
+    function sortHref(R, order, asc) {
+        const qs = new URLSearchParams(R.search || '');
+        if (order === 'default') qs.delete('order'); else qs.set('order', order);
+        if (asc) qs.set('ascending', 'true'); else qs.delete('ascending');
+        qs.delete('page');
+        const s = qs.toString();
+        return R.path + (s ? '?' + s : '');
+    }
+    function sortBar(R, theme) {
         const qs = new URLSearchParams(R.search || '');
         const cur = qs.get('order') || 'default';
         const asc = qs.get('ascending') === 'true';
-        return '<form class="ldd-sortbar" data-form="sort"><label>sorted by: <select name="order" aria-label="sort">'
-            + SORTS.map(([v, l]) => '<option value="' + v + '"' + (v === cur ? ' selected' : '') + '>' + l + '</option>').join('')
-            + '</select></label> <label><input type="checkbox" name="ascending"' + (asc ? ' checked' : '') + '> ascending</label></form>';
+        const curLabel = (SORTS.find((x) => x[0] === cur) || SORTS[0])[1];
+        const dir = '<a class="ldd-sortdir" href="' + esc(sortHref(R, cur, !asc)) + '" title="reverse the order">' + (asc ? 'ascending' : 'descending') + '</a>';
+        if (theme === 'reddit') {
+            return '<div class="ldd-sortbar"><span class="ldd-sortlbl">sorted by:</span> <details class="ldd-sortmenu"><summary>' + esc(curLabel) + ' ▾</summary><div class="ldd-sortpop">'
+                + SORTS.map(([v, l]) => '<a href="' + esc(sortHref(R, v, asc)) + '"' + (v === cur ? ' class="ldd-cur"' : '') + '>' + esc(l) + '</a>').join('')
+                + '</div></details> · ' + dir + '</div>';
+        }
+        return '<div class="ldd-sortbar">sort: '
+            + SORTS.map(([v, l]) => '<a href="' + esc(sortHref(R, v, asc)) + '"' + (v === cur ? ' class="ldd-cur"' : '') + '>' + esc(l) + '</a>').join(theme === 'hn' ? ' | ' : ' · ')
+            + ' · ' + dir + '</div>';
     }
     function listHead(c, V) {
         const R = V.route, site = c.site;
@@ -1188,11 +1218,11 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
                     + (subs.length ? '<p class="ldd-subcats">subcategories: ' + subs.map((s) => catLink(site, s.id)).join(' ') + '</p>' : '') + '</div>';
             }
         } else if (R.tag) {
-            h += '<div class="ldd-pagehead"><h1 class="ldd-h1">tag: ' + esc(R.tag) + '</h1></div>';
+            h += '<div class="ldd-pagehead"><h1 class="ldd-h1">tag: ' + esc(V.tagName || R.tag) + '</h1></div>';
         }
         if (R.cat || R.tag) h += '<div class="ldd-subnav">' + filterLinks(R) + '</div>';
         if (R.key === 'top') h += '<div class="ldd-subnav ldd-periods">top: ' + periodLinks(R) + '</div>';
-        return h + sortBar(R);
+        return h + sortBar(R, c.theme);
     }
     function listRows(c, V, topics, from) {
         const sk = SKIN[c.theme];
@@ -1208,6 +1238,13 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
             V.seen.add(t.id);
             V.topics.push(t);
             fresh.push(t);
+        }
+        const R = V.route;
+        if (R && R.tag && !V.tagName) {
+            // The URL only has a slug ("1461-tag" for a non-ASCII tag); the real name is in the data.
+            const all = ((data.topic_list && data.topic_list.tags) || []).concat(...V.topics.map((t) => t.tags || []));
+            const hit = all.find((x) => x && typeof x === 'object' && ((R.tagId && x.id === R.tagId) || x.slug === R.tag || x.name === R.tag));
+            if (hit) V.tagName = hit.name;
         }
         const mu = data.topic_list && data.topic_list.more_topics_url;
         V.more = mu && fresh.length ? moreJson(mu) : null;
@@ -1309,11 +1346,15 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if (hi < 0) return { before: 0, after: Math.max(0, V.stream.length - 1), lo: 1, hi: 0 };
         return { before: Math.max(0, lo - 1), after: Math.max(0, V.stream.length - 1 - hi), lo, hi };
     }
+    // How many comments are on screen, or 0 once everything is (the heads only show "N loaded" while partial).
+    function shownCount(V) {
+        const loaded = V.posts.size - (V.posts.has(1) ? 1 : 0);
+        const total = Math.max(0, (V.topic.posts_count || 1) - 1);
+        return loaded < total ? loaded : 0;
+    }
     function topicInner(c, V) {
         const sk = SKIN[c.theme], g = gaps(V), T = V.topic;
-        const loadedComments = V.posts.size - (V.posts.has(1) ? 1 : 0);
-        const total = Math.max(0, (T.posts_count || 1) - 1);
-        const shown = loadedComments < total ? loadedComments : 0;
+        const shown = shownCount(V);
         const jump = '<form class="ldd-jump" data-form="jump">go to post <input name="n" size="4" inputmode="numeric" aria-label="post number" placeholder="#"> of ' + (T.highest_post_number || T.posts_count || 1) + ' <button type="submit">go</button></form>';
         return sk.topicHead(c, V) + '<div class="ldd-tools">' + jump + '</div>' + sk.commentsHead(V, shown)
             + '<div class="ldd-gap ldd-gap-before">' + gapLink('earlier', g.before, V) + '</div>'
@@ -1333,20 +1374,77 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
             const ids = dir === 'earlier' ? V.stream.slice(Math.max(1, g.lo - size), g.lo) : V.stream.slice(g.hi + 1, g.hi + 1 + size);
             if (!ids.length) return;
             const data = await jget(postsPath(V.topic.id, ids));
+            const had = new Set(V.posts.keys());
+            const fresh = (data.post_stream.posts || []).filter((p) => !had.has(p.post_number));
             ingest(V, data.post_stream.posts);
             for (const id of ids) if (!V.have.has(id)) V.gone.add(id);   // deleted or hidden since: do not ask again
-            repaintTopicBody(V);
-        } finally { V.loading = false; }
+            // Posts after the last loaded one never change where the loaded ones sit: only the threads they
+            // join (and new top-level comments) are drawn again, so a long topic is not rebuilt, and its
+            // images re-decoded, on every chunk. Posts loaded before the others repaint the whole tree.
+            if (dir === 'later' && fresh.length) appendTopicTail(V, fresh); else repaintTopicBody(V);
+        } finally { V.loading = false; queueAuto(); }
     }
-    function repaintTopicBody(V) {
-        const c = makeCtx(V.route), sk = SKIN[c.theme], g = gaps(V);
-        const box = q1('.ldd-comments', D.root);
-        if (!box) return;
-        box.innerHTML = treeHtml(V, sk);
+    function topicChrome(V) {
+        const sk = SKIN[makeCtx(V.route).theme], g = gaps(V);
         const b = q1('.ldd-gap-before', D.root), a = q1('.ldd-gap-after', D.root);
         if (b) b.innerHTML = gapLink('earlier', g.before, V);
         if (a) a.innerHTML = gapLink('later', g.after, V);
+        // The head counts ("20 of 41 comments loaded") follow what is loaded now.
+        const head = q1('.ldd-commenthead', D.root);
+        if (head) {
+            const tmp = document.createElement('div');
+            tmp.innerHTML = sk.commentsHead(V, shownCount(V));
+            const fresh = q1('.ldd-commenthead', tmp);
+            if (fresh) head.outerHTML = fresh.outerHTML; else head.remove();
+        }
+    }
+    function appendTopicTail(V, fresh) {
+        const box = q1('.ldd-comments', D.root);
+        if (!box) return;
+        const sk = SKIN[makeCtx(V.route).theme];
+        const all = Array.from(V.posts.values()).sort((a, b) => a.post_number - b.post_number);
+        const { kids } = buildTree(all);
+        const parentOf = new Map();
+        kids.forEach((arr, r) => arr.forEach((k) => parentOf.set(k.post_number, r)));
+        const rootOf = (n) => { while (parentOf.has(n)) n = parentOf.get(n); return n; };
+        const byNum = new Map(all.map((p) => [p.post_number, p]));
+        const isNew = new Set(fresh.map((p) => p.post_number));
+        const touched = Array.from(new Set(fresh.map((p) => rootOf(p.post_number)))).sort((a, b) => a - b);
+        for (const n of touched) {
+            const t = document.createElement('template');
+            t.innerHTML = treeNode(V, sk, kids, byNum.get(n), 0);
+            const nodes = Array.from(t.content.children);
+            const old = isNew.has(n) ? null : q1('#ldd-p-' + n, box);
+            if (old) old.replaceWith(...nodes); else box.append(...nodes);
+            nodes.forEach((x) => decorate(x));
+        }
+        topicChrome(V);
+    }
+    function repaintTopicBody(V) {
+        const c = makeCtx(V.route), sk = SKIN[c.theme];
+        const box = q1('.ldd-comments', D.root);
+        if (!box) return;
+        // Keep what the reader is looking at where it is when posts are inserted above it.
+        const rootTop = D.root.getBoundingClientRect ? D.root.getBoundingClientRect().top : 0;
+        const anchor = qa('.ldd-comment, .ldd-comtr', box).find((e) => e.getBoundingClientRect && e.getBoundingClientRect().bottom > rootTop + 1);
+        const before = anchor && anchor.id ? anchor.getBoundingClientRect().top : null;
+        box.innerHTML = treeHtml(V, sk);
+        topicChrome(V);
         decorate(D.root);
+        if (before !== null) {
+            const again = q1('#' + anchor.id, D.root);
+            if (again) D.root.scrollTop += again.getBoundingClientRect().top - before;
+            // Images in the inserted posts have no height yet; keep the pin while they load, until the reader scrolls.
+            D.pin = { id: anchor.id, top: before, until: Date.now() + 6000 };
+        }
+    }
+    function holdPin() {
+        const pin = D.pin;
+        if (!pin || Date.now() > pin.until || !D.root) { D.pin = null; return; }
+        const el = q1('#' + pin.id, D.root);
+        if (!el) { D.pin = null; return; }
+        const d = el.getBoundingClientRect().top - pin.top;
+        if (d) D.root.scrollTop += d;
     }
 
     /* search */
@@ -1476,6 +1574,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if (R.kind === 'topic' && R.post && R.post > 1) jumpToPost(R.post, true);
         else D.root.scrollTop = D.pop && D.scroll.has(key) ? D.scroll.get(key) : 0;
         D.pop = false;
+        queueAuto();
     }
     function repaint() {
         if (!D.root || !D.view || !D.rendered) return;
@@ -1529,6 +1628,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         try { u = new URL(href, location.href); } catch (e) { return; }
         if (u.origin !== location.origin) { window.open(u.href, '_blank', 'noopener'); return; }
         const target = u.pathname + u.search + u.hash;
+        D.userNav = Date.now();   // this URL change was asked for by the reader (see checkUrl)
         try {
             const mod = pageWin.require && pageWin.require('discourse/lib/url');
             const DU = mod && (mod.default || mod);
@@ -1706,7 +1806,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if (el) el.textContent = 'loading…';
         try { await V.loadMore(makeCtx(V.route)); }
         catch (e) { toast(e && e.status === 429 ? 'Rate limited; wait ' + (e.wait || 30) + 's.' : 'Could not load more.'); if (el) el.textContent = label; }
-        finally { V.loading = false; }
+        finally { V.loading = false; queueAuto(); }
     }
     function toggleCollapse(n) {
         const V = D.view;
@@ -1798,29 +1898,21 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         } else if (kind === 'jump') {
             const n = parseInt(data.get('n'), 10);
             if (n > 0 && D.view && D.view.type === 'topic') navigate(topicPath(D.view.topic, n));
-        } else if (kind === 'sort') {
-            applySort(f);
         }
     }
-    function applySort(f) {
-        const R = here();
-        const qs = new URLSearchParams(location.search);
-        const order = f.elements.order.value;
-        if (order === 'default') qs.delete('order'); else qs.set('order', order);
-        if (f.elements.ascending && f.elements.ascending.checked) qs.set('ascending', 'true'); else qs.delete('ascending');
-        qs.delete('page');
-        const s = qs.toString();
-        navigate(R.path + (s ? '?' + s : ''));
-    }
-    function onRootChange(e) {
-        const f = e.target && e.target.form;
-        if (f && f.dataset && f.dataset.form === 'sort') applySort(f);
-    }
-    // Load the next page / posts when the reader nears the bottom (one request at a time).
-    function onRootScroll() {
-        if (!store.autopage || !D.view || D.view.loading || !D.rendered) return;
+    // Load the next page / posts when the reader is near the bottom (one request at a time). Called on
+    // scroll, and again after every paint and every load: when the content is shorter than the window,
+    // or the reader is already at the bottom when a load finishes, no further scroll event will come.
+    function maybeAuto() {
+        if (!store.autopage || !D.view || D.view.loading || !D.rendered || !D.root) return;
         const r = D.root;
-        if (r.scrollHeight - r.scrollTop - r.clientHeight > 700 || Date.now() - D.lastAuto < 1500) return;
+        if (!r.clientHeight) return;                                   // not laid out (hidden, or no layout engine)
+        if (r.scrollHeight - r.scrollTop - r.clientHeight > 700) return;
+        const wait = 600 - (Date.now() - D.lastAuto);
+        if (wait > 0) {                                                  // one request per 600 ms; look again afterwards
+            if (!D.autoT) D.autoT = setTimeout(() => { D.autoT = 0; if (document && D.root) maybeAuto(); }, wait + 20);
+            return;
+        }
         const V = D.view;
         if (V.type === 'topic') {
             const g = gaps(V);
@@ -1830,13 +1922,16 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
             loadMoreClick(q1('[data-act="more"]', r));
         }
     }
+    const onRootScroll = maybeAuto;
+    const queueAuto = () => setTimeout(() => { if (document && D.root) maybeAuto(); }, 120);
     function bindRoot(root) {
         if (root.__lddBound) return;
         root.__lddBound = true;
         root.addEventListener('click', onRootClick);
         root.addEventListener('submit', onRootSubmit);
-        root.addEventListener('change', onRootChange);
         root.addEventListener('scroll', onRootScroll, { passive: true });
+        root.addEventListener('load', holdPin, true);                       // images arriving above the reader
+        for (const ev of ['wheel', 'touchstart', 'mousedown', 'keydown']) root.addEventListener(ev, () => { D.pin = null; }, { passive: true, capture: true });
     }
 
     /* ---------- switching between the rebuilt view and the stock page ---------- */
@@ -1880,10 +1975,21 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if (D.shownKey !== key && D.loadingKey !== key) renderRoute();
         else if (D.rendered && D.paintedTheme && D.paintedTheme !== store.theme) repaint();
     }
+    // Chrome's Navigation API tells a new history entry (a click, Back, Forward) from the same entry
+    // rewritten in place. Elsewhere it is unknown and every URL change counts as a navigation.
+    const entryKey = () => { try { const n = pageWin.navigation; return n && n.currentEntry ? n.currentEntry.key : ''; } catch (e) { return ''; } };
     function checkUrl() {
         const h = location.pathname + location.search;
-        if (h === D.href) return;
+        const key = entryKey();
+        if (h === D.href) { D.navKey = key; return; }
+        const same = key && key === D.navKey && !(Date.now() - (D.userNav || 0) < 3000);
         D.href = h;
+        D.navKey = key;
+        // The stock topic page rewrites its own URL to the post under the reader (/t/slug/1/7) as it
+        // scrolls, with replaceState. That is not a request to go to post 7: moving the view there
+        // would scroll it away from the top of a topic that was just opened.
+        const R = here();
+        if (same && !D.pop && R.kind === 'topic' && D.view && D.view.type === 'topic' && D.view.route.id === R.id && D.rendered) return;
         D.failsafe = false;
         apply();
     }
@@ -1947,7 +2053,17 @@ html.ldd-on body:has(#reply-control.open) #ldd-root::after { content: ""; displa
 #ldd-root .ldd-create { display: inline-block; font-weight: bold; padding: 3px 10px; border: 1px solid var(--ldd-opborder); background: var(--ldd-tabbg); color: var(--ldd-link); border-radius: 3px; }
 #ldd-root .ldd-create:hover { text-decoration: none; filter: brightness(.96); }
 #ldd-root .ldd-sortbar, #ldd-root .ldd-subnav, #ldd-root .ldd-tools { font-size: .85em; color: var(--ldd-meta); margin: .5em 0; }
-#ldd-root .ldd-sortbar select, #ldd-root .ldd-tools input, #ldd-root .ldd-tools button { font: inherit; background: var(--ldd-bg); color: var(--ldd-fg); border: 1px solid var(--ldd-opborder); border-radius: 2px; }
+#ldd-root .ldd-tools input, #ldd-root .ldd-tools button { font: inherit; background: var(--ldd-bg); color: var(--ldd-fg); border: 1px solid var(--ldd-opborder); border-radius: 2px; }
+#ldd-root .ldd-sortbar a.ldd-cur, #ldd-root .ldd-sortbar summary { font-weight: bold; }
+#ldd-root .ldd-sortbar .ldd-cur { color: var(--ldd-fg); text-decoration: none; }
+#ldd-root .ldd-sortmenu { display: inline-block; position: relative; }
+#ldd-root .ldd-sortmenu summary { display: inline-block; cursor: pointer; list-style: none; color: var(--ldd-link); }
+#ldd-root .ldd-sortmenu summary::-webkit-details-marker { display: none; }
+#ldd-root .ldd-sortmenu summary::marker { content: ""; }
+#ldd-root .ldd-sortmenu summary::before, #ldd-root .ldd-sortmenu[open] summary::before { content: none; display: none; }
+#ldd-root .ldd-sortpop { position: absolute; z-index: 6; left: 0; top: 1.5em; min-width: 9em; background: var(--ldd-bg); border: 1px solid var(--ldd-opborder); box-shadow: 0 2px 5px rgba(0,0,0,.25); }
+#ldd-root .ldd-sortpop a { display: block; padding: 3px 10px; white-space: nowrap; font-weight: normal; }
+#ldd-root .ldd-sortpop a:hover { background: var(--ldd-alt); }
 #ldd-root .ldd-subnav a { margin-right: .8em; }
 #ldd-root .ldd-subnav .ldd-cur { font-weight: bold; color: var(--ldd-fg); }
 #ldd-root .ldd-gap { padding: 6px 0; }
@@ -2200,7 +2316,9 @@ html.ldd-on body:has(#reply-control.open) #ldd-root::after { content: ""; displa
 @H .ldd-collapsed .ldd-cbody, @H .ldd-collapsed > .ldd-kids { display: none; }
 @H .ldd-collapsed > .ldd-comrow .ldd-hidtxt { display: inline; }
 @H .ldd-hnfoot { border-top: 2px solid var(--ldd-accent); padding: 10px 0 14px; text-align: center; font-size: 8pt; }
-@H .ldd-hnfoot input { font-size: 10pt; }
+@H .ldd-hnfoot input { font-size: 10pt; padding: 1px 3px; background: #ffffff; color: #000000; border: 1px solid #828282; border-radius: 0; }
+@H.ldd-dark .ldd-hnfoot input { background: #2a2a28; color: #e8e8e8; border-color: #8a8a82; }
+@H .ldd-hnfoot .ldd-search { margin-bottom: 8px; }
 @H .ldd-catrow { padding-left: 54px; border-bottom: 0; }
 @H .ldd-blurb { margin-left: 54px; font-size: 9pt; }
 @H .ldd-profile, @H .ldd-stats, @H .ldd-ul, @H .ldd-h2, @H p.ldd-meta { margin-left: 54px; }
@@ -2249,6 +2367,7 @@ html.ldd-on body:has(#reply-control.open) #ldd-root::after { content: ""; displa
         window.addEventListener('popstate', () => { D.pop = true; setTimeout(checkUrl, 0); });
         window.addEventListener('hashchange', checkUrl);
         D.href = location.pathname + location.search;
+        D.navKey = entryKey();
         if (LIVE) D.poll = setInterval(checkUrl, CFG.poll);
     }
 

@@ -174,6 +174,71 @@ const CHECKS = {
         if (ok && !/\/login/.test(new URL(page.url()).pathname)) await page.keyboard.press('Escape');
         return ok;
     },
+    async 'sorting is text links, no form controls'(page, st, tag) {
+        await go(page, '/latest'); await rowsAtLeast(page, 20);
+        const controls = await count(page, '#ldd-root select, #ldd-root input[type="checkbox"]');
+        await shoot(page, 'sortbar-' + tag);
+        const link = page.locator('#ldd-root .ldd-sortbar a[href="/latest?order=views"], #ldd-root .ldd-sortbar a[href$="order=views"]').first();
+        // old.reddit keeps the options inside the "sorted by" menu
+        const menu = page.locator('#ldd-root .ldd-sortmenu summary');
+        if (await menu.count()) await menu.click();
+        await link.click();
+        await page.waitForURL(/order=views/, { timeout: 10000 });
+        return controls === 0 && await rowsAtLeast(page, 20);
+    },
+    async 'auto-load keeps loading while scrolling down (at least 3 pages)'(page) {
+        await go(page, '/latest'); await rowsAtLeast(page, 20);
+        await page.mouse.move(400, 400);
+        for (let i = 0; i < 12; i++) { await page.mouse.wheel(0, 2500); await page.waitForTimeout(450); }
+        return rowsAtLeast(page, 90);
+    },
+    async 'load earlier: counter follows, reading position holds'(page) {
+        await go(page, '/t/try-the-experimental-mobile-footer-navigation/417307/40');
+        await until(page, () => !!document.getElementById('ldd-p-40'));
+        await page.waitForTimeout(1200);
+        const head = () => page.evaluate(() => (document.querySelector('#ldd-root .ldd-commenthead') || {}).textContent || '');
+        const n0 = await count(page, COMMENTS);
+        const h0 = await head();
+        const topOf = () => page.evaluate(() => { const r = document.getElementById('ldd-root').getBoundingClientRect().top; const e = [...document.querySelectorAll('#ldd-root .ldd-comment, #ldd-root .ldd-comtr')].find((x) => x.getBoundingClientRect().bottom > r + 1); return e ? [e.id, Math.round(e.getBoundingClientRect().top)] : null; });
+        const btn = page.locator('#ldd-root [data-act="earlier"]').first();
+        await btn.scrollIntoViewIfNeeded();
+        const before = await topOf();
+        await btn.click();
+        await until(page, ([sel, n]) => document.querySelectorAll(sel).length > n, [COMMENTS, n0]);
+        await page.waitForTimeout(2500);   // images in the new posts load; the view must hold its place meanwhile
+        const n1 = await count(page, COMMENTS);
+        const h1 = await head();
+        const after = await page.evaluate((id) => { const e = document.getElementById(id); return e ? Math.round(e.getBoundingClientRect().top) : null; }, before[0]);
+        return h1 !== h0 && new RegExp('\\b' + n1 + '\\b').test(h1) && Math.abs(after - before[1]) <= 2;
+    },
+    async 'a topic opened from the list starts at the top (OP header visible), even after the stock page rewrites the URL'(page) {
+        await go(page, '/latest'); await rowsAtLeast(page, 20);
+        await page.evaluate(() => { document.getElementById('ldd-root').scrollTop = 600; });
+        const href = await topicLinkHref(page);
+        await page.locator(`${ROWS} a[href="${href}"]`).first().click();
+        await page.waitForURL(/\/t\//, { timeout: 15000 });
+        await until(page, (sel) => document.querySelectorAll(sel).length >= 1, COMMENTS);
+        await page.waitForTimeout(3500);
+        return (await page.evaluate(() => document.getElementById('ldd-root').scrollTop)) === 0;
+    },
+    async 'history: every click is one entry; Back returns to the previous view each time'(page) {
+        await go(page, '/latest'); await rowsAtLeast(page, 20);
+        const entries = () => page.evaluate(() => navigation.entries().length);
+        const e0 = await entries();
+        await page.locator('#ldd-root a[href="/top"]').first().click();
+        await until(page, () => /\/top$/.test(location.pathname), null, 8000);
+        await page.locator('#ldd-root a[href="/top/weekly"]').first().click();
+        await until(page, () => /\/top\/weekly$/.test(location.pathname), null, 8000);
+        await rowsAtLeast(page, 5);
+        const href = await page.evaluate(() => { const a = [...document.querySelectorAll('#ldd-root .ldd-side a[href^="/c/"], #ldd-root a[href^="/c/"]')].find((x) => /\/c\/[^/]+\/\d+$/.test(x.getAttribute('href'))); return a && a.getAttribute('href'); });
+        await page.locator(`#ldd-root a[href="${href}"]`).first().click();
+        await until(page, (h) => location.pathname === h, href, 8000);
+        await rowsAtLeast(page, 3);
+        if ((await entries()) !== e0 + 3) return false;
+        const seen = [];
+        for (let i = 0; i < 3; i++) { await page.goBack(); await page.waitForTimeout(1500); seen.push(await page.evaluate(() => location.pathname)); }
+        return seen.join() === ['/top/weekly', '/top', '/latest'].join();
+    },
     async 'Alt+Shift+K cycles the theme live'(page) {
         await go(page, '/latest'); await rowsAtLeast(page, 3);
         await page.evaluate(() => document.activeElement && document.activeElement.blur());
