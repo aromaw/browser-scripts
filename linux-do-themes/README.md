@@ -2,67 +2,93 @@
 
 # linux.do Themes
 
-A Tampermonkey script that reskins [linux.do](https://linux.do) as old.reddit, lobste.rs, or Hacker News. Each theme has a light and a dark look. It is a CSS reskin of linux.do's own Discourse pages. Nothing is rebuilt, hidden, or removed, so every forum feature keeps working.
+A Tampermonkey script that turns [linux.do](https://linux.do) into old.reddit, lobste.rs, or Hacker News. It is not a recolour. Like the [NGA disguise script](../nga-code-agent-disguise/README.md), it reads the page's own data and draws a new page with that site's real layout, fonts, density, link rows and comment threads. Each theme has a light and a dark look.
+
+Stock linux.do is never removed. It stays loaded under the rebuilt view, and anything the rebuilt view does not draw is one click (or the `` ` `` key) away.
 
 ## Install
 
 1. Install [Tampermonkey](https://www.tampermonkey.net/) or [Violentmonkey](https://violentmonkey.github.io/).
 2. Open [linux-do-themes.user.js](https://raw.githubusercontent.com/aromaw/browser-scripts/main/linux-do-themes/linux-do-themes.user.js).
 
-`@updateURL` and `@downloadURL` point at that file on `main`. The script only runs on `linux.do`.
+`@updateURL` and `@downloadURL` point at that file on `main`. The script only runs on `linux.do`. If you also use [Readable Theme](../readable-theme/README.md), leave it Off on linux.do.
 
-If you also use [Readable Theme](../readable-theme/README.md), leave it Off on linux.do so the two don't both recolor the page.
+## What is rebuilt
 
-## Switching
+Data comes from linux.do's own same-origin JSON (`/latest.json`, `/c/…`, `/t/<id>.json`, `/search.json`, `/u/<name>.json`, …). Requests are GET only, paced 300 ms apart, cached for a minute, and pause on HTTP 429. There is no prefetching: nothing is fetched until you open or scroll to it.
 
-- **Switcher chip** in the bottom-right corner: click it to pick old.reddit, lobste.rs, Hacker News or Off, and Auto, Light or Dark. It is faint until you hover it. The userscript menu can hide it.
-- **Shortcuts**: `Alt+Shift+K` cycles old.reddit → lobste.rs → Hacker News → Off. `Alt+Shift+N` cycles Auto → Light → Dark. They are ignored while you type in the composer, search, or any other text field (IME input included), and every other key still reaches linux.do's own shortcuts.
-- **Userscript menu**: one entry per theme, per mode, and show or hide the chip. The current choice has a ✓.
+| View | Route | What you get |
+|---|---|---|
+| Topic lists | `/latest` `/new` `/unread` `/top` (+ `?period=`) `/hot`, and `/` | Ranked story rows (title, category, tags, author, age, replies, views, likes, last poster), pinned markers, sort as text links like the original site (reddit `sorted by: activity ▾`, lobsters/HN `sort:` links), ascending/descending, top-period links, **Load more** (and auto-load when you scroll) |
+| Categories | `/categories` | Category list with descriptions, topic counts and sub-categories |
+| Category | `/c/<slug>/<id>`, sub-categories, `/l/latest\|new\|top` | Category header with description and sub-categories, the same list, filters and paging |
+| Tag | `/tag/<name>` (with or without the tag id) | Tag header and list |
+| Topic | `/t/<slug>/<id>[/<post>]` | Original post as the story, replies as a **threaded comment tree** (built from `reply_to_post_number`), indentation by depth, collapse/expand, parent link, jump to a post, **load earlier / later** chunks for long topics |
+| Post content | | Discourse's cooked HTML is kept as is: images with a lightbox, code blocks (with a copy button), onebox link previews, quotes, spoilers, `<details>`, emoji, mentions, tables |
+| Search | `/search?q=` | Topic and post results with highlighted excerpts and **more results** |
+| User | `/u/<name>`, `/summary`, `/activity/topics`, `/activity/replies` | Profile header, stats, top topics, replies, categories, and the activity lists |
+| Notifications | the bell in the view's header | A dropdown of recent notifications (read only) |
 
-The choice is saved and applies on every linux.do page. **Off** restores stock linux.do at once, without a reload. **Auto** follows the light or dark scheme linux.do is showing (its own setting, or your system's).
+The three skins differ in layout, not just colour: old.reddit has the blue header strip, vote arrows and score column, thumbnails and nested boxed comments; lobste.rs has the vote column, tag pills, "via" bylines and thin thread lines; Hacker News has the orange bar, rank numbers, `points by … | N comments` subtext and 40 px comment indent.
 
-## What each theme changes
+![Latest, old.reddit light](docs/screenshots/disguise-list-reddit-light.png)
 
-All three themes recolor through Discourse's own color variables, so the header, sidebar, menus, the composer, user cards, modals, the topic timeline, polls, code blocks, and admin pages all follow the theme.
+![Latest, Hacker News dark](docs/screenshots/disguise-list-hn-dark.png)
 
-| | old.reddit | lobste.rs | Hacker News |
-|---|---|---|---|
-| Colors | `#cee3f8` header, `#369` accents, blue titles that turn purple when read, orangered likes. Dark is reddit night mode | lobste.rs's own light and dark tokens (red accent, `#1c59d1` links) | `#ff6600` header, `#f6f6ef` page, black titles that turn grey when read. Dark keeps the orange bar |
-| Font | Verdana | Helvetica Neue | Verdana |
-| Topic list | Rank numbers, tab-style Latest/New/Unread/Top filters, small grey meta line, flair-style tags | Plain filter links, yellow tag pills, airy rows | Rank numbers, `\|`-separated filter links, grey subtext, plain-text tags |
-| Topic | First post in reddit's self-post box, bold blue usernames, dotted reply threads | Small grey bylines, thin thread lines | Grey bylines, underlined links, light thread lines |
+![Topic, lobste.rs dark](docs/screenshots/disguise-topic-lobsters-dark.png)
 
-Chinese text falls back to PingFang SC, Hiragino Sans GB, Noto Sans SC or Microsoft YaHei. Font sizes are relative to your linux.do text-size setting, and post text stays at full size.
+![Topic, Hacker News light](docs/screenshots/disguise-topic-hn-light.png)
 
-Rank numbers are CSS counters, so they keep counting as infinite scroll loads more topics. They appear on the desktop layout only.
+![Comment tree, old.reddit light](docs/screenshots/disguise-comments-reddit-light.png)
 
-![Latest, old.reddit light](docs/screenshots/latest-reddit-light.png)
+More (every theme, light and dark; categories, category, search, user): [docs/screenshots](docs/screenshots/). They were taken on meta.discourse.org, which runs the same Discourse software, because linux.do blocks headless browsers.
 
-![Latest, lobste.rs light](docs/screenshots/latest-lobsters-light.png)
+## Actions (logged in)
 
-![Latest, Hacker News light](docs/screenshots/latest-hn-light.png)
+The script never sends a write request itself. Every action clicks Discourse's **own** control, so linux.do's composer, drafts, rate limits, reactions plugin, permissions and error messages apply exactly as on the stock page. Actions run only when you click them.
 
-![Topic, old.reddit light](docs/screenshots/topic-reddit-light.png)
+| Action | How |
+|---|---|
+| Reply to topic / to a post | Clicks the stock Reply button; the stock composer opens above the view |
+| Quote | Opens the stock composer and fills it with a `[quote="user, post:N, topic:T"]` block. Select text first to quote only that part |
+| Like (reaction) | Clicks the stock like button; the count is re-read from `/posts/<id>.json` afterwards |
+| Bookmark, Edit, Flag | Click the stock buttons or menu entries |
+| New topic | Clicks the stock "New Topic" button |
+| Log in / Sign up | Clicks the stock buttons (a modal, or `/login` on sites that use a page) |
+| Share, Copy link | Done by the view (copies the post URL) |
 
-More (dark modes and topics): [docs/screenshots](docs/screenshots/). They were taken on meta.discourse.org, which runs the same Discourse software, because linux.do blocks headless browsers.
+If the post is outside the stock page's loaded window, the stock page is moved to that post first. If a control can't be found, the view says so and offers the stock page.
 
-## Nothing is lost
+## Stock page stays one step away
 
-- The script adds three classes to `<html>`, one `<style>`, and the switcher chip at the end of `<body>`. It never removes, moves, or re-renders linux.do's elements, and never intercepts linux.do's clicks or keys.
-- The stylesheet never uses `display:none`, `visibility:hidden`, `opacity:0`, `pointer-events:none`, zero sizes, or overflow clipping. A test enforces this.
-- Every themed rule sits under `html.ldt-on`, so Off is exactly stock linux.do.
-- Discourse is a single-page app. When it rewrites `<html>` classes or swaps stylesheets on a route or color-scheme change, the script puts its classes back.
+- **Native view**: the "native view" link in the view's header, the `` ` `` (backtick) key, the chip's View group, or the userscript menu. It flips back and forth without reloading.
+- **Routes that are not rebuilt** show the stock page automatically: `/admin`, `/u/<name>/preferences`, messages, bookmarks, the notifications page, `/tags` index, groups, badges, review, login and sign-up pages, and any URL the view does not recognise. Poll voting is also done on the stock page.
+- If the rebuilt view fails to render within 15 seconds, the stock page is handed back and the chip says "view failed".
+- The disguised URL **is** the Discourse URL, so links, bookmarks and the address bar are the same. Route changes (SPA navigation, back/forward) are followed.
 
-Search, notifications and the user menu, the sidebar, categories and tags, the Latest/New/Unread/Top filters, column sorting, infinite scroll, the composer, likes and reactions, bookmarks, the share/flag/edit menus, quote on select, the topic timeline, polls, code blocks, the image lightbox, mentions, emoji, user cards, PMs, admin pages, and keyboard shortcuts are all styled in place.
+## Switching and keys
 
-Left stock on purpose:
+- **Chip** (bottom-right): theme (old.reddit, lobste.rs, Hacker News, Off), mode (Auto, Light, Dark) and view (Rebuilt view / Stock page).
+- `Alt+Shift+K` cycles old.reddit → lobste.rs → Hacker News → Off. `Alt+Shift+N` cycles Auto → Light → Dark.
+- `` ` `` toggles the stock page. `/` focuses the view's search box. `Esc` closes the lightbox or notifications. None of these fire while you type in a text field.
+- **Userscript menu**: theme, mode, chip, "Show the stock page", "Auto-load more when scrolling".
+- Saved settings (`GM_setValue`): `ldt_theme`, `ldt_mode`, `ldt_chip`, `ldt_on` (rebuilt view on/off, default on), `ldt_autopage` (default on; also in the chip as "Auto-load more" and in the script menu).
 
-- The page layout and sizes: header height, sidebar width, timeline position, composer size, and the mobile layout (which only gets the colors and fonts).
-- Category colors and badges, avatars, emoji, and images.
-- The site logo. Its dark variant still follows your system scheme, not the theme's mode.
+Off restores stock linux.do at once. With the rebuilt view switched off (`ldt_on` false, or the `` ` `` key) the script falls back to the 0.1 recolour of the stock page, so the theme still applies.
+
+## How it covers the page
+
+The view is a fixed full-window layer **under** Discourse's composer, modals, menus and toasts, so they appear on top of it. Only the stock header and footer navigation are hidden. The stock page keeps rendering underneath, which is what lets the view reuse its buttons.
+
+## Limits
+
+- Plain DOM rendering, not linux.do's own components. Features linux.do adds with plugins are only available on the stock page unless they are standard Discourse controls.
+- The stock page also loads under the view, so data is fetched twice. The view does not send read-tracking, so unread counts and "read" state follow what the stock page tracks.
+- Not done: syntax highlighting, poll voting, quote expand, `j`/`k` keys, a drafts list, and a mobile-specific layout (narrow windows are only lightly handled).
+- It has been tested with fixtures and live on meta.discourse.org. linux.do blocks the headless browser used for tests, so linux.do-specific behaviour (its reactions plugin, login-only search) needs a manual check.
 
 ## Development
 
-From the repository root, `npm test` runs `tests/linux-do-themes.test.js` with the other suites. It loads rendered Discourse pages saved from meta.discourse.org (the latest, category, categories, topic, poll, search, search menu and user pages) plus a hand-built page with the composer, reply threads, the quote button, the user menu, a flag modal, the lightbox and an admin table. For each theme and mode it checks that the DOM is unchanged, and that no control (or any of its ancestors) changes its display or visibility. It also checks the stylesheet, contrast, persistence, Off, auto mode, and the shortcuts.
+`npm test` runs `tests/linux-do-themes.test.js` (the recolour layer, with saved Discourse pages) and `tests/linux-do-disguise.test.js` (the rebuilt view: routes, three skins, pagination, request pacing, native fallbacks, actions, hotkeys, SPA races) in jsdom, using JSON captured from meta.discourse.org in `tests/fixtures/linux-do/json/`.
 
-`npm run linuxdo-shots` drives real Chrome on meta.discourse.org with the script injected. It runs search, sorting, filters, infinite scroll, keyboard shortcuts, the sidebar toggle, a route change into a topic, the timeline, user cards, the post menu, quote on select, and the lightbox, first stock and then in every theme, and fails if a theme breaks something that works stock. It also rewrites the screenshots. Pass another Discourse origin as an argument to run it elsewhere.
+`npm run linuxdo-disguise-shots` drives real Chrome on meta.discourse.org with the script injected, in all six theme/mode states, anonymous only. It checks lists, load more, topics, long topics, rich posts, the lightbox, categories, tags, top, search, user, the native toggle, deep links, the login handoff, `Alt+Shift+K` and SPA route changes, and writes `docs/screenshots/disguise-*.png`. `npm run linuxdo-shots` is the older recolour smoke test.

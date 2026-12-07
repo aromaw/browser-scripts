@@ -41,7 +41,7 @@ function load(fixture, values, opts) {
     const html = fs.readFileSync(path.join(FIX, fixture + '.html'), 'utf8');
     const dom = new JSDOM(html, { runScripts: 'outside-only', pretendToBeVisual: true, url: 'https://linux.do/latest', virtualConsole: quiet });
     const w = dom.window;
-    const store = Object.assign({}, values || {});
+    const store = Object.assign({ ldt_on: false }, values || {});
     w.GM_getValue = (k, d) => (Object.prototype.hasOwnProperty.call(store, k) ? store[k] : d);
     w.GM_setValue = (k, v) => { store[k] = v; };
     w.__menus = [];
@@ -89,15 +89,15 @@ function lum(hex) {
 }
 function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 
-test('linux.do script header: own folder, version 0.1.1, update URLs on main, linux.do only', () => {
-    assert.match(SRC, /@version\s+0\.1\.1/);
-    assert.match(SRC, /const VERSION = '0\.1\.1'/);
+test('linux.do script header: own folder, version 0.2.3, update URLs on main, linux.do only', () => {
+    assert.match(SRC, /@version\s+0\.2\.3/);
+    assert.match(SRC, /const VERSION = '0\.2\.3'/);
     assert.ok(SRC.includes('@updateURL    ' + RAW));
     assert.ok(SRC.includes('@downloadURL  ' + RAW));
     assert.match(SRC, /@match\s+\*:\/\/linux\.do\/\*/);
     assert.equal((SRC.match(/@match/g) || []).length, 1);
     assert.match(SRC, /@run-at\s+document-start/);
-    for (const g of ['GM_getValue', 'GM_setValue', 'GM_registerMenuCommand', 'GM_unregisterMenuCommand']) assert.match(SRC, new RegExp('@grant\\s+' + g));
+    for (const g of ['GM_getValue', 'GM_setValue', 'GM_registerMenuCommand', 'GM_unregisterMenuCommand', 'unsafeWindow', 'GM_addStyle']) assert.match(SRC, new RegExp('@grant\\s+' + g));
 });
 
 test('the themed stylesheet never hides, clips or disables anything', () => {
@@ -316,7 +316,7 @@ test('the switcher chip and menu commands pick themes and modes', async () => {
     assert.ok(chip && chip.parentElement === doc.body, 'chip appended to body, outside Discourse nodes');
     const btn = chip.querySelector('.ldt-chip-btn');
     const panel = chip.querySelector('.ldt-panel');
-    assert.equal(btn.textContent, 'reddit · auto');
+    assert.equal(btn.textContent, 'reddit · auto · stock');
     assert.equal(panel.hidden, true);
     btn.click();
     assert.equal(panel.hidden, false);
@@ -324,7 +324,7 @@ test('the switcher chip and menu commands pick themes and modes', async () => {
     assert.equal(store.ldt_theme, 'hn');
     chip.querySelector('button[data-value="dark"]').click();
     assert.equal(store.ldt_mode, 'dark');
-    assert.equal(btn.textContent, 'HN · dark');
+    assert.equal(btn.textContent, 'HN · dark · stock');
     assert.equal(chip.querySelector('button[data-value="hn"]').getAttribute('aria-checked'), 'true');
     chip.dispatchEvent(new w.KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
     assert.equal(panel.hidden, true);
@@ -350,14 +350,14 @@ test('uses GM_addStyle when the manager offers it (works under a strict CSP)', a
     const w = dom.window;
     let calls = 0;
     w.GM_addStyle = (css) => { calls += 1; const el = w.document.createElement('style'); el.textContent = css; w.document.head.appendChild(el); return el; };
-    w.GM_getValue = (k, d) => (k === 'ldt_theme' ? 'lobsters' : d);
+    w.GM_getValue = (k, d) => (k === 'ldt_theme' ? 'lobsters' : k === 'ldt_on' ? false : d);
     w.GM_setValue = () => {};
     w.__LDT_TEST = true;
     w.eval(SRC);
     w.__ldt.boot();
     w.__ldt.setTheme('hn');
     await tick();
-    assert.equal(calls, 1, 'the stylesheet is added once');
+    assert.equal(calls, 2, 'each stylesheet (recolour, rebuilt view) is added once');
     assert.equal(w.document.querySelectorAll('#ldt-style').length, 1);
     assert.equal(w.document.getElementById('ldt-style').parentNode, w.document.head);
 });
@@ -420,9 +420,9 @@ test('the chip label and menu follow a theme change at once, with no lag', async
         api.cycleTheme();
         seen.push(label()); // read synchronously, before any microtask
     }
-    assert.deepEqual(seen, ['lobsters · auto', 'HN · auto', 'theme: off', 'reddit · auto']);
+    assert.deepEqual(seen, ['lobsters · auto · stock', 'HN · auto · stock', 'theme: off', 'reddit · auto · stock']);
     api.cycleMode();
-    assert.equal(label(), 'reddit · light');
+    assert.equal(label(), 'reddit · light · stock');
     const live = w.__menus.filter((m) => m.live).map((m) => m.name);
     assert.ok(live.includes('✓ Theme: old.reddit') && live.includes('✓ Mode: Light'));
 });
