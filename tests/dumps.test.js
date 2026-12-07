@@ -316,3 +316,34 @@ maybe('real dumps: board and thread pages yield a board name, including from __A
     assert.equal(stale.gm.cad_board_names['-7'], '网事杂谈');
     assert.equal(stale.gm.cad_boards[0].name, '网事杂谈');
 });
+
+maybe('real dumps: quotes nest under the quoted floor by pid, not the previous comment', () => {
+    const index = JSON.parse(fs.readFileSync(DUMP_INDEX, 'utf8'));
+    const page = loadDump('thread-47902535-p2', index['thread-47902535-p2']);
+    const data = page.cad.extract();
+    const posts = (data.posts || []).filter(p => !p.sep);
+    const withQuotes = posts.filter(p => p.quotes && p.quotes.length);
+    assert.ok(withQuotes.length > 0);
+    withQuotes.forEach(p => {
+        const earlier = posts.filter(x => x.floor < p.floor);
+        const parent = page.cad.resolveQuoteParent(p, earlier);
+        if (!parent) return;
+        const q = (p.quotes || []).find(x => !x.depth) || p.quotes[0];
+        if (q.pid && q.pid !== '0' && parent.pid && parent.pid !== '0') {
+            assert.equal(String(parent.pid), String(q.pid), 'floor #' + p.floor + ' should hang under the pid it quotes');
+        }
+        const prev = earlier[earlier.length - 1];
+        if (prev && parent.floor !== prev.floor && q.pid && String(q.pid) !== String(prev.pid)) {
+            assert.notEqual(parent.floor, prev.floor);
+        }
+    });
+    page.gm.cad_style = 'lobsters';
+    page.cad.boot();
+    const nested = [...page.document.querySelectorAll('.cad-lb-nested .cad-lb-comment')];
+    nested.forEach(el => {
+        const wrap = el.parentElement.closest('.cad-lb-nested');
+        const owner = wrap && wrap.closest('[id^="cad-floor-"]');
+        assert.ok(owner, el.id + ' should sit inside the quoted parent');
+        assert.notEqual(owner.id, el.id);
+    });
+});
