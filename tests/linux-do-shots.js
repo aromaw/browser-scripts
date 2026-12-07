@@ -163,7 +163,7 @@ async function shoot(page, name) {
         const [theme, mode] = state;
         const tag = theme + '-' + mode;
         const context = await browser.newContext({ viewport: { width: 1280, height: 800 }, colorScheme: 'light', deviceScaleFactor: 1, permissions: ['clipboard-read', 'clipboard-write'] });
-        await context.addInitScript({ content: prelude({ ldt_theme: theme, ldt_mode: mode, ldt_chip: true }) });
+        await context.addInitScript({ content: prelude({ ldt_theme: theme, ldt_mode: mode, ldt_chip: true, ldt_on: false }) });
         await context.addInitScript({ content: SRC });
         const page = await context.newPage();
         page.setDefaultTimeout(15000);
