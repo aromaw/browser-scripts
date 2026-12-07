@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.1.1 — 2026-12-07
+
+### Fixed: parts of linux.do that kept stock colors
+
+- The left sidebar (column, section headers, links, hover and active rows, footer) now has its own surface and link colors in every theme, light and dark. The variables are set on the sidebar elements themselves and the surfaces are set directly, so linux.do's own scoped values no longer win.
+- Primary buttons (header Log In and Sign Up, composer Reply) use the theme's accent, with white or black text chosen for contrast. The dark branch of Discourse's `light-dark()` button colors is no longer used.
+- The "See N new or updated topics" pill and clickable info alerts use the theme's accent tint and border.
+- The topic-timeline handle and rail use the theme's accent.
+- Nothing is hidden or removed; the tests cover the new selectors.
+
 ## 0.1.0 — 2026-12-07
 
 ### Added: old.reddit, lobste.rs and Hacker News themes for linux.do

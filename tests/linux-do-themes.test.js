@@ -30,6 +30,7 @@ const FUNCTIONAL = [
     '.user-card', '.usercard-controls button', '#reply-control', '#reply-control textarea', '#reply-control .d-editor-button-bar button',
     '#reply-control .save-or-cancel button', '#reply-title', '.d-modal button', '.d-modal textarea', '.d-modal input',
     '.keyboard-shortcuts-modal kbd', '.pswp button', '.pswp__img', '.admin-contents a', '.admin-contents button',
+    '.login-button', '.sign-up-button', '.show-more .alert a', '.sidebar-section-link.active', '.timeline-handle',
     '.fps-result a', '.search-container input', '.user-main a', '.category-list a', '.edit-topic',
 ];
 
@@ -88,9 +89,9 @@ function lum(hex) {
 }
 function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 
-test('linux.do script header: own folder, version 0.1.0, update URLs on main, linux.do only', () => {
-    assert.match(SRC, /@version\s+0\.1\.0/);
-    assert.match(SRC, /const VERSION = '0\.1\.0'/);
+test('linux.do script header: own folder, version 0.1.1, update URLs on main, linux.do only', () => {
+    assert.match(SRC, /@version\s+0\.1\.1/);
+    assert.match(SRC, /const VERSION = '0\.1\.1'/);
     assert.ok(SRC.includes('@updateURL    ' + RAW));
     assert.ok(SRC.includes('@downloadURL  ' + RAW));
     assert.match(SRC, /@match\s+\*:\/\/linux\.do\/\*/);
@@ -359,4 +360,78 @@ test('uses GM_addStyle when the manager offers it (works under a strict CSP)', a
     assert.equal(calls, 1, 'the stylesheet is added once');
     assert.equal(w.document.querySelectorAll('#ldt-style').length, 1);
     assert.equal(w.document.getElementById('ldt-style').parentNode, w.document.head);
+});
+
+test('sidebar, primary buttons, new-topics pill and timeline handle are themed in every theme and mode', () => {
+    const { api } = load('extras');
+    for (const [theme, mode] of STATES) {
+        const tag = theme + '/' + mode;
+        const b = api.BASE[theme][mode];
+        const c = api.componentVars(theme, mode, b);
+        assert.equal(c['--d-sidebar-background'], api.SIDE[theme][mode].bg, tag + ' sidebar surface');
+        assert.notEqual(c['--d-sidebar-background'], '#ffffff', tag + ' sidebar is not stock white');
+        assert.ok(contrast(c['--d-sidebar-link-color'], c['--d-sidebar-background']) >= 4.5, tag + ' sidebar links');
+        assert.ok(contrast(c['--d-sidebar-header-color'], c['--d-sidebar-background']) >= 3, tag + ' sidebar headers');
+        assert.ok(contrast(c['--d-sidebar-active-color'], c['--d-sidebar-active-background']) >= 4.5, tag + ' sidebar active row');
+        assert.ok(contrast(c['--d-sidebar-link-color'], c['--d-sidebar-row-hover-background']) >= 4.5, tag + ' sidebar hover row');
+        assert.ok(contrast(c['--d-button-primary-text-color'], c['--d-button-primary-bg-color']) >= 4.5, tag + ' primary button text');
+        assert.equal(c['--d-button-primary-bg-color'], b.tertiary);
+        assert.equal(c['--topic-timeline-handle-color'], b.tertiary);
+        assert.ok(contrast(b.primary, mix2(b.tertiary, b.secondary, 0.12)) >= 4.5, tag + ' pill text on its tint');
+    }
+    assert.equal(api.onAccent('#336699'), '#ffffff');
+    assert.equal(api.onAccent('#ff8533'), '#000000');
+});
+
+function mix2(a, b, t) {
+    const h = (c) => [0, 2, 4].map((i) => parseInt(c.replace('#', '').slice(i, i + 2), 16));
+    const x = h(a), y = h(b);
+    return '#' + x.map((v, i) => Math.round(v * t + y[i] * (1 - t)).toString(16).padStart(2, '0')).join('');
+}
+
+test('the new component rules exist, are scoped, and carry the theme variables on the elements themselves', async () => {
+    const { api, w, doc } = load('extras', { ldt_theme: 'hn', ldt_mode: 'light' });
+    api.boot();
+    await tick();
+    const css = themedCss(api);
+    for (const sel of ['.sidebar-wrapper', '.sidebar-footer-wrapper', '.sidebar-section-link.active', '.sidebar-section-link:hover', '.btn-primary', '.login-button', '.sign-up-button',
+        '.show-more .alert', '.alert.alert-info.clickable', '.timeline-container .topic-timeline .timeline-handle']) {
+        assert.ok(css.includes('html.ldt-on ' + sel) || css.includes('html.ldt-on .btn-primary, html.ldt-on .btn.btn-primary, html.ldt-on ' + sel), 'missing rule for ' + sel);
+    }
+    const side = api.SIDE.hn.light.bg;
+    const val = (sel, v) => w.getComputedStyle(doc.querySelector(sel)).getPropertyValue(v).trim();
+    assert.equal(val('.sidebar-wrapper', '--d-sidebar-background'), side);
+    assert.equal(val('.sidebar-wrapper', '--d-sidebar-link-color'), api.componentVars('hn', 'light', api.BASE.hn.light)['--d-sidebar-link-color']);
+    assert.equal(val('.login-button', '--d-button-primary-bg-color'), api.BASE.hn.light.tertiary);
+    assert.equal(val('.timeline-handle', '--topic-timeline-handle-color'), api.BASE.hn.light.tertiary);
+    api.setTheme('off');
+    await tick();
+    assert.equal(val('.sidebar-wrapper', '--d-sidebar-background'), '');
+    assert.equal(val('.login-button', '--d-button-primary-bg-color'), '');
+});
+
+test('the chip label and menu follow a theme change at once, with no lag', async () => {
+    const { doc, api, w } = load('latest', { ldt_theme: 'reddit', ldt_mode: 'auto' });
+    api.boot();
+    await tick();
+    const label = () => doc.querySelector('.ldt-chip-btn').textContent;
+    const seen = [];
+    for (let i = 0; i < 4; i++) {
+        api.cycleTheme();
+        seen.push(label()); // read synchronously, before any microtask
+    }
+    assert.deepEqual(seen, ['lobsters · auto', 'HN · auto', 'theme: off', 'reddit · auto']);
+    api.cycleMode();
+    assert.equal(label(), 'reddit · light');
+    const live = w.__menus.filter((m) => m.live).map((m) => m.name);
+    assert.ok(live.includes('✓ Theme: old.reddit') && live.includes('✓ Mode: Light'));
+});
+
+test('rules on the collapsible sidebar and timeline never add size, so a closed one stays closed', () => {
+    const { api } = load('extras');
+    for (const r of rules(themedCss(api))) {
+        if (!/\.sidebar-(wrapper|container)\b/.test(r.selector)) continue;
+        assert.equal(/(^|[;\s])(border(-[a-z]+)*|padding(-[a-z]+)*|margin(-[a-z]+)*|width|min-width|height|min-height|display|transform)\s*:/.test(r.body), false,
+            'size-affecting declaration in: ' + r.selector);
+    }
 });

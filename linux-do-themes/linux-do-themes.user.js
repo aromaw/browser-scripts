@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         linux.do themes: old.reddit, lobste.rs, Hacker News
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      0.1.0
+// @version      0.1.1
 // @description  Reskin linux.do (Discourse) as old.reddit, lobste.rs or Hacker News, in light or dark, without removing any forum feature.
 // @author       aromaw
 // @match        *://linux.do/*
@@ -31,7 +31,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.1.0';
+    const VERSION = '0.1.1';
     const THEMES = ['reddit', 'lobsters', 'hn'];
     const CHOICES = THEMES.concat(['off']);
     const MODES = ['auto', 'light', 'dark'];
@@ -172,6 +172,54 @@
         return v;
     }
 
+    // Sidebar column colors. linux.do's sidebar did not follow the base palette in
+    // light mode, so the sidebar gets its own explicit surface per theme.
+    const SIDE = {
+        reddit: { light: { bg: '#f5f9fd', border: '#cee3f8' }, dark: { bg: '#161617', border: '#343536' } },
+        lobsters: { light: { bg: '#f5f5f5', border: '#e2e2e2' }, dark: { bg: '#141414', border: '#303030' } },
+        hn: { light: { bg: '#efefe6', border: '#e0e0d6' }, dark: { bg: '#242422', border: '#33332f' } },
+    };
+
+    function lum(c) {
+        const v = hex(c).map((x) => x / 255).map((x) => (x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4)));
+        return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2];
+    }
+    function contrastOf(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
+    // White text on the accent when it reads, otherwise black.
+    function onAccent(c) { return contrastOf('#ffffff', c) >= 4.5 ? '#ffffff' : '#000000'; }
+
+    // Discourse sets many component variables from light-dark(), which picks the
+    // stock dark value whenever color-scheme is dark. Set the ones we care about
+    // explicitly, for the root and again on the elements that use them.
+    function componentVars(theme, mode, b) {
+        const side = SIDE[theme][mode];
+        const dark = mode === 'dark';
+        const bg = side.bg, p = b.primary, t = b.tertiary;
+        const link = mix(p, bg, 0.85), faint = mix(p, bg, 0.6);
+        const active = mix(t, bg, 0.16), hover = mix(p, bg, 0.07), press = mix(p, bg, 0.12);
+        const on = onAccent(t);
+        const hoverAccent = dark ? mix(t, '#ffffff', 0.85) : mix(t, '#000000', 0.85);
+        return {
+            '--ldt-side-bg': bg, '--ldt-side-border': side.border, '--ldt-side-link': link, '--ldt-side-active-bg': active,
+            '--ldt-on-accent': on,
+            '--d-sidebar-background': bg, '--d-sidebar-border-color': side.border, '--d-sidebar-section-border-color': side.border,
+            '--d-sidebar-footer-fade': bg,
+            '--d-sidebar-link-color': link, '--d-sidebar-link-icon-color': link, '--d-sidebar-link-badge-color': faint,
+            '--d-sidebar-header-color': faint, '--d-sidebar-header-icon-color': faint, '--d-sidebar-suffix-color': faint,
+            '--d-sidebar-prefix-color': link, '--d-sidebar-prefix-background': press,
+            '--d-sidebar-active-background': active, '--d-sidebar-active-color': p, '--d-sidebar-active-icon-color': t,
+            '--d-sidebar-active-prefix-background': press, '--d-sidebar-active-suffix-color': faint,
+            '--d-sidebar-highlight-background': active, '--d-sidebar-highlight-color': p, '--d-sidebar-highlight-hover-background': press,
+            '--d-sidebar-highlight-prefix-background': press, '--d-sidebar-highlight-prefix-color': link, '--d-sidebar-highlight-hover-icon': link,
+            '--d-sidebar-row-hover-background': hover,
+            '--d-button-primary-bg-color': t, '--d-button-primary-bg-color--hover': hoverAccent,
+            '--d-button-primary-text-color': on, '--d-button-primary-text-color--hover': on,
+            '--d-button-primary-icon-color': on, '--d-button-primary-icon-color--hover': on,
+            '--d-button-primary-border': '1px solid transparent', '--d-button-primary-border--hover': '1px solid transparent',
+            '--topic-timeline-handle-color': t, '--topic-timeline-border-color': mix(t, b.secondary, 0.35),
+        };
+    }
+
     function themeVars(theme, b) {
         return {
             '--ldt-title': b.title, '--ldt-read': b.read, '--ldt-meta': b.meta, '--ldt-rank': b.rank, '--ldt-user': b.user,
@@ -189,14 +237,24 @@
         return selector + '{' + Object.keys(vars).map((k) => k + ':' + vars[k] + ' !important;').join('') + '}';
     }
 
+    // Elements that Discourse (or linux.do's own theme) may scope these variables on.
+    const VAR_SCOPES = [
+        '.sidebar-wrapper', '.sidebar-container', '.sidebar-footer-wrapper', '.sidebar-sections', '.sidebar-section-wrapper',
+        '.d-header', '.d-header-wrap', '.btn', '.auth-buttons', '.show-more', '.alert',
+        '.timeline-container', '.topic-timeline', '.timeline-scrollarea', '.timeline-scroller', '.timeline-handle',
+    ];
+
     function paletteCss() {
         let out = '';
         for (const theme of THEMES) {
             for (const mode of ['light', 'dark']) {
                 const b = BASE[theme][mode];
-                const vars = Object.assign({}, discourseVars(b, mode === 'dark'), themeVars(theme, b));
-                out += block('html.ldt-on.ldt-' + theme + '.ldt-' + mode, vars) + '\n';
-                out += 'html.ldt-on.ldt-' + theme + '.ldt-' + mode + '{color-scheme:' + mode + ';}\n';
+                const root = 'html.ldt-on.ldt-' + theme + '.ldt-' + mode;
+                const comp = componentVars(theme, mode, b);
+                const vars = Object.assign({}, discourseVars(b, mode === 'dark'), themeVars(theme, b), comp);
+                out += block(root, vars) + '\n';
+                out += root + '{color-scheme:' + mode + ';}\n';
+                out += block(VAR_SCOPES.map((t) => root + ' ' + t).join(','), comp) + '\n';
             }
         }
         return out;
@@ -224,6 +282,41 @@ html.ldt-on .cooked a:not(.mention):not(.hashtag-cooked):not(.lightbox):not(.bad
 html.ldt-on .cooked { line-height: 1.6; }
 html.ldt-on .embedded-posts { border-left: 2px solid var(--ldt-thread); }
 html.ldt-on #reply-control { border-top: 2px solid var(--ldt-header-border); }
+/* Sidebar: explicit surfaces, links, hover and active states. */
+html.ldt-on .sidebar-wrapper, html.ldt-on .sidebar-container, html.ldt-on .sidebar-footer-wrapper, html.ldt-on .sidebar-footer-container {
+    background-color: var(--ldt-side-bg) !important;
+}
+html.ldt-on .sidebar-wrapper { box-shadow: inset -1px 0 0 var(--ldt-side-border); }
+html.ldt-on .sidebar-section-header, html.ldt-on .sidebar-section-header-text, html.ldt-on .sidebar-section-header .d-icon { color: var(--d-sidebar-header-color) !important; }
+html.ldt-on .sidebar-section-link, html.ldt-on .sidebar-section-link-content-text, html.ldt-on .sidebar-section-link .sidebar-section-link-prefix.icon,
+html.ldt-on .sidebar-section-link-prefix .d-icon { color: var(--ldt-side-link) !important; }
+html.ldt-on .sidebar-section-link:hover, html.ldt-on .sidebar-section-link:focus-visible { background-color: var(--d-sidebar-row-hover-background) !important; }
+html.ldt-on .sidebar-section-link.active, html.ldt-on .sidebar-section-link.sidebar-row--selected,
+html.ldt-on .sidebar-section-link[aria-current="page"] { background-color: var(--ldt-side-active-bg) !important; color: var(--primary) !important; font-weight: bold; }
+html.ldt-on .sidebar-section-link.active .sidebar-section-link-content-text, html.ldt-on .sidebar-section-link[aria-current="page"] .sidebar-section-link-content-text { color: var(--primary) !important; }
+html.ldt-on .sidebar-section-link.active .d-icon, html.ldt-on .sidebar-section-link[aria-current="page"] .d-icon { color: var(--tertiary) !important; }
+html.ldt-on .sidebar-footer-wrapper .d-icon, html.ldt-on .sidebar-footer-actions .btn { color: var(--ldt-side-link); }
+
+/* Primary buttons (header Log In / Sign Up, composer Reply, ...). */
+html.ldt-on .btn-primary, html.ldt-on .btn.btn-primary, html.ldt-on .login-button, html.ldt-on .sign-up-button {
+    background-color: var(--tertiary) !important; color: var(--ldt-on-accent) !important; border-color: transparent !important;
+}
+html.ldt-on .btn-primary:hover, html.ldt-on .btn-primary:focus-visible, html.ldt-on .login-button:hover, html.ldt-on .sign-up-button:hover {
+    background-color: var(--tertiary-hover) !important; color: var(--ldt-on-accent) !important;
+}
+html.ldt-on .btn-primary .d-icon, html.ldt-on .btn-primary .d-button-label, html.ldt-on .login-button .d-icon, html.ldt-on .sign-up-button .d-icon { color: var(--ldt-on-accent) !important; }
+
+/* "See N new or updated topics" pill and clickable info alerts. */
+html.ldt-on .show-more .alert, html.ldt-on .show-more .alert.alert-info, html.ldt-on .show-mores .alert-info, html.ldt-on .alert.alert-info.clickable {
+    background-color: var(--tertiary-low) !important; color: var(--primary) !important; border: 1px solid var(--tertiary) !important;
+}
+html.ldt-on .show-more .alert a, html.ldt-on .show-more .alert .d-icon, html.ldt-on .show-mores .alert-info a { color: var(--primary) !important; }
+
+/* Topic timeline handle and rail. */
+html.ldt-on .timeline-container .topic-timeline .timeline-handle { background-color: var(--tertiary) !important; }
+html.ldt-on .timeline-container .topic-timeline .timeline-scrollarea { border-color: var(--topic-timeline-border-color); }
+html.ldt-on .timeline-container .topic-timeline .timeline-scroller { border-color: var(--tertiary); }
+html.ldt-on .timeline-container .topic-timeline .start-date, html.ldt-on .timeline-container .topic-timeline .now-date { color: var(--ldt-meta); }
 html.ldt-on .search-highlight { background-color: var(--highlight-medium); color: var(--primary); }
 html.ldt-on .fps-result .search-link .topic-title { color: var(--title-color); }
 html.ldt-on .fps-result .search-link:visited .topic-title { color: var(--title-color--read); }
@@ -567,7 +660,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
     }
 
     if (globalThis.__LDT_TEST) {
-        globalThis.__ldt = { boot, apply, store, fullCss, paletteCss, discourseVars, BASE, THEMES, CHOICES, MODES, cycleTheme, cycleMode, setTheme, setMode, isEditable, VERSION };
+        globalThis.__ldt = { componentVars, onAccent, SIDE, boot, apply, store, fullCss, paletteCss, discourseVars, BASE, THEMES, CHOICES, MODES, cycleTheme, cycleMode, setTheme, setMode, isEditable, VERSION };
     } else if (document.documentElement) {
         boot();
     } else {
