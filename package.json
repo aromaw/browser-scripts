@@ -2,9 +2,10 @@
   "name": "browser-scripts",
   "private": true,
   "scripts": {
-    "test": "node --test tests/layout.test.js tests/readable-theme.test.js tests/readable-theme-browser.test.js tests/disguise.test.js tests/fixes.test.js tests/dumps.test.js",
+    "test": "node --test tests/layout.test.js tests/readable-theme.test.js tests/readable-theme-browser.test.js tests/disguise.test.js tests/fixes.test.js tests/dumps.test.js tests/linux-do-themes.test.js",
     "shots": "node tests/shots.js",
-    "theme-shots": "node tests/theme-shots.js"
+    "theme-shots": "node tests/theme-shots.js",
+    "linuxdo-shots": "node tests/linux-do-shots.js"
   },
   "devDependencies": {
     "jsdom": "^26.1.0",

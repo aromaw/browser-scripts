@@ -1,0 +1,103 @@
+<!doctype html>
+<!-- Hand-built from stock Discourse class names (discourse/discourse app/assets/javascripts) for states an
+     anonymous capture cannot reach: open composer, reply threads, quote button, user menu, flag modal,
+     lightbox, keyboard-shortcuts modal and an admin page. -->
+<html lang="zh-CN" class="desktop-view not-mobile-device text-size-normal no-touch discourse-no-touch">
+<head><title>extras</title></head>
+<body class="archetype-regular has-sidebar-page">
+<section id="main">
+<header class="d-header"><div class="wrap"><div class="contents">
+  <span class="header-sidebar-toggle"><button class="btn btn-flat btn-sidebar-toggle no-text btn-icon" aria-controls="d-sidebar" aria-expanded="true"><svg class="fa d-icon d-icon-bars"><use href="#bars"></use></svg></button></span>
+  <div class="title"><a href="/"><img id="site-logo" class="logo-big" alt="LINUX DO" src="/logo.png"></a></div>
+  <div class="panel" role="navigation"><span class="auth-buttons"><button class="btn btn-primary btn-small sign-up-button" type="button"><span class="d-button-label">Sign Up</span></button><button class="btn btn-icon-text btn-primary btn-small login-button" type="button"><span class="d-button-label">Log In</span></button></span>
+  <ul class="icons d-header-icons">
+    <li class="search-dropdown header-dropdown-toggle"><button class="btn no-text btn-icon icon btn-flat" id="search-button" aria-label="Search"><svg class="fa d-icon d-icon-magnifying-glass"><use href="#magnifying-glass"></use></svg></button></li>
+    <li class="header-dropdown-toggle current-user user-menu-panel"><button class="icon btn-flat" id="toggle-current-user" aria-haspopup="true" aria-expanded="true"><img class="avatar" width="32" height="32" src="/a.png" alt=""><span class="badge-notification unread-notifications">3</span></button></li>
+  </ul></div>
+</div></div></header>
+<div class="menu-panel user-menu revamped drop-down" data-max-width="320">
+  <div class="panel-body"><div class="panel-body-contents">
+    <div class="menu-tabs-container" role="tablist">
+      <div class="top-tabs tabs-list">
+        <button class="btn btn-flat btn-icon no-text user-menu-tab active" id="user-menu-button-all-notifications" role="tab" aria-selected="true"><svg class="fa d-icon d-icon-bell"><use href="#bell"></use></svg><span class="badge-notification">3</span></button>
+        <button class="btn btn-flat btn-icon no-text user-menu-tab" id="user-menu-button-replies" role="tab"><svg class="fa d-icon d-icon-reply"><use href="#reply"></use></svg></button>
+        <button class="btn btn-flat btn-icon no-text user-menu-tab" id="user-menu-button-bookmarks" role="tab"><svg class="fa d-icon d-icon-bookmark"><use href="#bookmark"></use></svg></button>
+        <button class="btn btn-flat btn-icon no-text user-menu-tab" id="user-menu-button-messages" role="tab"><svg class="fa d-icon d-icon-envelope"><use href="#envelope"></use></svg></button>
+      </div>
+      <div class="bottom-tabs tabs-list"><a class="btn btn-flat btn-icon no-text user-menu-tab" id="user-menu-button-profile" href="/u/neo/summary"><svg class="fa d-icon d-icon-user"><use href="#user"></use></svg></a></div>
+    </div>
+    <div class="quick-access-panel" id="quick-access-all-notifications"><ul>
+      <li class="notification unread mentioned"><a href="/t/topic/1001/5"><svg class="fa d-icon d-icon-at"><use href="#at"></use></svg><div class="item-label">jason</div><div class="item-description">Arch 安装求助</div></a></li>
+      <li class="notification liked"><a href="/t/topic/1002/1"><svg class="fa d-icon d-icon-heart"><use href="#heart"></use></svg><div class="item-label">neo</div><div class="item-description">一个小工具</div></a></li>
+    </ul><div class="panel-body-bottom"><button class="btn btn-default notifications-dismiss">Dismiss</button><a class="btn btn-default see-all" href="/u/neo/notifications">See all</a></div></div>
+  </div></div>
+</div>
+<div class="sidebar-wrapper"><nav class="sidebar-container" id="d-sidebar"><div class="sidebar-sections">
+  <div class="sidebar-section sidebar-section-wrapper" data-section-name="categories"><div class="sidebar-section-header-wrapper"><button class="sidebar-section-header sidebar-section-header-collapsable btn btn-flat" aria-expanded="true"><span class="sidebar-section-header-text">类别</span></button></div>
+    <ul class="sidebar-section-content"><li class="sidebar-section-link-wrapper"><a class="sidebar-section-link sidebar-row active" aria-current="page" href="/c/develop/4"><span class="sidebar-section-link-content-text">开发调优</span></a></li></ul></div>
+  <div class="sidebar-section sidebar-section-wrapper" data-section-name="tags"><ul class="sidebar-section-content"><li class="sidebar-section-link-wrapper"><a class="sidebar-section-link sidebar-row" href="/tag/linux"><span class="sidebar-section-link-content-text">linux</span></a></li></ul></div>
+  <div class="sidebar-section sidebar-section-wrapper" data-section-name="messages"><ul class="sidebar-section-content"><li class="sidebar-section-link-wrapper"><a class="sidebar-section-link sidebar-row" href="/u/neo/messages"><span class="sidebar-section-link-content-text">收件箱</span></a></li></ul></div>
+</div></nav></div>
+<div id="main-outlet-wrapper" class="wrap"><div id="main-outlet">
+  <div id="topic-title"><div class="title-wrapper"><h1 data-topic-id="1001"><a class="fancy-title" href="/t/topic/1001">Arch 安装求助</a></h1>
+    <div class="topic-category"><a class="badge-category__wrapper" href="/c/develop/4"><span class="badge-category"><span class="badge-category__name">开发调优</span></span></a><div class="list-tags"><a class="discourse-tag simple" href="/tag/linux" data-tag-name="linux">linux</a></div></div>
+    <button class="btn btn-icon edit-topic" title="edit the title and category of this topic"><svg class="fa d-icon d-icon-pencil"><use href="#pencil"></use></svg></button></div></div>
+  <div class="show-more has-topics"><div class="alert alert-info clickable"><a href="/latest">See 3 new or updated topics</a></div></div>
+  <div class="post-stream">
+    <div class="topic-post clearfix regular" data-post-number="3">
+      <article id="post_3" class="boxed onscreen-post" data-post-id="9003">
+        <section class="embedded-posts top topic-body"><div class="reply-to-tab-wrap"><div class="row"><div class="topic-avatar"><img class="avatar" width="24" height="24" src="/b.png" alt=""></div><div class="topic-body"><div class="topic-meta-data embedded-reply"><div class="names"><span class="first username"><a data-user-card="bob" href="/u/bob">bob</a></span></div></div><div class="cooked"><p>被回复的楼层</p></div></div></div></div></section>
+        <div class="row"><div class="topic-avatar"><div class="post-avatar"><a class="main-avatar" data-user-card="alice" href="/u/alice"><img class="avatar" width="48" height="48" src="/c.png" alt=""></a></div></div>
+          <div class="topic-body clearfix">
+            <div class="topic-meta-data"><div class="names trigger-user-card"><span class="first username"><a data-user-card="alice" href="/u/alice">alice</a></span><span class="user-title">Lv3</span></div>
+              <div class="post-infos"><a class="reply-to-tab" href="/t/topic/1001/2" aria-controls="embedded-posts__top--3"><svg class="fa d-icon d-icon-share"><use href="#share"></use></svg><img class="avatar" width="24" height="24" src="/b.png" alt=""><span>bob</span></a><div class="post-info post-date"><a class="post-date" href="/t/topic/1001/3"><span class="relative-date" data-time="1765000000000">2h</span></a></div><button class="btn btn-flat post-info edits"><span class="d-button-label">2</span></button></div></div>
+            <div class="regular contents"><div class="cooked">
+              <p>你好 <a class="mention" href="/u/bob">@bob</a> <img class="emoji" src="/emoji/smile.png" title=":smile:" alt=":smile:" width="20" height="20"> 看 <a href="https://wiki.archlinux.org">wiki</a> 和 <a class="hashtag-cooked" href="/c/develop/4"><span>开发调优</span></a></p>
+              <aside class="quote no-group" data-username="bob" data-post="2" data-topic="1001"><div class="title"><img class="avatar" width="24" height="24" src="/b.png" alt="">bob:</div><blockquote><p>pacman 报错</p></blockquote></aside>
+              <pre data-code-wrap="bash"><code class="lang-bash hljs"><span class="hljs-built_in">sudo</span> pacman -Syu</code></pre>
+              <div class="lightbox-wrapper"><a class="lightbox" href="/uploads/big.png" data-download-href="/uploads/big.png" title="screenshot"><img src="/uploads/small.png" alt="screenshot" width="690" height="388"><div class="meta"><span class="filename">screenshot</span></div></a></div>
+              <details><summary>折叠内容</summary><p>隐藏的文字</p></details>
+              <span class="spoiler spoiled">剧透</span>
+              <div class="poll" data-poll-name="poll" data-poll-type="regular"><div class="poll-container"><ul><li data-poll-option-id="a1"><button class="btn-flat"><svg class="fa d-icon d-icon-far-circle"><use href="#far-circle"></use></svg><span class="option-text">Arch</span></button></li><li data-poll-option-id="a2"><button class="btn-flat"><span class="option-text">Debian</span></button></li></ul></div><div class="poll-buttons"><button class="btn btn-primary cast-votes">投票</button><button class="btn toggle-results">显示结果</button></div></div>
+            </div>
+            <section class="post-menu-area clearfix"><nav class="post-controls"><button class="btn show-replies btn-icon-text">2 个回复</button>
+              <div class="actions">
+                <div class="discourse-reactions-actions"><div class="discourse-reactions-reaction-button"><button class="btn btn-flat btn-toggle-reaction-like reaction-button"><svg class="fa d-icon d-icon-far-heart"><use href="#far-heart"></use></svg></button></div></div>
+                <button class="btn btn-flat post-action-menu__copy-link" aria-label="copy link"><svg class="fa d-icon d-icon-d-post-share"><use href="#d-post-share"></use></svg></button>
+                <button class="btn btn-flat post-action-menu__bookmark bookmark" aria-label="bookmark"><svg class="fa d-icon d-icon-bookmark"><use href="#bookmark"></use></svg></button>
+                <button class="btn btn-flat post-action-menu__flag create-flag" aria-label="flag"><svg class="fa d-icon d-icon-flag"><use href="#flag"></use></svg></button>
+                <button class="btn btn-flat post-action-menu__edit edit" aria-label="edit"><svg class="fa d-icon d-icon-pencil"><use href="#pencil"></use></svg></button>
+                <button class="btn btn-flat post-action-menu__show-more show-more-actions" aria-label="show more"><svg class="fa d-icon d-icon-ellipsis"><use href="#ellipsis"></use></svg></button>
+                <button class="btn btn-icon-text btn-flat post-action-menu__reply reply create"><svg class="fa d-icon d-icon-reply"><use href="#reply"></use></svg><span class="d-button-label">回复</span></button>
+              </div></nav></section>
+            <section class="embedded-posts bottom" id="embedded-posts__bottom--3"><div class="row"><div class="topic-avatar"><img class="avatar" width="24" height="24" src="/d.png" alt=""></div><div class="topic-body"><div class="topic-meta-data embedded-reply"><div class="names"><span class="first username"><a data-user-card="carol" href="/u/carol">carol</a></span></div></div><div class="cooked"><p>楼中楼回复</p></div></div></div><div class="load-more-replies"><button class="btn btn-default">加载更多</button></div></section>
+          </div></div>
+      </article>
+    </div>
+  </div>
+  <div class="timeline-container timeline-docked"><div class="topic-timeline"><div class="timeline-scrollarea-wrapper"><div class="timeline-scrollarea"><div class="timeline-scroller"><div class="timeline-handle"></div><div class="timeline-scroller-content"><div class="timeline-replies">3 / 9</div></div></div></div></div>
+    <div class="timeline-footer-controls"><button class="btn btn-icon-text create reply-to-post"><span class="d-button-label">回复</span></button><button class="btn bookmark-menu-trigger"><span class="d-button-label">书签</span></button><button class="btn share-and-invite"><span class="d-button-label">分享</span></button><details class="select-kit topic-notifications-button"><summary class="select-kit-header">跟踪</summary></details></div></div></div>
+  <div id="topic-footer-buttons"><div class="topic-footer-main-buttons"><button class="btn btn-primary create topic-footer-button">回复</button><button class="btn bookmark topic-footer-button">书签</button><button class="btn share-and-invite topic-footer-button">分享</button><button class="btn flag-topic topic-footer-button">举报</button></div></div>
+  <div class="admin-contents"><ul class="nav nav-pills admin-nav"><li><a class="active" href="/admin/site_settings">设置</a></li><li><a href="/admin/users">用户</a></li></ul><table class="d-admin-table"><tbody><tr class="d-admin-row__content"><td>neo</td><td><button class="btn btn-default">编辑</button></td></tr></tbody></table></div>
+</div></div>
+<div class="quote-button visible fast-edit-available" style="position:absolute;left:300px;top:400px"><div class="buttons"><button class="btn btn-flat insert-quote"><span class="d-button-label">引用</span></button><button class="btn btn-flat copy-quote"><span class="d-button-label">复制</span></button><button class="btn btn-flat quote-edit-label"><span class="d-button-label">编辑</span></button><button class="btn btn-flat share-quote">分享</button></div></div>
+<div class="d-modal flag-modal"><div class="d-modal__container"><div class="d-modal__header"><h1 class="d-modal__title-text">感谢你帮助我们</h1><button class="btn btn-flat modal-close">×</button></div>
+  <div class="d-modal__body"><div class="flag-action-type"><input type="radio" id="radio_spam" name="flag" value="spam"><label for="radio_spam">垃圾信息</label></div><textarea class="flag-message" placeholder="原因"></textarea></div>
+  <div class="d-modal__footer"><button class="btn btn-primary btn-danger">举报帖子</button><button class="btn btn-flat d-modal-cancel">取消</button></div></div></div>
+<div class="d-modal keyboard-shortcuts-modal"><div class="d-modal__container"><div class="d-modal__body"><div class="keyboard-shortcuts-help"><section><h2>Navigation</h2><ul><li><kbd>g</kbd> <kbd>h</kbd> Home</li><li><kbd>j</kbd> / <kbd>k</kbd> Next/previous</li></ul></section></div></div></div></div>
+<div class="pswp pswp--open pswp--ui-visible"><div class="pswp__bg"></div><div class="pswp__scroll-wrap"><div class="pswp__container"><div class="pswp__item"><img class="pswp__img" src="/uploads/big.png" alt=""></div></div><div class="pswp__top-bar"><button class="pswp__button pswp__button--close" title="Close">×</button><button class="pswp__button pswp__button--zoom">+</button></div></div></div>
+<div id="user-card" class="user-card show"><div class="card-content"><div class="user-card-avatar"><a href="/u/alice"><img class="avatar" width="120" height="120" src="/c.png" alt=""></a></div><div class="names"><span class="username"><a href="/u/alice">alice</a></span></div>
+  <ul class="usercard-controls"><li><button class="btn btn-primary btn-icon-text compose-pm">消息</button></li><li><button class="btn btn-default btn-icon-text user-card-follow">关注</button></li></ul></div></div>
+<div id="reply-control" class="open show-preview">
+  <div class="grippie"></div>
+  <div class="reply-area"><div class="reply-to"><div class="reply-details"><a class="topic-link" href="/t/topic/1001">Arch 安装求助</a></div><div class="composer-controls"><button class="btn btn-flat toggle-minimize no-text"><svg class="fa d-icon d-icon-angles-down"><use href="#angles-down"></use></svg></button><button class="btn btn-flat toggle-fullscreen no-text"><svg class="fa d-icon d-icon-discourse-expand"><use href="#discourse-expand"></use></svg></button></div></div>
+    <div class="composer-fields"><div class="title-and-category"><div class="title-input"><input id="reply-title" type="text" placeholder="标题" aria-label="标题"></div></div></div>
+    <div class="d-editor"><div class="d-editor-container"><div class="d-editor-textarea-column"><div class="d-editor-button-bar"><button class="btn btn-flat bold" title="Bold">B</button><button class="btn btn-flat italic" title="Italic">I</button><button class="btn btn-flat link" title="Link">🔗</button><button class="btn btn-flat emoji" title="Emoji">😀</button><button class="btn btn-flat upload" title="Upload">⬆</button></div>
+      <div class="d-editor-textarea-wrapper"><textarea class="d-editor-input" aria-label="回复内容" placeholder="在此输入"></textarea></div></div>
+      <div class="d-editor-preview-wrapper"><div class="d-editor-preview"><p>预览</p></div></div></div></div>
+    <div class="save-or-cancel"><button class="btn btn-icon-text btn-primary create" title="Reply">回复</button><button class="btn btn-flat cancel">取消</button><div class="composer-actions"><button class="btn btn-default">⚙</button></div></div>
+  </div>
+</div>
+</section>
+</body>
+</html>
