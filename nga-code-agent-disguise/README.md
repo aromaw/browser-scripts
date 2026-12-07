@@ -15,6 +15,16 @@ A Tampermonkey script that shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`
 
 The script file moved from the repository root into this folder. The old install URL (`/nga-code-agent-disguise.user.js` at the root) no longer serves the script. A copy that is already installed keeps working, but it will not receive later updates until you reinstall from the link above. Behavior is otherwise unchanged.
 
+## Themes
+
+There are three styles: `claude`, `reddit`, and `lobsters`. Each has a light and a dark look. Switch with `/theme`, `/claude`, `/reddit`, `/lobsters`, `/dark`, or `/light`, or use the control in the status bar. The cycle is claude-dark, claude-light, reddit-light, reddit-dark, lobsters-light, lobsters-dark. A saved `codex` style is read as `claude` (the mode is kept).
+
+`reddit` looks like old.reddit. `lobsters` looks like lobste.rs. In both, the logo (and, in reddit, an `nga` link) goes to the NGA home, and the board name goes to that board's home. A board page also has a bar of that board's sub-boards. A thread page keeps the home and board links and hides the sub-board bar. Post body text is 14px in reddit and 16px in lobsters. Titles and the rest of the chrome are unchanged.
+
+![Board listing, reddit theme](docs/screenshots/board-reddit-light.png)
+
+![Board listing, lobsters theme](docs/screenshots/board-lobsters-light.png)
+
 ## How it reads
 
 Boards and bookmarks sit in the left sidebar. The top bar is the board, the thread, the page, and the active sort or filter. Posts are message cards: floor, author, time, and recommend count in the header, quotes as a nested block with the author, images as thumbnails when `img` is on and as an `[image]` link when it is off. Long posts collapse; click the card or `expand N more lines`.
@@ -22,6 +32,10 @@ Boards and bookmarks sit in the left sidebar. The top bar is the board, the thre
 The composer is multi-line. Enter or Send runs the text. Shift+Enter inserts a line. Typing `/` opens a command menu that filters as you type; arrow keys move, Enter selects, and Tab completes (`/he` becomes `/help`). Chips insert the same commands. `boards` is the same as `board list`. A backtick does not close the overlay while the composer is focused, and the key that opens the overlay is not typed into the composer. Esc, including from the composer, covers the whole viewport with a code-review editor (file tree, tabs, a numbered diff).
 
 Send, and `y`, are required before a reply, a new thread, a bookmark, or a vote. Cancel, and `n`, name the thing you cancelled.
+
+## Home
+
+The NGA index is a Boards picker: search by name or fid, plus Favorite boards, Saved, and Recent. Recent comes from threads you have opened. The board name is read from the page when you visit a board or a thread, and remembered. An older entry that only has a fid gets its name the next time you open that board. If no name can be found, the card shows `fid N`.
 
 ## Names and fetches
 
@@ -93,4 +107,4 @@ npm test          # NGA jsdom suites, plus the other scripts' tests
 npm run shots     # Playwright screenshots against the dumps, written to /workspace/nga-dev-shots
 ```
 
-`npm test` uses jsdom and `tests/fixtures/`. It does not contact NGA. `tests/dumps.test.js` skips when `/workspace/nga-dom` is absent. Version 4.1.3 is the behavior in [CHANGELOG.md](CHANGELOG.md): GBK decoding, the favorites cache, page-first names, `debug names`, the Esc cover, the slash menu, quotes, floors, pids, images, and OP mode were checked on live `bbs.nga.cn`. Writes still wait for `y` and use the form already on the page.
+`npm test` uses jsdom and `tests/fixtures/`. It does not contact NGA. `tests/dumps.test.js` skips when `/workspace/nga-dom` is absent. The current version is 4.4.1; [CHANGELOG.md](CHANGELOG.md) has the full history, including the reddit and lobsters themes, the board navigation bar, and board names on the home picker. GBK decoding, the favorites cache, page-first names, `debug names`, the Esc cover, the slash menu, quotes, floors, pids, images, and OP mode were checked on live `bbs.nga.cn`. Writes still wait for `y` and use the form already on the page.

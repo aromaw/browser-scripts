@@ -15,6 +15,16 @@ Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`
 
 脚本文件已从仓库根目录移到这个文件夹。旧的根目录安装地址不再提供脚本。已经装上的副本还能用，但不会再收到更新，需要从上面的链接重新安装。除此之外行为不变。
 
+## 主题
+
+三种风格：`claude`、`reddit` 和 `lobsters`。每种都有亮色和暗色。用 `/theme`、`/claude`、`/reddit`、`/lobsters`、`/dark`、`/light` 切换，也可以用状态栏。循环顺序是 claude-dark、claude-light、reddit-light、reddit-dark、lobsters-light、lobsters-dark。以前存的 `codex` 会按 `claude` 来读（明暗模式保留）。
+
+`reddit` 是 old.reddit 的样子，`lobsters` 是 lobste.rs 的样子。这两种里，点 logo（reddit 里还有 `nga`）回 NGA 首页，点版块名回版块首页。版块页会列出子版块；帖子页只保留回首页和回版块的链接，不显示子版块。帖子正文在 reddit 里是 14px，在 lobsters 里是 16px，标题和其他界面不变。
+
+![版块列表，reddit 主题](docs/screenshots/board-reddit-light.png)
+
+![版块列表，lobsters 主题](docs/screenshots/board-lobsters-light.png)
+
 ## 阅读
 
 版块和收藏在左侧。顶栏是版块、帖子、页码，以及当前的排序或筛选。楼层是消息卡片：楼层号、作者、时间和推荐数在头上，引用是嵌套块并带作者，`img` 打开时图片是缩略图，关闭时是 `[image]` 链接。长楼层会折叠，点击卡片或 `expand N more lines` 展开。
@@ -22,6 +32,10 @@ Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`
 底部输入框可以多行。Enter 或 Send 执行，Shift+Enter 换行。输入 `/` 会弹出命令菜单，边输入边过滤，方向键移动，Enter 选中，Tab 补全（`/he` 变成 `/help`）。按钮插入同样的命令。`boards` 等于 `board list`。焦点在输入框里时，反引号不会关掉伪装，打开伪装的那一下也不会打进输入框。Esc，包括在输入框里，会用一整屏代码审阅界面（文件树、标签、带行号的 diff）盖住窗口。
 
 回复、新帖、收藏和投票都要按 Send 或 `y` 才会发出。Cancel 和 `n` 会按动作本身来写取消文案。
+
+## 首页
+
+NGA 首页是版块选择页：可以按名称或 fid 搜索，还有收藏版块、已保存、最近。最近来自你打开过的帖子。打开版块或帖子时，会从页面读出版块名并记下来。以前只存了 fid 的条目，再进一次对应版块就会补上名字。如果页面上读不到名字，卡片仍显示 `fid N`。
 
 ## 用户名与请求
 
@@ -91,4 +105,4 @@ npm test          # jsdom：disguise.test.js、fixes.test.js、dumps.test.js
 npm run shots     # 用 Playwright 对 dumps 截图，写到 /workspace/nga-dev-shots
 ```
 
-`npm test` 使用 jsdom 和 `tests/fixtures/`，不访问 NGA。没有 `/workspace/nga-dom` 时 `tests/dumps.test.js` 会跳过。4.1.3 的行为见 [CHANGELOG.md](CHANGELOG.md)：GBK 解码、收藏缓存、优先从页面取用户名、`debug names`、Esc 遮屏、斜杠菜单、引用、楼层、pid、图片和只看楼主，已在 `bbs.nga.cn` 上核对过。会改数据的操作仍然要等 `y`，并使用页面上已有的表单。
+`npm test` 使用 jsdom 和 `tests/fixtures/`，不访问 NGA。没有 `/workspace/nga-dom` 时 `tests/dumps.test.js` 会跳过。当前版本是 4.4.1，完整记录见 [CHANGELOG.md](CHANGELOG.md)，包括 reddit 和 lobsters 主题、版块导航栏，以及首页的版块名称。GBK 解码、收藏缓存、优先从页面取用户名、`debug names`、Esc 遮屏、斜杠菜单、引用、楼层、pid、图片和只看楼主，已在 `bbs.nga.cn` 上核对过。会改数据的操作仍然要等 `y`，并使用页面上已有的表单。

@@ -14,6 +14,9 @@ Userscripts for Tampermonkey and Violentmonkey. Install links use `aromaw/browse
 
 Shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session, or as a Reddit or Lobsters front page.
 
+- Themes: `claude`, `reddit`, and `lobsters`, each with light and dark. Switch with `/theme`, `/claude`, `/reddit`, `/lobsters`, `/dark`, `/light`, or the status bar. A saved `codex` style falls back to `claude`.
+- In reddit and lobsters, the logo (and, in reddit, `nga`) goes to the NGA home, and the board name goes to the board home. A board page also lists sub-boards; a thread page does not. Post body text is 14px in reddit and 16px in lobsters.
+- The NGA index is a board picker (search, Recent, Saved). Board names are learned when you visit a board or a thread; older nameless entries fill in on the next visit, and `fid N` is the fallback.
 - Install: [nga-code-agent-disguise.user.js](https://raw.githubusercontent.com/aromaw/browser-scripts/main/nga-code-agent-disguise/nga-code-agent-disguise.user.js)
 - Notes: [English](nga-code-agent-disguise/README.md), [中文](nga-code-agent-disguise/README.zh-CN.md)
 
