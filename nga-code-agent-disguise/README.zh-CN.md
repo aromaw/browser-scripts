@@ -105,4 +105,4 @@ npm test          # jsdom：disguise.test.js、fixes.test.js、dumps.test.js
 npm run shots     # 用 Playwright 对 dumps 截图，写到 /workspace/nga-dev-shots
 ```
 
-`npm test` 使用 jsdom 和 `tests/fixtures/`，不访问 NGA。没有 `/workspace/nga-dom` 时 `tests/dumps.test.js` 会跳过。当前版本是 4.4.1，完整记录见 [CHANGELOG.md](CHANGELOG.md)，包括 reddit 和 lobsters 主题、版块导航栏，以及首页的版块名称。GBK 解码、收藏缓存、优先从页面取用户名、`debug names`、Esc 遮屏、斜杠菜单、引用、楼层、pid、图片和只看楼主，已在 `bbs.nga.cn` 上核对过。会改数据的操作仍然要等 `y`，并使用页面上已有的表单。
+`npm test` 使用 jsdom 和 `tests/fixtures/`，不访问 NGA。没有 `/workspace/nga-dom` 时 `tests/dumps.test.js` 会跳过。当前版本是 4.4.2，完整记录见 [CHANGELOG.md](CHANGELOG.md)，包括 reddit 和 lobsters 主题、版块导航栏，以及首页的版块名称。GBK 解码、收藏缓存、优先从页面取用户名、`debug names`、Esc 遮屏、斜杠菜单、引用、楼层、pid、图片和只看楼主，已在 `bbs.nga.cn` 上核对过。会改数据的操作仍然要等 `y`，并使用页面上已有的表单。

@@ -1575,12 +1575,15 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     assert.match(doc.querySelector('.cad-rd-sortbar').textContent, /all 1 comments/);
     assert.match(doc.querySelector('.cad-rd-sortbar').textContent, /sorted by: best/);
     const comment = doc.querySelector('#cad-floor-1');
-    assert.ok(comment.classList.contains('cad-rd-nested'));
+    assert.equal(comment.classList.contains('cad-rd-nested'), false);
+    assert.equal(comment.parentElement.classList.contains('cad-rd-nested'), false);
     assert.equal(comment.querySelector('.cad-posthead'), null);
     assert.equal(comment.querySelector('.cad-floor').textContent, '#1');
     assert.equal(comment.querySelector('.cad-rd-author').textContent, thread.cad.pseudonym('303'));
     assert.match(comment.querySelector('.cad-rd-tagline').textContent, /points/);
-    assert.ok(comment.querySelector('.cad-qline'));
+    // Quotes the story (floor 0) in full, so the block is collapsed.
+    assert.equal(comment.querySelector('.cad-qline'), null);
+    assert.match(comment.querySelector('.cad-qref').textContent, /quoted #0/);
     assert.match(doc.querySelector('.cad-rd-more').textContent, /view more:/);
     assert.equal(doc.querySelector('.cad-rd-next').textContent, 'next ›');
     comment.querySelector('.cad-quote').click();
@@ -1805,19 +1808,22 @@ test('lobsters renders a story header, readable body text, and threaded comments
     const bodyText = doc.querySelector('.cad-lb-storytext .cad-text');
     assert.equal(w.getComputedStyle(bodyText).fontSize, '16px');
     assert.notEqual(w.getComputedStyle(doc.querySelector('.cad-lb-byline')).fontSize, '16px');
-    // Threaded comments: a comment that quotes another floor is indented under a border.
+    // #1 quotes the story (floor 0) in full: it stays a top-level comment
+    // and the quote block is collapsed. #2 has no quote.
     const comments = doc.querySelectorAll('.cad-lb-comment');
     assert.equal(comments.length, 2);
     const c1 = doc.querySelector('#cad-floor-1');
-    assert.ok(c1.classList.contains('cad-lb-nested'));
-    assert.equal(doc.querySelector('#cad-floor-2').classList.contains('cad-lb-nested'), false);
+    assert.equal(c1.classList.contains('cad-lb-nested'), false);
+    assert.equal(c1.closest('.cad-lb-nested'), null);
+    assert.equal(doc.querySelector('#cad-floor-2').closest('.cad-lb-nested'), null);
     assert.equal(c1.querySelector('.cad-posthead'), null);
     assert.equal(c1.querySelector('.cad-floor').textContent, '#1');
     assert.equal(c1.querySelector('.cad-lb-author').textContent, t.cad.pseudonym('303'));
-    assert.ok(c1.querySelector('.cad-qline'));
+    assert.equal(c1.querySelector('.cad-qline'), null);
+    assert.match(c1.querySelector('.cad-qref').textContent, /quoted #0/);
     assert.match(c1.querySelector('.cad-text').textContent, /a reply/);
     assert.equal(w.getComputedStyle(c1.querySelector('.cad-text')).fontSize, '16px');
-    assert.equal(w.getComputedStyle(c1).marginLeft, '20px');
+    assert.equal(w.getComputedStyle(c1).marginLeft, '');
     assert.equal(w.getComputedStyle(doc.querySelector('#cad-floor-2')).marginLeft, '');
     // Paging.
     assert.equal(doc.querySelector('.cad-lb-next').textContent, 'Page 2 >>');
@@ -1886,4 +1892,120 @@ test('board add on a thread uses the nav name, not fid N', async () => {
     cad.boot();
     await cad.runCmd('board add');
     assert.deepEqual(JSON.parse(JSON.stringify(gm.cad_boards)), [{ fid: '-7', name: '网事杂谈' }]);
+});
+
+function qbox(name, uid, time, text, pid) {
+    const pidBits = pid
+        ? `<a href="/read.php?tid=9&amp;topid=${pid}&amp;page=1#pid${pid}Anchor" class="block_txt" title="打开链接">+</a>`
+          + `<a href="javascript:void(0)" class="block_txt" onclick="ubbcode.fastViewPost(event,9,${pid},0,this)" title="快速浏览这个帖子">R</a> by `
+        : 'by ';
+    return `<div class="quote">${pidBits}<a href="nuke.php?func=ucp&amp;uid=${uid}" class="userlink">${name}</a>`
+        + ` <span class="xtxt silver">${time}</span><br>${text}</div>`;
+}
+
+function postbox(floor, name, uid, time, body, pid) {
+    const pidAnchor = pid ? `<a id="pid${pid}Anchor"></a>` : '';
+    return `<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=${uid}" id="postauthor${floor}" class="author">${name}</a></td>
+<td class="c2" id="postcontainer${floor}"><a name="l${floor}"></a>${pidAnchor}
+<div class="postInfo"><span id="postdate${floor}">${time}</span></div>
+<div class="postcontent" id="postcontent${floor}">${body}</div></td></tr></table>`;
+}
+
+// The live tree from the 4.4.1 screenshot: #7 quotes #4 but sat under #6.
+const commentTreeHtml = `<!doctype html><html><head><title>Buff - NGA</title></head><body>
+<div id="m_nav"><a class="nav_root" href="/">N&nbsp;G&nbsp;A</a><a class="nav_link" href="/thread.php?fid=510570">战士(无限)</a></div>
+<div id="m_posts">
+${postbox(0, 'OP', 1, '2026-12-05 01:00', 'original post', 100)}
+${postbox(1, 'user8116', 8116, '2026-12-05 02:00', 'first comment', 101)}
+${postbox(2, 'KKK3KKK', 200, '2026-12-05 03:10', '组队满BUFF是战神', 102)}
+${postbox(3, 'user2c90', 300, '2026-12-05 03:20', qbox('KKK3KKK', 200, '2026-12-05 03:10', '组队满BUFF是战神', 102) + '同意', 103)}
+${postbox(4, 'Vracy', 400, '2026-12-05 05:21', '你自己菜罢了', 104)}
+${postbox(5, '风de颜色', 500, '2026-12-05 05:30', '路过', 105)}
+${postbox(6, '不良中年卡西乌斯', 600, '2026-12-05 05:40', '请问防战是不能玩么?', 106)}
+${postbox(7, '美食家吃粪粪', 700, '2026-12-05 05:50', qbox('Vracy', 400, '2026-12-05 05:21', '你自己菜罢了') + '那不然呢', 107)}
+${postbox(8, 'userf168', 800, '2026-12-05 06:00', qbox('不良中年卡西乌斯', 600, '2026-12-05 05:40', '请问防战是不能玩么?', 106) + '能玩', 108)}
+${postbox(9, 'Later', 900, '2026-12-05 06:10', 'top level again', 109)}
+${postbox(10, 'Stray', 910, '2026-12-05 06:20', qbox('Nobody', 999, '2026-12-01 00:00', 'a post that is not on this page') + '?', 110)}
+${postbox(11, 'Excerpt', 920, '2026-12-05 06:30', qbox('KKK3KKK', 200, '2026-12-05 03:10', '组队满BUFF') + '只摘一句', 111)}
+</div>
+</body></html>`;
+
+function treeParent(doc, floor, nestSel) {
+    const el = doc.querySelector('#cad-floor-' + floor);
+    if (!el) return null;
+    const wrap = el.parentElement && el.parentElement.closest(nestSel);
+    if (!wrap) return null;
+    const owner = wrap.closest('[id^="cad-floor-"]');
+    return owner ? owner.id.replace('cad-floor-', '') : null;
+}
+
+test('comment trees hang a quote under its real floor, not the previous comment', async () => {
+    for (const style of ['lobsters', 'reddit']) {
+        const page = load(commentTreeHtml, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_style: style, cad_mode: 'light', cad_autopage: false });
+        const data = page.cad.extract();
+        const posts = data.posts.filter(p => !p.sep);
+        assert.equal(page.cad.resolveQuoteParent(posts[7], posts.slice(0, 7)).floor, 4);
+        assert.equal(page.cad.resolveQuoteParent(posts[3], posts.slice(0, 3)).floor, 2);
+        assert.equal(page.cad.resolveQuoteParent(posts[8], posts.slice(0, 8)).floor, 6);
+        assert.equal(page.cad.resolveQuoteParent(posts[10], posts.slice(0, 10)), null);
+        assert.equal(page.cad.resolveQuoteParent(posts[11], posts.slice(0, 11)).floor, 2);
+        const forest = page.cad.commentForest(posts.slice(1), [posts[0]]);
+        const byFloor = {};
+        const walk = (nodes, parent) => nodes.forEach(n => {
+            if (n.sep) return;
+            byFloor[n.post.floor] = { parent: parent ? parent.floor : null, hide: n.hideQuote };
+            walk(n.children, n.post);
+        });
+        walk(forest, null);
+        assert.deepEqual(byFloor, {
+            1: { parent: null, hide: false },
+            2: { parent: null, hide: false },
+            3: { parent: 2, hide: true },
+            4: { parent: null, hide: false },
+            5: { parent: null, hide: false },
+            6: { parent: null, hide: false },
+            7: { parent: 4, hide: true },
+            8: { parent: 6, hide: true },
+            9: { parent: null, hide: false },
+            10: { parent: null, hide: false },
+            11: { parent: 2, hide: false },
+        });
+
+        page.cad.boot();
+        const doc = page.document;
+        const nest = style === 'lobsters' ? '.cad-lb-nested' : '.cad-rd-nested';
+        assert.equal(treeParent(doc, 3, nest), '2');
+        assert.equal(treeParent(doc, 7, nest), '4');
+        assert.equal(treeParent(doc, 7, nest) === '6', false);
+        assert.equal(treeParent(doc, 8, nest), '6');
+        assert.equal(treeParent(doc, 1, nest), null);
+        assert.equal(treeParent(doc, 4, nest), null);
+        assert.equal(treeParent(doc, 6, nest), null);
+        assert.equal(treeParent(doc, 9, nest), null);
+        assert.equal(treeParent(doc, 10, nest), null);
+        assert.equal(treeParent(doc, 11, nest), '2');
+        // Full quote of the parent is collapsed; a partial quote, or an
+        // unresolved target, keeps the block.
+        const c7 = doc.querySelector('#cad-floor-7');
+        assert.equal(c7.querySelector('.cad-qline'), null);
+        assert.match(c7.querySelector('.cad-qref').textContent, /quoted #4/);
+        assert.match(c7.querySelector('.cad-text').textContent, /那不然呢/);
+        const c3 = doc.querySelector('#cad-floor-3');
+        assert.equal(c3.querySelector('.cad-qline'), null);
+        const c11 = doc.querySelector('#cad-floor-11');
+        assert.ok(c11.querySelector('.cad-qline'));
+        assert.match(c11.querySelector('.cad-qline').textContent, /组队满BUFF/);
+        assert.equal(c11.querySelector('.cad-qref'), null);
+        const c10 = doc.querySelector('#cad-floor-10');
+        assert.ok(c10.querySelector('.cad-qline'));
+        assert.match(c10.querySelector('.cad-qline').textContent, /a post that is not on this page/);
+        // #7 is listed under #4, before later top-level floors, not after #6.
+        const order = [...doc.querySelectorAll('[id^="cad-floor-"]')].map(el => el.id.replace('cad-floor-', '')).filter(x => x !== '0');
+        const i4 = order.indexOf('4');
+        const i7 = order.indexOf('7');
+        const i5 = order.indexOf('5');
+        const i6 = order.indexOf('6');
+        assert.ok(i4 < i7 && i7 < i5 && i5 < i6);
+    }
 });

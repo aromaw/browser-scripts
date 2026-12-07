@@ -2,6 +2,14 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.4.2 — 2026-12-07
+
+### Fixed: reddit and lobsters comment trees hanging a reply under the wrong floor
+
+- A reply is now nested under the floor it actually quotes (pid first, then author and time, then author and text). If the target cannot be resolved, the reply stays top-level and the quote block stays visible. The previous comment is never used as a fallback, so a reply that quotes an earlier floor is no longer indented under whoever happened to post just above it.
+- When a reply sits directly under the floor it quotes and the quote is the full (or nearly full) text of that floor, the quote block is collapsed to a one-line "quoted #N". A partial or ambiguous quote is left in place.
+- The same tree is used in the reddit and lobsters themes.
+
 ## 4.4.1 — 2026-12-07
 
 ### Fixed: recent boards on the home picker showing "fid 510570" instead of a name

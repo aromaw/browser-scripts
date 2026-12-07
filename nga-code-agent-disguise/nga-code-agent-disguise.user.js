@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.4.1
+// @version      4.4.2
 // @description  Disguise NGA forum pages as a Claude, old-reddit, or Lobsters session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.4.1';
+    const VERSION = '4.4.2';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -539,7 +539,8 @@
     .cad-lb-comment .cad-lb-up { font-size:.7rem; }
     .cad-lb-comment .cad-lb-up::before { font-size:1rem; }
     .cad-lb-cbody { flex:1; min-width:0; }
-    .cad-lb-nested { margin-left:20px; padding-left:6px; border-left:2px dotted var(--lb-shape); }
+    .cad-lb-nested { margin-left:20px; padding-left:6px; border-left:2px dotted var(--lb-shape); list-style:none; }
+    .cad-qref { font-size:0.85em; margin:2px 0 6px; }
     .cad-lb-byline .cad-floor { color:var(--faint); font-weight:400; font-size:.75rem; background:none; border:0; padding:0 0 0 .4em; font-family:inherit; }
     .cad-lobsters .cad-text { font-size:16px; line-height:1.55; letter-spacing:0; overflow-wrap:break-word; }
     .cad-lobsters .cad-lb-cbody .cad-text, .cad-lobsters .cad-lb-storytext .cad-text { max-width:45rem; }
@@ -1960,6 +1961,105 @@
         const name = String(p.name || '').trim();
         if (p.uid) return true;
         return !!(name && name !== 'user' && !isUidLabel(name));
+    }
+
+    function normQuoteTime(t) {
+        const s = String(t || '').replace(/\s+/g, ' ').trim();
+        const m = s.match(/(\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2})/);
+        return m ? m[1] : s;
+    }
+
+    function sameAuthor(post, q) {
+        if (q.uid && post.uid && String(q.uid) === String(post.uid)) return true;
+        const a = tidyName(q.author);
+        const n = tidyName(post.name);
+        return !!(a && n && a === n);
+    }
+
+    function quoteTextHits(quoteText, postText) {
+        const q = tidyName(quoteText);
+        const p = tidyName(postText);
+        if (!q || !p) return false;
+        if (p.includes(q) || q.includes(p)) return true;
+        const stem = q.slice(0, Math.min(40, q.length));
+        return stem.length >= 12 && p.includes(stem);
+    }
+
+    function quoteLooksFull(quoteText, postText) {
+        const q = tidyName(quoteText);
+        const p = tidyName(postText);
+        if (!q || !p) return false;
+        if (q === p) return true;
+        if (p.startsWith(q) && q.length >= Math.max(20, p.length * 0.6)) return true;
+        if (q.startsWith(p) && p.length >= 8) return true;
+        return false;
+    }
+
+    function primaryQuote(post) {
+        const qs = (post && post.quotes) || [];
+        const top = qs.filter(q => !q.depth);
+        return top[0] || qs[0] || null;
+    }
+
+    // Resolve the post a quote points at. pid first, then author+time, then
+    // author+text. Never fall back to "the previous comment". Ambiguous or
+    // missing targets return null so the reply stays top-level.
+    function resolveQuoteParent(post, earlier) {
+        const q = primaryQuote(post);
+        if (!q) return null;
+        const cands = (earlier || []).filter(p => p && !p.sep);
+        const uniq = hits => hits.length === 1 ? hits[0] : null;
+        if (q.pid && String(q.pid) !== '0') {
+            const hit = uniq(cands.filter(p => p.pid && String(p.pid) !== '0' && String(p.pid) === String(q.pid)));
+            if (hit) return hit;
+        }
+        const time = normQuoteTime(q.time);
+        if ((q.author || q.uid) && time) {
+            const byTime = cands.filter(p => sameAuthor(p, q) && normQuoteTime(p.date) === time);
+            if (byTime.length === 1) return byTime[0];
+            if (byTime.length > 1 && q.text) {
+                const hit = uniq(byTime.filter(p => quoteTextHits(q.text, p.text)));
+                if (hit) return hit;
+            }
+            if (byTime.length !== 1) { /* do not guess */ }
+            else return byTime[0];
+        }
+        if ((q.author || q.uid) && q.text) {
+            const hit = uniq(cands.filter(p => sameAuthor(p, q) && quoteTextHits(q.text, p.text)));
+            if (hit) return hit;
+        }
+        return null;
+    }
+
+    function collapseQuoteAgainst(post, parent) {
+        if (!parent) return false;
+        const top = ((post && post.quotes) || []).filter(q => !q.depth);
+        if (top.length !== 1) return false;
+        const q = top[0];
+        if (!q.text) return true;
+        return quoteLooksFull(q.text, parent.text);
+    }
+
+    function commentForest(posts, earlierSeed) {
+        const earlier = (earlierSeed || []).slice();
+        const nodes = [];
+        (posts || []).forEach(p => {
+            if (p && p.sep) { nodes.push({ sep: p, children: [] }); return; }
+            if (!p) return;
+            const parent = resolveQuoteParent(p, earlier);
+            nodes.push({ post: p, parent, children: [], hideQuote: !!(parent && collapseQuoteAgainst(p, parent)) });
+            earlier.push(p);
+        });
+        const byId = new Map();
+        nodes.forEach(n => { if (n.post) byId.set(n.post.id, n); });
+        const roots = [];
+        nodes.forEach(n => {
+            if (n.sep) { roots.push(n); return; }
+            const host = n.parent ? byId.get(n.parent.id) : null;
+            if (host) host.children.push(n);
+            else roots.push(n);
+        });
+        return roots;
     }
 
     function findHotBoxes(doc) {
@@ -5178,19 +5278,28 @@
         </div>
     </div>`;
 
-    const RedditComment = ({ p }) => html`<article id=${'cad-floor-' + p.floor} class=${'cad-rd-comment' + ((p.quotes && p.quotes.length) ? ' cad-rd-nested' : '')}>
-        <div class="cad-rd-tagline"><button type="button" class="cad-action cad-author cad-rd-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${pointCount(p)} points ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span></div>
-        ${(p.quotes || []).map(q => html`<${Quote} q=${q} />`)}
-        <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
-        <div class="cad-rd-links">
-            <button type="button">permalink</button>
-            <button type="button">embed</button>
-            <button type="button" onClick=${() => runCmd('bookmark')}>save</button>
-            <button type="button">report</button>
-            <button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button>
-            <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button>
-        </div>
-    </article>`;
+    function commentQuoteNodes(node) {
+        if (node.hideQuote && node.parent) return html`<div class="cad-qref cad-faint">${'quoted #' + node.parent.floor}</div>`;
+        return ((node.post && node.post.quotes) || []).map(q => html`<${Quote} q=${q} />`);
+    }
+
+    const RedditComment = ({ node }) => {
+        const p = node.post;
+        return html`<article id=${'cad-floor-' + p.floor} class="cad-rd-comment">
+            <div class="cad-rd-tagline"><button type="button" class="cad-action cad-author cad-rd-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${pointCount(p)} points ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span></div>
+            ${commentQuoteNodes(node)}
+            <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+            <div class="cad-rd-links">
+                <button type="button">permalink</button>
+                <button type="button">embed</button>
+                <button type="button" onClick=${() => runCmd('bookmark')}>save</button>
+                <button type="button">report</button>
+                <button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button>
+                <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button>
+            </div>
+            ${node.children.length ? html`<div class="cad-rd-nested">${node.children.map(c => html`<${RedditComment} key=${c.post.id} node=${c} />`)}</div>` : null}
+        </article>`;
+    };
 
     const RedditListing = ({ data }) => {
         const sub = subredditName(data.board, pageFid());
@@ -5233,9 +5342,9 @@
                     </div>
                 </div>` : null}
                 <div class="cad-rd-sortbar">all ${n} comments<span style="float:right">sorted by: best</span></div>
-                ${comments.map(p => p.sep
-                    ? html`<${PageSep} key=${p.sep} label=${p.sep} />`
-                    : html`<${RedditComment} key=${p.id} p=${p} />`)}
+                ${commentForest(comments, op ? [op] : []).map(n => n.sep
+                    ? html`<${PageSep} key=${n.sep.sep} label=${n.sep.sep} />`
+                    : html`<${RedditComment} key=${n.post.id} node=${n} />`)}
                 <${RedditMore} />
             </div>
             <${RedditSide} sub=${sub} board=${pageBoardName() || ''} />
@@ -5282,14 +5391,18 @@
         </div>
     </li>`;
 
-    const LobstersComment = ({ p }) => html`<li id=${'cad-floor-' + p.floor} class=${'cad-lb-comment' + ((p.quotes && p.quotes.length) ? ' cad-lb-nested' : '')}>
-        <div class="cad-lb-voters"><span class="cad-lb-up" aria-hidden="true"></span></div>
-        <div class="cad-lb-cbody">
-            <div class="cad-lb-byline"><button type="button" class="cad-action cad-author cad-lb-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span><span class="cad-lb-sep">|</span><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
-            ${(p.quotes || []).map(q => html`<${Quote} q=${q} />`)}
-            <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
-        </div>
-    </li>`;
+    const LobstersComment = ({ node }) => {
+        const p = node.post;
+        return html`<li id=${'cad-floor-' + p.floor} class="cad-lb-comment">
+            <div class="cad-lb-voters"><span class="cad-lb-up" aria-hidden="true"></span></div>
+            <div class="cad-lb-cbody">
+                <div class="cad-lb-byline"><button type="button" class="cad-action cad-author cad-lb-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span><span class="cad-lb-sep">|</span><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
+                ${commentQuoteNodes(node)}
+                <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+                ${node.children.length ? html`<ol class="cad-lb-nested">${node.children.map(c => html`<${LobstersComment} key=${c.post.id} node=${c} />`)}</ol>` : null}
+            </div>
+        </li>`;
+    };
 
     const LobstersListing = ({ data }) => {
         const board = data.board || pageBoardName() || '';
@@ -5329,9 +5442,9 @@
             <div class="cad-lb-storytext"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>` : null}
             <div class="cad-lb-heading">${n} comments</div>
             <ol class="cad-lb-comments">
-                ${comments.map(p => p.sep
-                    ? html`<li key=${p.sep}><${PageSep} label=${p.sep} /></li>`
-                    : html`<${LobstersComment} key=${p.id} p=${p} />`)}
+                ${commentForest(comments, op ? [op] : []).map(n => n.sep
+                    ? html`<li key=${n.sep.sep}><${PageSep} label=${n.sep.sep} /></li>`
+                    : html`<${LobstersComment} key=${n.post.id} node=${n} />`)}
             </ol>
             <${LobstersMore} />
         </div>`;
@@ -5749,6 +5862,9 @@
             pageBoardName,
             forumDataNames,
             knownBoardName,
+            resolveQuoteParent,
+            collapseQuoteAgainst,
+            commentForest,
             normalizeCommand,
             runCmd,
             buildReplyPayload,
