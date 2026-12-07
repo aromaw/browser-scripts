@@ -2,7 +2,7 @@
 
 # NGA Code Agent Disguise
 
-A Tampermonkey script that shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude or Codex desktop session: a project sidebar, a conversation in the main pane, and a composer along the bottom.
+A Tampermonkey script that shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session (or, with `theme reddit` / `theme lobsters`, an old.reddit or lobste.rs front page): a project sidebar, a conversation in the main pane, and a composer along the bottom.
 
 ![Desktop session, Claude theme](docs/screenshots/desktop-dark.png)
 
@@ -76,7 +76,7 @@ user [uid|name]            uid, location, floors on this page, profile link
 whoami
 noti                       notification links from the page, or the noti screen
 img · expand · vim · autopage · compact · pause
-theme · claude · codex · reddit · dark · light · togglekey <key>
+theme · claude · reddit · lobsters · dark · light · togglekey <key>
 y · n · edit               send, cancel, or revise the pending preview
 clear · exit · version · pwd
 ```

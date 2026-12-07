@@ -2,6 +2,20 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.4.0 — 2026-12-06
+
+### Added: a lobste.rs view
+
+- `lobsters` is a third style next to `claude` and `reddit`: `/lobsters` (or `theme lobsters`), in the theme cycle after `reddit`, light and dark. It uses lobste.rs's own colors, a Helvetica-style 16px page, and its red `L` logo.
+- A board is a story list: a small vote arrow with the reply count above it, the blue title, a yellow board tag, the page's host in grey italics, and a grey line "via author · time ago | N comments". Active and Recent tabs map to `sort reply` and `sort post`.
+- A thread is a story header (title, tag, "authored by …") with the original post as the story text, then "N comments" and the replies as lobste.rs-style threaded comments. A reply that quotes another floor nests under it. Reply, quote and save use the existing confirm step.
+- The header and a sub-board bar reuse the 4.3.1 links: NGA home, the current board, and the board's sub-boards (including `stid=` links). Post body text is 16px.
+
+### Removed: the codex theme
+
+- The codex CSS, views, the `/codex` command, its status-bar entry and its help line are gone, along with the tests and screenshots that only covered it. `claude` and `reddit` are unchanged.
+- A saved `codex` style now reads as `claude` (mode kept) and is written back on boot, so there is no error and no blank page. `/codex` now reports "command not found".
+
 ## 4.3.1 — 2026-12-07
 
 ### Changed: reddit theme navigation, post body size, and board-list dates

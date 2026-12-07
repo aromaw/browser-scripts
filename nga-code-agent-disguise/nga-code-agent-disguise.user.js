@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.3.1
-// @description  Disguise NGA forum pages as a Claude, Codex, or old-reddit session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
+// @version      4.4.0
+// @description  Disguise NGA forum pages as a Claude, old-reddit, or Lobsters session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
 // @match        *://ngabbs.com/*
@@ -20,13 +20,16 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.3.1';
+    const VERSION = '4.4.0';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
+    // A saved style that is no longer offered (for example the removed codex
+    // theme) reads as claude, so an old setting never selects a missing theme.
+    const STYLES = ['claude', 'reddit', 'lobsters'];
     const store = {
         get on()       { return GM_getValue('cad_on', true); },
-        get style()    { return GM_getValue('cad_style', 'claude'); },
+        get style()    { const v = GM_getValue('cad_style', 'claude'); return STYLES.includes(v) ? v : 'claude'; },
         get mode()     { return GM_getValue('cad_mode', 'dark'); },
         get img()      { return GM_getValue('cad_img', false); },
         get opOnly()   { return GM_getValue('cad_op_only', false); },
@@ -78,10 +81,10 @@
     html:not(.cad-on) #cad__root { display:none !important; }
 
     #cad__root { --radius:10px; }
-    /* Theme tokens follow the real apps where verified (Codex: shipped webview
-       CSS tokens; Claude: canvas #FCFCFB/#151515 and clay #c6613f/#d97757 from
-       Open Claude UI's reverse-engineering). Values the sources don't give
-       stay close to the previous theme instead of being invented. */
+    /* Theme tokens follow the real apps where verified (Claude: canvas
+       #FCFCFB/#151515 and clay #c6613f/#d97757 from Open Claude UI's
+       reverse-engineering). Values the sources don't give stay close to the
+       previous theme instead of being invented. */
     #cad__root.cad-claude.cad-dark {
         --bg:#262624; --bg-input:#30302e; --bg-side:#1f1e1c; --bg-elev:#30302e;
         --text:#faf9f5; --dim:#b0aea5; --faint:#8a877e;
@@ -95,20 +98,6 @@
         --accent:#c6613f; --accent2:#a34d2e; --border:rgba(20,20,19,.08); --border-strong:rgba(20,20,19,.14); --link:#184f95;
         --bullet:#c6613f; --green:#22743c; --band:rgba(198,97,63,.10); --hover:rgba(20,20,19,.04);
         --card-bg:#f0eee6; --user-bubble:#e8e6dc; --quote-bg:transparent; --side-w:256px;
-    }
-    #cad__root.cad-codex.cad-dark {
-        --bg:#0d0d0d; --bg-input:#181818; --bg-side:#131313; --bg-elev:#212121;
-        --text:#dfdfdf; --dim:#afafaf; --faint:#8f8f8f;
-        --accent:#339cff; --accent2:#339cff; --border:rgba(255,255,255,.08); --border-strong:rgba(255,255,255,.16); --link:#339cff;
-        --bullet:#339cff; --green:#40c977; --band:rgba(51,156,255,.12); --hover:rgba(255,255,255,.05);
-        --card-bg:#181818; --user-bubble:#212121; --quote-bg:#131313; --side-w:275px;
-    }
-    #cad__root.cad-codex.cad-light {
-        --bg:#ffffff; --bg-input:#ffffff; --bg-side:#f9f9f9; --bg-elev:#f3f3f3;
-        --text:#1a1c1f; --dim:#5d5d5d; --faint:#8f8f8f;
-        --accent:#0285ff; --accent2:#0285ff; --border:rgba(0,0,0,.08); --border-strong:rgba(0,0,0,.15); --link:#0285ff;
-        --bullet:#0285ff; --green:#00a240; --band:rgba(2,133,255,.10); --hover:rgba(0,0,0,.04);
-        --card-bg:#f9f9f9; --user-bubble:#f3f3f3; --quote-bg:#f9f9f9; --side-w:275px;
     }
 
     #cad__root {
@@ -177,13 +166,12 @@
     .cad-welcome .sec { color:var(--accent2); font-weight:650; }
     .cad-welcome .dim { color:var(--faint); font-size:12.5px; }
 
-    /* Boards home: centered Codex-style header, grouped board cards. */
+    /* Boards home: centered header, grouped board cards. */
     .cad-home-head { text-align:center; padding:20px 0 4px; }
     .cad-home-title { font-size:26px; line-height:1.25; font-weight:680; letter-spacing:-0.02em; }
     .cad-home-kicker { color:var(--dim); font-size:13.5px; margin-top:6px; }
     .cad-home-search-wrap { max-width:560px; margin:18px auto 8px; }
     .cad-home-search { width:100%; background:var(--bg-input); border:1px solid var(--border-strong); border-radius:14px; padding:11px 16px; font:inherit; font-size:14.5px; color:var(--text); outline:none; transition:border-color .15s, box-shadow .15s; }
-    .cad-codex .cad-home-search { border-radius:18px; }
     .cad-home-search:focus { border-color:color-mix(in srgb, var(--accent) 60%, var(--border-strong)); box-shadow:0 4px 22px rgba(0,0,0,.16); }
     .cad-home-search::placeholder { color:var(--faint); opacity:.75; }
     .cad-home-count { text-align:center; color:var(--faint); font-size:12.5px; min-height:18px; }
@@ -231,7 +219,6 @@
     .cad-post { position:relative; margin:0 0 28px; padding:4px 2px 2px; border-radius:0; border:0; background:transparent; transition:background .12s; }
     .cad-claude .cad-post-op { width:fit-content; max-width:min(78%, 40rem); margin:4px 0 28px auto; padding:12px 16px; background:var(--user-bubble); border:0; border-radius:18px; }
     .cad-claude .cad-post:not(.cad-post-op) { padding:18px 2px 4px; margin:0 0 28px; }
-    .cad-codex .cad-post:not(.cad-post-op) { border-bottom:1px solid var(--border); padding:18px 4px 16px; margin-bottom:8px; }
     .cad-post .cad-posthead {
         position:absolute; left:0; right:0; top:0; z-index:2;
         display:flex; flex-wrap:wrap; align-items:center; gap:8px;
@@ -250,12 +237,8 @@
     .cad-likes { color:var(--accent2); font-size:12px; font-weight:550; }
     .cad-post .cad-text { color:var(--text); font-size:16.5px; line-height:1.75; letter-spacing:-0.011em; }
     .cad-qline { color:var(--dim); white-space:pre-wrap; word-break:break-word; margin:10px 0 12px; padding:2px 0 2px 14px; border:0; border-left:3px solid var(--border-strong); border-radius:0; background:transparent; font-size:15px; line-height:1.65; }
-    .cad-codex .cad-qline { border-left:1px solid var(--border); border-radius:10px; padding:0; overflow:hidden; }
-    .cad-codex .cad-qline > div:last-child { padding:8px 12px; }
-    .cad-codex .cad-qhead { background:var(--hover); border-bottom:1px solid var(--border); padding:5px 12px; margin-bottom:0; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:12px; color:var(--dim); }
     .cad-expand { display:inline-flex; width:auto; margin-top:10px; padding:4px 12px; border:1px solid var(--border); border-radius:999px; background:var(--bg-elev); font-size:12.5px; color:var(--dim); }
     .cad-expand:hover { border-color:var(--accent); color:var(--accent2); }
-    .cad-blocktag { display:inline-flex; align-items:center; gap:6px; padding:2px 9px; border-radius:999px; font-weight:600; background:var(--bg-elev); border:1px solid var(--border); color:var(--dim); font-size:11.5px; font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; margin:8px 0 6px; }
     .cad-banner { border:1px solid var(--border); border-radius:14px; background:var(--bg-elev); padding:12px 16px; color:var(--dim); margin-bottom:14px; font-size:13px; display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:10px; }
     .cad-banner b { color:var(--text); }
     .cad-hints { flex-shrink:0; display:flex; flex-wrap:wrap; gap:5px; align-items:center; width:100%; box-sizing:border-box; padding:4px max(28px, calc((100% - 110ch) / 2)) 4px; background:var(--bg); position:relative; z-index:3; }
@@ -273,7 +256,6 @@
         box-shadow:0 4px 22px rgba(0,0,0,.18); transition:border-color .15s, box-shadow .15s;
         display:flex; flex-direction:column; overflow:hidden;
     }
-    .cad-codex .cad-composer-box { border-radius:18px; }
     .cad-claude .cad-composer-box { border-radius:14px; }
     .cad-composer-box:focus-within {
         border-color:color-mix(in srgb, var(--accent) 60%, var(--border-strong));
@@ -289,7 +271,6 @@
     .cad-model-pill { display:inline-flex; align-items:center; gap:6px; border:0; background:var(--hover); color:var(--dim); border-radius:999px; padding:4px 10px; font-size:12px; font-weight:550; cursor:pointer; transition:background .12s, color .12s; }
     .cad-model-pill:hover { background:var(--band); color:var(--text); }
     .cad-send { display:inline-flex; align-items:center; justify-content:center; background:var(--accent); color:#fff; border:0; border-radius:9px; min-width:30px; height:30px; padding:0 10px; cursor:pointer; font-weight:600; font-size:12.5px; transition:opacity .12s, transform .1s; }
-    .cad-codex .cad-send { border-radius:999px; background:var(--text); color:var(--bg); }
     .cad-send:hover { opacity:0.9; transform:scale(1.03); }
     .cad-send:active { transform:scale(0.97); }
     .cad-real::placeholder { color:var(--faint); opacity:0.75; }
@@ -497,6 +478,84 @@
     @media (max-width:760px) {
         .cad-rd-side { display:none; }
         .cad-rd-rank { display:none; }
+    }
+
+    /* lobste.rs. Colors and sizes follow lobste.rs's own light and dark tokens. */
+    #cad__root.cad-lobsters { font-family:"helvetica neue",arial,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif; font-size:16px; line-height:1.45; letter-spacing:0; }
+    #cad__root.cad-lobsters.cad-light {
+        --bg:#fefefe; --bg-input:#fff; --bg-side:#fefefe; --bg-elev:#f5f5f5;
+        --text:#333; --dim:#666; --faint:#868686;
+        --accent:#ac130d; --accent2:#ac130d; --border:#e2e2e2; --border-strong:#ccc; --link:#1c59d1;
+        --bullet:#ac130d; --green:#008000; --band:#fffcd7; --hover:#f5f5f5;
+        --card-bg:#fff; --user-bubble:#f5f5f5; --quote-bg:transparent; --side-w:0px;
+        --lb-visited:#5f86d4; --lb-tag-bg:#fffcd7; --lb-tag-border:#d5d458; --lb-tag-fg:#434343; --lb-nav:#767676; --lb-shape:#bbb;
+    }
+    #cad__root.cad-lobsters.cad-dark {
+        --bg:#0c0c0c; --bg-input:#141414; --bg-side:#0c0c0c; --bg-elev:#202020;
+        --text:#dedede; --dim:#c7c7c7; --faint:#a0a0a0;
+        --accent:#cf3631; --accent2:#cf3631; --border:#303030; --border-strong:#404040; --link:#8ab1ff;
+        --bullet:#cf3631; --green:#2ab42a; --band:#3b320d; --hover:#202020;
+        --card-bg:#141414; --user-bubble:#202020; --quote-bg:transparent; --side-w:0px;
+        --lb-visited:#4f8aff; --lb-tag-bg:#3b320d; --lb-tag-border:#665501; --lb-tag-fg:#dedede; --lb-nav:#b4b4b4; --lb-shape:#505050;
+    }
+    .cad-lobsters .cad-side { display:none !important; }
+    .cad-lobsters .cad-measure { max-width:60rem; padding:0 .6rem 12px; }
+    .cad-lobsters .cad-body { padding:0; }
+    .cad-lb-headwrap { flex-shrink:0; width:100%; max-width:60rem; margin:0 auto; padding:1.1rem .6rem 0; }
+    .cad-lobsters .cad-topbar { height:auto; min-height:0; padding:0; border-bottom:0; background:transparent; justify-content:flex-start; gap:.5rem; font-weight:700; }
+    .cad-lb-logo { display:inline-flex; align-items:center; justify-content:center; width:1.4rem; height:1.4rem; background:var(--accent); color:#fff; font:700 1.05rem/1 Georgia,"Times New Roman",serif; text-decoration:none; flex-shrink:0; }
+    .cad-lb-nav { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-left:.2rem; }
+    .cad-lb-nav a, .cad-lb-tab { color:var(--lb-nav); text-decoration:none; font:inherit; font-weight:700; background:none; border:0; padding:0; cursor:pointer; }
+    .cad-lb-nav a:hover, .cad-lb-tab:hover { color:var(--text); }
+    .cad-lb-tab-on { text-decoration:underline .25rem var(--accent); text-underline-offset:.4rem; color:var(--text); }
+    .cad-lb-subbar { display:flex; flex-wrap:wrap; align-items:center; gap:.15rem .1rem; margin-top:.55rem; padding-bottom:.4rem; border-bottom:1px solid var(--border); color:var(--faint); font-size:.8rem; line-height:1.9; }
+    .cad-lb-sublabel { margin-right:.35em; }
+    a.cad-lb-tag { background:var(--lb-tag-bg); border:1px solid var(--lb-tag-border); border-radius:5px; color:var(--lb-tag-fg); font-size:.66rem; font-weight:400; margin-left:.25em; padding:0 .4em 1px; text-decoration:none; white-space:nowrap; vertical-align:middle; }
+    a.cad-lb-tag:hover { text-decoration:underline; }
+    .cad-lb-stories, .cad-lb-comments { list-style:none; margin:0; padding:0; }
+    .cad-lb-story { display:flex; gap:.1rem; padding:.3em 0; overflow-wrap:break-word; }
+    .cad-lb-voters { flex:0 0 40px; width:40px; text-align:center; }
+    .cad-lb-up { display:inline-flex; flex-direction:column; align-items:center; color:var(--faint); font-size:.9rem; line-height:1.1; text-decoration:none; }
+    .cad-lb-up::before { content:"△"; font-size:1.2rem; font-family:system-ui,monospace,sans-serif; line-height:1.2; }
+    .cad-lb-details { flex:1; min-width:0; padding-top:.1em; }
+    .cad-lb-link { display:inline; margin:0; font-size:1rem; font-weight:400; line-height:1.45; }
+    .cad-lb-title { color:var(--link); text-decoration:none; font-size:1rem; font-weight:400; }
+    .cad-lb-title:hover { text-decoration:underline; }
+    a.cad-lb-title:visited { color:var(--lb-visited); }
+    .cad-lb-domain { color:var(--faint); font-style:italic; margin-left:.4em; vertical-align:middle; font-size:.85rem; }
+    .cad-lb-byline { color:var(--faint); font-size:.85rem; margin-top:1px; }
+    .cad-lb-byline a, .cad-lb-byline button { color:var(--faint); text-decoration:none; background:none; border:0; padding:0; margin:0; font:inherit; cursor:pointer; }
+    .cad-lb-byline a:hover, .cad-lb-byline button:hover { text-decoration:underline; }
+    .cad-lb-byline .cad-lb-author { color:var(--lb-visited); }
+    .cad-lobsters.cad-light .cad-lb-byline .cad-lb-author { color:#6081bd; }
+    .cad-lb-sep { margin:0 .35em; }
+    .cad-lb-storyhead { display:flex; gap:.1rem; padding:.6rem 0 .2rem; }
+    .cad-lb-storyhead .cad-lb-link, .cad-lb-storyhead .cad-lb-title { font-size:1.15rem; }
+    .cad-lb-storyhead .cad-lb-title { color:var(--text); font-weight:600; }
+    .cad-lb-storytext { margin:.5rem 0 1rem; max-width:45rem; overflow-wrap:break-word; }
+    .cad-lb-heading { margin:1rem 0 .4rem; padding-top:.6rem; border-top:1px solid var(--border); color:var(--dim); font-size:.9rem; font-weight:700; }
+    .cad-lb-comment { display:flex; gap:.1rem; padding:.4em 0; position:relative; }
+    .cad-lb-comment .cad-lb-voters { flex-basis:28px; width:28px; }
+    .cad-lb-comment .cad-lb-up { font-size:.7rem; }
+    .cad-lb-comment .cad-lb-up::before { font-size:1rem; }
+    .cad-lb-cbody { flex:1; min-width:0; }
+    .cad-lb-nested { margin-left:20px; padding-left:6px; border-left:2px dotted var(--lb-shape); }
+    .cad-lb-byline .cad-floor { color:var(--faint); font-weight:400; font-size:.75rem; background:none; border:0; padding:0 0 0 .4em; font-family:inherit; }
+    .cad-lobsters .cad-text { font-size:16px; line-height:1.55; letter-spacing:0; overflow-wrap:break-word; }
+    .cad-lobsters .cad-lb-cbody .cad-text, .cad-lobsters .cad-lb-storytext .cad-text { max-width:45rem; }
+    .cad-lobsters .cad-qline { border:0; border-left:2px solid var(--border-strong); border-radius:0; background:transparent; margin:.25em 0 .35em .5em; padding:0 0 0 1em; color:var(--dim); font-style:italic; font-size:15px; line-height:1.45; }
+    .cad-lobsters .cad-qhead { color:var(--faint); font-size:12px; font-weight:400; font-style:normal; }
+    .cad-lb-more { display:flex; gap:1rem; margin:1.2rem 0 .4rem; font-weight:700; }
+    .cad-lb-more button { border:0; background:none; color:var(--lb-nav); font:inherit; font-weight:700; cursor:pointer; padding:0; }
+    .cad-lb-more button:hover { color:var(--text); text-decoration:underline; }
+    .cad-lb-empty { color:var(--faint); padding:.6rem 0; }
+    .cad-lobsters .cad-pagesep { opacity:.7; margin:10px 0; font-size:.75rem; }
+    .cad-lobsters .cad-composer-box { border-radius:5px; box-shadow:none; }
+    .cad-lobsters .cad-send { border-radius:5px; background:var(--accent); color:#fff; }
+    .cad-lobsters .cad-statusbar { background:var(--bg-elev); border-top:1px solid var(--border); }
+    @media (max-width:760px) {
+        .cad-lb-voters { flex-basis:30px; width:30px; }
+        .cad-lb-nested { margin-left:10px; }
     }
     `;
 
@@ -2494,7 +2553,7 @@
     }
 
     /* ================= commands ================= */
-    const CMDS = ['help', 'home', 'search:', 'board', 'board list', 'board add', 'board del', 'board fid', 'next page', 'prev page', 'go page', 'open', 'ls', 'top', 'floor', 'sort reply', 'sort post', 'author', 'author off', 'reply', 'quote', 'post', 'bookmark', 'bookmark list', 'unbookmark', 'vote', 'noti', 'user', 'send', 'theme', 'claude', 'codex', 'reddit', 'dark', 'light', 'img', 'op', 'expand', 'vim', 'autopage', 'compact', 'pause', 'togglekey', 'clear', 'exit', 'version', 'pwd', 'whoami'];
+    const CMDS = ['help', 'home', 'search:', 'board', 'board list', 'board add', 'board del', 'board fid', 'next page', 'prev page', 'go page', 'open', 'ls', 'top', 'floor', 'sort reply', 'sort post', 'author', 'author off', 'reply', 'quote', 'post', 'bookmark', 'bookmark list', 'unbookmark', 'vote', 'noti', 'user', 'send', 'theme', 'claude', 'reddit', 'lobsters', 'dark', 'light', 'img', 'op', 'expand', 'vim', 'autopage', 'compact', 'pause', 'togglekey', 'clear', 'exit', 'version', 'pwd', 'whoami'];
     const NEEDS_ARG = new Set(['search:', 'board', 'board add', 'board del', 'board fid', 'go page', 'open', 'floor', 'author', 'reply', 'quote', 'post', 'vote', 'user', 'togglekey']);
 
     function helpOut() {
@@ -2519,7 +2578,7 @@
             line(esc('user [uid|name] · whoami · noti'), 'cad-dim'),
             line('<b>view</b>', 'cad-sect'),
             line(esc('img · op · expand · vim · autopage · compact · pause'), 'cad-dim'),
-            line(esc('theme · claude · codex · reddit · dark · light · togglekey <key>'), 'cad-dim'),
+            line(esc('theme · claude · reddit · lobsters · dark · light · togglekey <key>'), 'cad-dim'),
             line('<b>keys</b>', 'cad-sect'),
             line(esc('` toggles outside text fields. Esc closes help or a draft, then covers.'), 'cad-dim'),
             line(esc('Ctrl+[ leaves the prompt. Tab completes. Click a post to expand it.'), 'cad-dim'),
@@ -3818,9 +3877,9 @@
             cycleTheme();
             out = [line('theme → ' + store.style + ' ' + store.mode, 'cad-faint')];
         }
-        else if (m === 'claude' || m === 'style claude') { store.style = 'claude'; applyAttrs(); out = [line('style → claude', 'cad-faint')]; }
-        else if (m === 'codex' || m === 'style codex') { store.style = 'codex'; applyAttrs(); out = [line('style → codex', 'cad-faint')]; }
+        else if (m === 'claude' || m === 'style claude') { store.style = 'claude'; applyAttrs(); if (store.on) setFavicon(true); out = [line('style → claude', 'cad-faint')]; }
         else if (m === 'reddit' || m === 'style reddit') { store.style = 'reddit'; store.mode = 'light'; applyAttrs(); if (store.on) setFavicon(true); out = [line('style → reddit', 'cad-faint')]; }
+        else if (m === 'lobsters' || m === 'style lobsters') { store.style = 'lobsters'; store.mode = 'light'; applyAttrs(); if (store.on) setFavicon(true); out = [line('style → lobsters', 'cad-faint')]; }
         else if (m === 'dark') { store.mode = 'dark'; applyAttrs(); out = [line('mode → dark', 'cad-faint')]; }
         else if (m === 'light') { store.mode = 'light'; applyAttrs(); out = [line('mode → light', 'cad-faint')]; }
         else if (m === 'img' || m === 'images') {
@@ -3897,10 +3956,15 @@
     /* ================= chrome ================= */
     function fakeTitle() {
         if (store.style === 'reddit') return 'reddit';
-        return store.style === 'claude' ? '✻ Claude Code' : 'Codex CLI';
+        if (store.style === 'lobsters') return 'Lobsters';
+        return '✻ Claude Code';
     }
     const REDDIT_FAVICON = 'data:image/svg+xml,' + encodeURIComponent(
         '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><circle cx="32" cy="32" r="30" fill="#ff4500"/><circle cx="24" cy="28" r="4" fill="#fff"/><circle cx="40" cy="28" r="4" fill="#fff"/><path d="M22 42c4 5 16 5 20 0" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'
+    );
+
+    const LOBSTERS_FAVICON = 'data:image/svg+xml,' + encodeURIComponent(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="10" fill="#ac130d"/><text x="32" y="47" font-family="Georgia,serif" font-size="44" font-weight="700" text-anchor="middle" fill="#fff">L</text></svg>'
     );
 
     function setFavicon(on) {
@@ -3912,7 +3976,7 @@
                 link.rel = 'icon';
                 (document.head || document.documentElement).appendChild(link);
             }
-            link.href = store.style === 'reddit' ? REDDIT_FAVICON : FAVICON;
+            link.href = store.style === 'reddit' ? REDDIT_FAVICON : (store.style === 'lobsters' ? LOBSTERS_FAVICON : FAVICON);
             document.title = fakeTitle();
         } else {
             if (origIcon !== null && link) link.href = origIcon;
@@ -3926,7 +3990,7 @@
         if (root) root.className = 'cad-' + store.style + ' cad-' + store.mode + (covered ? ' cad-covered' : '');
     }
 
-    const THEME_ORDER = ['claude-dark', 'claude-light', 'codex-dark', 'codex-light', 'reddit-light', 'reddit-dark'];
+    const THEME_ORDER = ['claude-dark', 'claude-light', 'reddit-light', 'reddit-dark', 'lobsters-light', 'lobsters-dark'];
     function cycleTheme() {
         const cur = store.style + '-' + store.mode;
         const nxt = THEME_ORDER[(THEME_ORDER.indexOf(cur) + 1 + THEME_ORDER.length) % THEME_ORDER.length];
@@ -4774,10 +4838,6 @@
     const ClaudeLogo = ({ size = 18 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
         <path d="M12 2v4.4M12 17.6V22M4.93 4.93l3.11 3.11M15.96 15.96l3.11 3.11M2 12h4.4M17.6 12H22M4.93 19.07l3.11-3.11M15.96 8.04l3.11-3.11M7.4 3.45l1.95 3.96M14.65 16.59l1.95 3.96M3.45 16.6l3.96-1.95M16.59 9.35l3.96-1.95" stroke="var(--accent)" stroke-width="2" stroke-linecap="round"/>
     </svg>`;
-    const CodexLogo = ({ size = 18 }) => html`<svg width=${size} height=${size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
-        <rect x="3" y="4" width="18" height="16" rx="4" stroke="var(--accent)" stroke-width="1.8"/>
-        <path d="M8 9.5L11.5 12 8 14.5M12.5 14.5H16" stroke="var(--text)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-    </svg>`;
     const FolderIcon = () => html`<svg class="cad-side-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.2 4.2A1.4 1.4 0 0 1 3.6 2.8h2.9l1.3 1.5h4.6a1.4 1.4 0 0 1 1.4 1.4v6.1a1.4 1.4 0 0 1-1.4 1.4H3.6a1.4 1.4 0 0 1-1.4-1.4V4.2Z" stroke="currentColor" stroke-width="1.3"/></svg>`;
     const HomeIcon = () => html`<svg class="cad-side-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M2.5 8.5 8 3l5.5 5.5M4.5 7.5v5h7v-5" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
     const StarIcon = () => html`<svg class="cad-side-ico" viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="M8 2.2l1.65 3.35 3.7.54-2.68 2.61.63 3.68L8 10.64l-3.3 1.74.63-3.68L2.65 6.09l3.7-.54L8 2.2Z" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round"/></svg>`;
@@ -4859,11 +4919,6 @@
                 <div class="dim">vim is off. h/l scroll and do not change pages. \` toggles outside text fields.</div>
             </div>
         </div>`;
-    const CodexBanner = () => html`<div class="cad-banner">
-        <span style="display:inline-flex;align-items:center;gap:8px"><${CodexLogo} size=${18} /><b>OpenAI Codex</b> · gpt-5-codex · reasoning: medium</span>
-        <span class="cad-faint">${store.compact ? FAKE_DIR : cwdFor(lastData || { kind: 'idle' })}</span>
-    </div>`;
-
     function saveHomeBoard(fid, name) {
         if (!boards.some(b => String(b.fid) === String(fid))) {
             boards.push({ fid: String(fid), name });
@@ -5113,6 +5168,101 @@
         return html`<div class="cad-rd-tag">No thread or board list.</div>`;
     };
 
+    /* lobste.rs view: same data as the reddit view, laid out as stories and threaded comments. */
+    const LobstersTabs = () => {
+        const sort = viewBits().sort;
+        const tab = (label, cmd, on) => html`<button type="button" class=${'cad-lb-tab' + (on ? ' cad-lb-tab-on' : '')} aria-current=${on ? 'page' : null} onClick=${() => runCmd(cmd)}>${label}</button>`;
+        return html`${tab('Active', 'sort reply', sort !== 'latest post')}${tab('Recent', 'sort post', sort === 'latest post')}`;
+    };
+
+    const LobstersMore = () => {
+        const bounds = pagerBounds();
+        const atFirst = bounds.cur <= 1 && !bounds.hasPrev;
+        const atLast = bounds.max > 0 && bounds.cur >= bounds.max && !bounds.hasNext;
+        if (atFirst && atLast) return null;
+        return html`<nav class="cad-lb-more" aria-label="Pages">
+            ${atFirst ? null : html`<button type="button" class="cad-lb-prev" onClick=${() => pageNav(-1)}>${'<< Page ' + Math.max(1, bounds.cur - 1)}</button>`}
+            ${atLast ? null : html`<button type="button" class="cad-lb-next" onClick=${() => pageNav(1)}>${'Page ' + (bounds.cur + 1) + ' >>'}</button>`}
+        </nav>`;
+    };
+
+    const LobstersTag = ({ board }) => {
+        const href = pageBoardHref();
+        return board ? (href ? html`<a class="cad-lb-tag" href=${href}>${board}</a>` : html`<span class="cad-lb-tag">${board}</span>`) : null;
+    };
+
+    const LobstersTopic = ({ t, board }) => html`<li class="cad-lb-story">
+        <div class="cad-lb-voters"><span class="cad-lb-up" aria-hidden="true">${t.replies || '0'}</span></div>
+        <div class="cad-lb-details">
+            <h2 class="cad-lb-link"><a class="cad-lb-title" href=${t.href}>${t.title}</a></h2>
+            <${LobstersTag} board=${board} />
+            <span class="cad-lb-domain">${location.host}</span>
+            <div class="cad-lb-byline"><span>via </span><span class="cad-lb-author">${shownAuthor(t.author)}</span> ${agoLabel(t.postDate)}<span class="cad-lb-sep">|</span><a href=${t.href}>${t.replies || '0'} comments</a></div>
+        </div>
+    </li>`;
+
+    const LobstersComment = ({ p }) => html`<li id=${'cad-floor-' + p.floor} class=${'cad-lb-comment' + ((p.quotes && p.quotes.length) ? ' cad-lb-nested' : '')}>
+        <div class="cad-lb-voters"><span class="cad-lb-up" aria-hidden="true"></span></div>
+        <div class="cad-lb-cbody">
+            <div class="cad-lb-byline"><button type="button" class="cad-action cad-author cad-lb-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span><span class="cad-lb-sep">|</span><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
+            ${(p.quotes || []).map(q => html`<${Quote} q=${q} />`)}
+            <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+        </div>
+    </li>`;
+
+    const LobstersListing = ({ data }) => {
+        const board = data.board || pageBoardName() || '';
+        let n = 0;
+        const rows = [];
+        (data.topics || []).forEach(t => {
+            if (t.sep) rows.push(html`<li key=${t.sep}><${PageSep} label=${t.sep} /></li>`);
+            else { rows.push(html`<${LobstersTopic} key=${t.href || ('t' + n)} t=${t} board=${board} />`); n += 1; }
+        });
+        return html`<div class="cad-lb-main">
+            <ol class="cad-lb-stories">${rows}</ol>
+            <${LobstersMore} />
+        </div>`;
+    };
+
+    const LobstersThread = ({ data }) => {
+        const board = pageBoardName() || '';
+        const list = visiblePosts(data);
+        const op = list.find(p => !p.sep && p.floor === 0) || list.find(p => !p.sep) || null;
+        let passed = !op;
+        const comments = [];
+        list.forEach(p => {
+            if (!passed) { if (p === op) passed = true; return; }
+            comments.push(p);
+        });
+        const n = comments.filter(p => !p.sep).length;
+        return html`<div class="cad-lb-main">
+            ${op ? html`<div class="cad-lb-storyhead" id=${'cad-floor-' + op.floor}>
+                <div class="cad-lb-voters"><span class="cad-lb-up" aria-hidden="true">${pointCount(op)}</span></div>
+                <div class="cad-lb-details">
+                    <h2 class="cad-lb-link"><span class="cad-lb-title">${data.title || 'thread'}</span></h2>
+                    <${LobstersTag} board=${board} />
+                    <span class="cad-lb-domain">${location.host}</span>
+                    <div class="cad-lb-byline"><span>authored by </span><button type="button" class="cad-action cad-author cad-lb-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)}<span class="cad-floor">#${op.floor}</span><span class="cad-lb-sep">|</span><span>${n} comments</span><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
+                </div>
+            </div>
+            <div class="cad-lb-storytext"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>` : null}
+            <div class="cad-lb-heading">${n} comments</div>
+            <ol class="cad-lb-comments">
+                ${comments.map(p => p.sep
+                    ? html`<li key=${p.sep}><${PageSep} label=${p.sep} /></li>`
+                    : html`<${LobstersComment} key=${p.id} p=${p} />`)}
+            </ol>
+            <${LobstersMore} />
+        </div>`;
+    };
+
+    const LobstersView = ({ data }) => {
+        if (data.kind === 'home') return html`<${HomeView} />`;
+        if (data.kind === 'topics') return html`<${LobstersListing} data=${data} />`;
+        if (data.kind === 'posts') return html`<${LobstersThread} data=${data} />`;
+        return html`<div class="cad-lb-empty">No thread or board list.</div>`;
+    };
+
     const ClaudeView = ({ data }) => {
         const cwd = cwdFor(data);
         if (data.kind === 'home') {
@@ -5138,46 +5288,6 @@
             </div>`;
         }
         return html`<${IdleView} />`;
-    };
-
-    const CodexView = ({ data }) => {
-        const cwd = cwdFor(data);
-        if (data.kind === 'home') {
-            return html`<div>
-                <${CodexBanner} />
-                <div class="cad-blocktag">user</div>
-                <div class="cad-line">Pick a board to open</div>
-                <div class="cad-blocktag">codex</div>
-                <${HomeView} />
-            </div>`;
-        }
-        if (data.kind === 'topics') {
-            return html`<div>
-                <${CodexBanner} />
-                <div class="cad-blocktag">user</div>
-                <div class="cad-line">${store.compact ? 'Inspect the workspace index' : 'List topics in ' + data.board}</div>
-                <div class="cad-blocktag">codex</div>
-                <div class="cad-line cad-faint">cwd: ${cwd} · ${data.topics.reduce((a, t) => a + (t.sep ? 0 : 1), 0)} topics</div>
-                ${topicNodes(data.topics)}
-                <${Pager} pager=${data.pager} />
-            </div>`;
-        }
-        if (data.kind === 'posts') {
-            const visible = visiblePosts(data);
-            return html`<div>
-                <${CodexBanner} />
-                <div class="cad-blocktag">user</div>
-                <div class="cad-line">${store.compact ? 'Read notes/review.md' : 'Open thread ' + data.title}</div>
-                <div class="cad-blocktag">codex</div>
-                <h1 class="cad-title">${data.title}</h1>
-                <div class="cad-kicker">${visible.reduce((a, p) => a + (p.sep ? 0 : 1), 0)} posts${store.opOnly ? ' · OP only' : ''} · cwd: ${cwd}</div>
-                ${hotBlock(data)}
-                <div class="cad-line" style="margin-top:6px"><span class="cad-sect">${store.compact ? 'output' : 'replies'}</span></div>
-                ${postNodes(visible)}
-                <${Pager} pager=${data.pager} />
-            </div>`;
-        }
-        return html`<div><${CodexBanner} /><${IdleView} /></div>`;
     };
 
     const AutoLoadState = () => {
@@ -5254,10 +5364,10 @@
     const InputBar = () => {
         const placeholder = pendingReply && pendingReply.phase === 'confirm'
             ? 'y sends, n cancels'
-            : (store.style === 'reddit' ? 'comment or type /command...' : (store.style === 'claude' ? 'Reply to Claude or type /command...' : 'Ask Codex to do anything or type /command...'));
+            : (store.style === 'claude' ? 'Reply to Claude or type /command...' : 'comment or type /command...');
         const slash = typed.trim().startsWith('/') ? slashHits(typed).slice(0, 10) : [];
         if (slashIndex >= slash.length) slashIndex = Math.max(0, slash.length - 1);
-        const modelLabel = store.style === 'reddit' ? 'old reddit ⌄' : (store.style === 'claude' ? 'Claude Sonnet 4.5 ⌄' : 'gpt-5-codex · medium ⌄');
+        const modelLabel = store.style === 'reddit' ? 'old reddit ⌄' : (store.style === 'lobsters' ? 'lobste.rs ⌄' : 'Claude Sonnet 4.5 ⌄');
         return html`<div class="cad-inputbar" onClick=${() => { if (inputEl) inputEl.focus(); }}>
             ${slash.length ? html`<div class="cad-slash" role="listbox" aria-label="Commands">${slash.map((c, i) => html`<button type="button" role="option" aria-selected=${i === slashIndex} class=${'cad-slash-item' + (i === slashIndex ? ' cad-slash-on' : '')} onMouseDown=${e => { e.preventDefault(); applyCompletion(c, true); }}><span class="cad-slash-cmd">${'/' + c}</span>${NEEDS_ARG.has(c) ? html`<span class="cad-slash-hint">arg</span>` : null}</button>`)}</div>` : null}
             <div class="cad-composer-box">
@@ -5287,9 +5397,9 @@
                     onBlur=${() => { focused = false; }}></textarea>
                 <div class="cad-composer-foot">
                     <div class="cad-composer-meta">
-                        <span>${store.style === 'reddit' ? 'reddit' : (store.style === 'claude' ? 'Local workspace' : 'Local · worktree')}</span>
+                        <span>${store.style === 'reddit' ? 'reddit' : (store.style === 'lobsters' ? 'lobsters' : 'Local workspace')}</span>
                         <span>·</span>
-                        <span>${store.style === 'reddit' ? 'y confirms' : 'Enter runs'}</span>
+                        <span>${store.style === 'claude' ? 'Enter runs' : 'y confirms'}</span>
                     </div>
                     <div class="cad-composer-right">
                         <button type="button" class="cad-model-pill" title="Switch client style" onClick=${e => { e.stopPropagation(); cycleTheme(); }}>
@@ -5311,7 +5421,7 @@
         const atFirst = bounds.cur <= 1 && !bounds.hasPrev;
         const atLast = data.kind === 'home' || (bounds.max > 0 && bounds.cur >= bounds.max && !bounds.hasNext);
         return html`<div class="cad-statusbar">
-            ${store.style === 'codex' ? html`<span class="seg hi">gpt-5-codex</span><span class="sep">|</span>` : html`<span class="seg hi">help</span><span class="sep">·</span>`}
+            <span class="seg hi">help</span><span class="sep">·</span>
             ${flag('img', 'img ' + (store.img ? 'on' : 'off'), 'img')}
             <span class="sep">·</span>
             ${flag('op', 'op ' + (store.opOnly ? 'on' : 'off'), 'op')}
@@ -5346,13 +5456,13 @@
                 <button type="button" class="cad-action" title="Switch client style" onClick=${() => cycleTheme()}>${(() => { const i = THEME_ORDER.indexOf(store.style + '-' + store.mode); return THEME_ORDER[(i + 1 + THEME_ORDER.length) % THEME_ORDER.length].split('-')[0]; })()}</button>
             </div>
             <div class="cad-brand">
-                ${store.style === 'claude' ? html`<${ClaudeLogo} size=${19} />` : html`<${CodexLogo} size=${19} />`}
-                <span>${store.style === 'claude' ? 'Claude' : 'Codex'}</span>
-                <span class="cad-brand-badge">${store.style === 'claude' ? 'Code' : 'Desktop'}</span>
+                <${ClaudeLogo} size=${19} />
+                <span>Claude</span>
+                <span class="cad-brand-badge">Code</span>
             </div>
             <button type="button" class="cad-newbtn" onClick=${() => focusInput('/post ')}>
                 <span>+</span>
-                <span>${store.style === 'claude' ? 'New thread' : 'New task'}</span>
+                <span>New thread</span>
                 <span class="cad-kbd">/post</span>
             </button>
             <a class=${lastData && lastData.kind === 'home' ? 'cad-onitem' : ''} href="/" title="Boards home"><${HomeIcon} /><span>Home</span></a>
@@ -5364,9 +5474,9 @@
             <div class="cad-side-label">Recent</div>
             ${recent.length ? recent.slice(0, 10).map(t => html`<a href=${t.href || ('/read.php?tid=' + encodeURIComponent(t.tid))} title=${t.title}><${ChatIcon} /><span>${t.title}</span></a>`) : html`<div class="cad-sideitem cad-dim"><span>recent threads appear here</span></div>`}
             <div class="cad-side-foot">
-                <span class="cad-avatar">${store.style === 'claude' ? 'C' : 'O'}</span>
+                <span class="cad-avatar">C</span>
                 <div class="cad-side-footmeta">
-                    <div class="cad-side-footname">${store.style === 'claude' ? 'Claude Desktop' : 'Codex Desktop'}</div>
+                    <div class="cad-side-footname">Claude Desktop</div>
                     <div class="cad-side-footsub">${cwdFor(lastData || { kind: 'idle' })}</div>
                 </div>
             </div>
@@ -5391,6 +5501,26 @@
                     <a class="cad-rd-logo" href=${homeHref}><span class="cad-rd-snoo" aria-hidden="true"></span>reddit</a>
                     ${boardHref ? html`<a class="cad-rd-sub" href=${boardHref}>${sub}</a>` : html`<span class="cad-rd-sub">${sub}</span>`}
                 </div>
+            </div>`;
+        }
+        if (store.style === 'lobsters') {
+            const homeHref = pageHomeHref();
+            const boardHref = pageBoardHref();
+            const boardName = (data && data.board) || pageBoardName() || '';
+            const subs = pageSubBoards();
+            return html`<div class="cad-lb-headwrap">
+                <header class="cad-topbar cad-lb-header">
+                    <a class="cad-lb-logo" href=${homeHref} title="NGA home" aria-label="NGA home">L</a>
+                    <nav class="cad-lb-nav" aria-label="Menu">
+                        <a class="cad-lb-home" href=${homeHref}>NGA</a>
+                        ${boardHref && boardName ? html`<a class="cad-lb-board" href=${boardHref}>${boardName}</a>` : null}
+                        ${data && data.kind === 'topics' ? html`<${LobstersTabs} />` : null}
+                    </nav>
+                </header>
+                ${subs.length ? html`<nav class="cad-lb-subbar" aria-label="Sub-boards">
+                    <span class="cad-lb-sublabel">sub-boards</span>
+                    ${subs.map(b => html`<a class="cad-lb-tag" href=${b.href}>${b.name}</a>`)}
+                </nav>` : null}
             </div>`;
         }
         const title = data && data.kind === 'posts' ? (data.title || 'New chat')
@@ -5445,7 +5575,7 @@
                 <div class="cad-body" id="cad__body" ref=${el => { bodyEl = el; }} onScroll=${onBodyScroll}>
                     <div class="cad-measure">
                         <${ReplyDock} />
-                        ${store.style === 'reddit' ? html`<${RedditView} data=${data} />` : (store.style === 'claude' ? html`<${ClaudeView} data=${data} />` : html`<${CodexView} data=${data} />`)}
+                        ${store.style === 'reddit' ? html`<${RedditView} data=${data} />` : (store.style === 'lobsters' ? html`<${LobstersView} data=${data} />` : html`<${ClaudeView} data=${data} />`)}
                         <${AutoLoadState} />
                     </div>
                 </div>
@@ -5497,6 +5627,8 @@
             if (startupGuard) clearTimeout(startupGuard);
             return;
         }
+        // Write back a fallback for a style that no longer exists (e.g. codex).
+        if (GM_getValue('cad_style', 'claude') !== store.style) store.style = store.style;
         realTitle = document.title || realTitle;
         lastHref = location.href;
         if (!TEST) {
