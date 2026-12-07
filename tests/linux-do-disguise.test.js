@@ -185,8 +185,8 @@ function loadApi() {
 
 /* ---------------- structure of the takeover ---------------- */
 
-test('header: version 0.2.1, unsafeWindow granted, still document-start on linux.do only', () => {
-    assert.match(SRC, /@version\s+0\.2\.1/);
+test('header: version 0.2.2, unsafeWindow granted, still document-start on linux.do only', () => {
+    assert.match(SRC, /@version\s+0\.2\.2/);
     assert.match(SRC, /@grant\s+unsafeWindow/);
     assert.match(SRC, /@run-at\s+document-start/);
     assert.equal((SRC.match(/@match/g) || []).length, 1);
@@ -1082,7 +1082,7 @@ test('the "/" key focuses the view\'s search box unless the reader is typing', a
     c.close();
 });
 
-/* ---------------- 0.2.1 regressions ---------------- */
+/* ---------------- 0.2.2 regressions ---------------- */
 
 for (const theme of THEMES) {
     test('topic head count follows what is loaded after "load earlier" in ' + theme, async () => {
@@ -1268,3 +1268,158 @@ for (const theme of THEMES) {
         c.close();
     });
 }
+
+/* ---------------- 0.2.2 ---------------- */
+
+const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
+
+test('cooked HTML is drawn as the server sent it: literal [quote] text stays text, a real quote stays a quote', async () => {
+    const lit = '[quote="alice, post:1, topic:77548"]\nnot closed properly, so Discourse printed it';
+    const c = await open('/t/creating-and-managing-polls/77548', { native: 'topic', over: (full) => {
+        if (/^\/t\/77548\.json/.test(full)) {
+            const d = J('topic-77548');
+            const ps = d.post_stream.posts;
+            ps[1].cooked = '<p>' + lit.replace(/\n/g, '<br>') + '</p>';
+            ps[2].cooked = '<aside class="quote no-group" data-username="alice" data-post="1" data-topic="77548"><div class="title">alice:</div><blockquote><p>real quote</p></blockquote></aside><p>reply</p>';
+            return d;
+        }
+        return undefined;
+    } });
+    const bodies = c.qa('.ldd-cooked');
+    assert.ok(bodies.some((b) => b.textContent.includes('[quote="alice, post:1, topic:77548"]') && b.textContent.includes('not closed properly')), 'literal bbcode is not parsed, hidden or rewritten');
+    const q = c.q('.ldd-cooked aside.quote blockquote');
+    assert.ok(q && /real quote/.test(q.textContent), 'a quote Discourse did render keeps its structure');
+    assert.equal(c.qa('.ldd-cooked').some((b) => /\[\/?quote/.test(b.textContent) && b.querySelector('aside.quote')), false);
+    c.close();
+});
+
+test('sign up mirrors the stock header: shown where the stock page has the button, gone where it does not', async () => {
+    const yes = await open('/latest');
+    let n = 0;
+    yes.doc.querySelector('.sign-up-button').addEventListener('click', () => { n++; });
+    assert.ok(yes.q('[data-act="signup"]'));
+    yes.click(yes.q('[data-act="signup"]'));
+    await tick();
+    assert.equal(n, 1, 'opens the stock sign-up');
+    yes.close();
+
+    const noBtn = await open('/latest', { beforeBoot: (w) => w.document.querySelector('.sign-up-button').remove() });
+    assert.equal(noBtn.q('[data-act="signup"]'), null, 'the stock header has Log In only, so the view has no sign up');
+    assert.ok(noBtn.q('[data-act="login"]'));
+    noBtn.close();
+
+    const closed = await open('/latest', { beforeBoot: (w) => { const d = w.document; d.querySelector('.d-header').remove(); }, html: (h) => h.replace('</body>', '<script type="application/json" id="data-preloaded">' + JSON.stringify({ siteSettings: JSON.stringify({ allow_new_registrations: false }) }) + '</script></body>') });
+    assert.equal(closed.q('[data-act="signup"]'), null, 'registration closed in the site settings');
+    closed.close();
+
+    for (const theme of ['lobsters', 'hn']) {
+        const t = await open('/latest', { theme, beforeBoot: (w) => w.document.querySelector('.sign-up-button').remove() });
+        assert.equal(t.q('[data-act="signup"]'), null, theme);
+        assert.doesNotMatch(text(t.q('.ldd-userbar, .ldd-top, #ldd-inside') || t.root()).slice(0, 4000), /\|\s*\|/, theme + ': no dangling separators');
+        t.close();
+    }
+});
+
+test('sign up with no stock header drawn yet: tries the stock button, then removes the link and says so (no dead click)', async () => {
+    const c = await open('/latest', { beforeBoot: (w) => { const h = w.document.querySelector('.d-header'); if (h) h.remove(); w.document.querySelector('.sign-up-button') && w.document.querySelector('.sign-up-button').remove(); } });
+    const link = c.q('[data-act="signup"]');
+    assert.ok(link, 'unknown: stays until the stock page says otherwise');
+    c.click(link);
+    await until(() => !c.q('[data-act="signup"]'), 4000);
+    assert.match(text(c.q('.ldd-toast')), /no sign-up button/);
+    c.close();
+});
+
+test('auto-load: a failed load pauses it (no retry storm); choosing "Auto-load more" again tries now', async () => {
+    let fail = true;
+    const c = await open('/latest', { over: (full) => (/page=1/.test(full) && fail ? 500 : undefined) });
+    layout(c.w, 800, 5000, 4300);
+    c.root().dispatchEvent(new c.w.Event('scroll'));
+    await until(() => c.gets(/page=1/).length >= 1);
+    await tick(1700);
+    c.root().dispatchEvent(new c.w.Event('scroll'));
+    await tick(300);
+    assert.equal(c.gets(/page=1/).length, 1, 'one failed attempt, then it waits (it used to retry every ~0.7 s)');
+    fail = false;
+    const grp = Array.from(c.doc.querySelectorAll('#ldt-chip .ldt-group')).find((g) => g.dataset.kind === 'auto');
+    grp.querySelector('[data-value="on"]').click();      // already on: still means "try now"
+    await until(() => c.gets(/page=1/).length >= 2);
+    await until(() => c.qa(ROW.reddit).length > 30 || c.qa(ROW.reddit).length > 0 && c.gets(/page=1/).length >= 2);
+    c.close();
+});
+
+test('auto-load: switching it off and on again from the chip works every time, also right after a load', async () => {
+    const c = await open('/latest');
+    const grp = Array.from(c.doc.querySelectorAll('#ldt-chip .ldt-group')).find((g) => g.dataset.kind === 'auto');
+    const on = grp.querySelector('[data-value="on"]'), off = grp.querySelector('[data-value="off"]');
+    for (let i = 0; i < 4; i++) {
+        off.click();
+        assert.equal(c.store.ldt_autopage, false);
+        assert.equal(off.getAttribute('aria-checked'), 'true');
+        assert.equal(on.getAttribute('aria-checked'), 'false');
+        on.click();
+        assert.equal(c.store.ldt_autopage, true);
+        assert.equal(on.getAttribute('aria-checked'), 'true');
+    }
+    layout(c.w, 800, 5000, 4300);
+    off.click(); on.click();                                   // on again at the bottom: loads at once
+    await until(() => c.gets(/page=1/).length >= 1);
+    c.close();
+});
+
+test('chip label follows the real state: other tabs, route changes without a poll, and quick double toggles', async () => {
+    const nav = (w) => { const t = new w.EventTarget(); t.currentEntry = { key: 'a' }; w.navigation = t; };
+    const c = await open('/latest', { beforeBoot: nav });
+    const label = () => text(c.doc.querySelector('#ldt-chip .ldt-chip-btn'));
+    assert.doesNotMatch(label(), /stock/);
+    // another tab switched to the stock page; this tab is looked at again
+    c.store.ldt_on = false;
+    c.w.dispatchEvent(new c.w.Event('focus'));
+    await tick();
+    assert.match(label(), /stock/);
+    assert.equal(c.doc.documentElement.classList.contains('ldd-on'), false);
+    c.store.ldt_on = true;
+    c.w.dispatchEvent(new c.w.Event('focus'));
+    await tick();
+    assert.doesNotMatch(label(), /stock/);
+    assert.equal(c.doc.documentElement.classList.contains('ldd-on'), true);
+    // a route the view does not draw, announced by the Navigation API (no 400 ms poll in this test)
+    c.w.history.pushState({}, '', '/admin');
+    c.w.navigation.currentEntry = { key: 'b' };
+    c.w.navigation.dispatchEvent(new c.w.Event('currententrychange'));
+    await tick(60);
+    assert.match(label(), /stock page/);
+    c.w.history.pushState({}, '', '/latest');
+    c.w.navigation.currentEntry = { key: 'c' };
+    c.w.navigation.dispatchEvent(new c.w.Event('currententrychange'));
+    await until(() => !/stock/.test(label()));
+    // toggles in quick succession end where the setting ends
+    c.dd.toggleView(); c.dd.toggleView(); c.dd.toggleView();
+    assert.match(label(), /stock/);
+    c.dd.toggleView();
+    assert.doesNotMatch(label(), /stock/);
+    await tick(450);
+    assert.doesNotMatch(label(), /stock/, 'the settle pass does not undo it');
+    c.close();
+});
+
+test('long lists: rows off screen cost nothing to style or lay out (content-visibility), with a size per theme', () => {
+    const css = fs.readFileSync(path.join(__dirname, '..', 'linux-do-themes', 'linux-do-themes.user.js'), 'utf8');
+    assert.match(css, /#ldd-root \.ldd-items > \* \{ content-visibility: auto; contain-intrinsic-size: auto 56px; \}/);
+    assert.match(css, /#ldd-root\.ldd-hn \.ldd-items > \* \{ contain-intrinsic-size: auto 36px; \}/);
+});
+
+test('long lists: appending rows draws only the new rows and leaves the old nodes alone', async () => {
+    for (const theme of THEMES) {
+        const c = await open('/latest', { theme });
+        const before = c.qa(ROW[theme]);
+        const first = before[0];
+        const n = before.length;
+        await c.dd.D.view.loadMore(c.dd.makeCtx(c.dd.D.view.route));
+        const after = c.qa(ROW[theme]);
+        assert.ok(after.length > n, theme);
+        assert.equal(after[0], first, theme + ': existing rows are the same nodes');
+        assert.deepEqual(after.slice(0, n), before, theme);
+        c.close();
+    }
+});

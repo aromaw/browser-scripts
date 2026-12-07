@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         linux.do themes: old.reddit, lobste.rs, Hacker News
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      0.2.1
+// @version      0.2.2
 // @description  Rebuild linux.do (Discourse) as old.reddit, lobste.rs or Hacker News, in light or dark; the stock page is one keystroke away.
 // @author       aromaw
 // @match        *://linux.do/*
@@ -36,7 +36,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.1';
+    const VERSION = '0.2.2';
     const THEMES = ['reddit', 'lobsters', 'hn'];
     const CHOICES = THEMES.concat(['off']);
     const MODES = ['auto', 'light', 'dark'];
@@ -540,7 +540,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         for (const m of MODES) add((m === mode ? '✓ ' : '   ') + 'Mode: ' + MODE_LABELS[m], () => setMode(m));
         add((store.chip ? 'Hide' : 'Show') + ' the switcher chip', () => { store.chip = !store.chip; apply(); refreshMenu(); });
         add((store.on ? 'Show the stock page (`)' : 'Show the rebuilt view (`)'), toggleView);
-        add((store.autopage ? '✓ ' : '   ') + 'Auto-load more when scrolling', () => { store.autopage = !store.autopage; refreshMenu(); });
+        add((store.autopage ? '✓ ' : '   ') + 'Auto-load more when scrolling', () => setAuto(!store.autopage));
     }
 
     function isEditable(el) {
@@ -619,7 +619,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         panel.appendChild(group(CHOICES.map((t) => [t, LABELS[t]]), 'theme', setTheme));
         panel.appendChild(group(MODES.map((m) => [m, MODE_LABELS[m]]), 'mode', setMode));
         panel.appendChild(group([['on', 'Rebuilt view'], ['off', 'Stock page  ( ` )']], 'view', (v) => { store.on = v === 'on'; D.failsafe = false; apply(); refreshMenu(); }));
-        panel.appendChild(group([['on', 'Auto-load more'], ['off', 'Load more by click']], 'auto', (v) => { store.autopage = v === 'on'; refreshMenu(); renderChip(); if (store.autopage) maybeAuto(); }));
+        panel.appendChild(group([['on', 'Auto-load more'], ['off', 'Load more by click']], 'auto', (v) => setAuto(v === 'on')));
         const hint = document.createElement('div');
         hint.className = 'ldt-hint';
         hint.textContent = 'Alt+Shift+K theme · Alt+Shift+N light/dark · ` stock page';
@@ -893,6 +893,32 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         const q = c.route.kind === 'search' ? c.route.q : '';
         return '<form class="ldd-search" action="/search" role="search" data-form="search"><input name="q" type="search" value="' + esc(q) + '" placeholder="' + esc(ph || 'search') + '" aria-label="search" autocomplete="off"></form>';
     }
+    // Mirror the stock header: it shows "Sign Up" only where registration is open. true / false, or null
+    // while the stock header has not been drawn yet and the site settings do not say.
+    function signupAvailable() {
+        if (q1('.sign-up-button')) return true;
+        const ss = preloaded('siteSettings') || {};
+        if (ss.allow_new_registrations === false || ss.invite_only === true || ss.enable_discourse_connect === true) return false;
+        if (q1('.d-header .login-button, header .login-button')) return false;   // header is drawn with Log In only
+        return null;
+    }
+    function dropSignup(note) {
+        if (!D.root) return;
+        for (const a of qa('[data-act="signup"]', D.root)) {
+            const prev = a.previousSibling;
+            if (prev && prev.nodeType === 3 && /^[\s|·]*$/.test(prev.textContent)) prev.remove();
+            a.remove();
+        }
+        if (note) toast('This site has no sign-up button on its stock page.', 'open the stock page', 'native');
+    }
+    function syncSignup() { if (signupAvailable() === false) dropSignup(false); }
+    async function signupClick() {
+        if (clickNative(['.sign-up-button', 'button.sign-up-button'])) return;
+        // the stock header may still be drawing: give it a moment before deciding
+        const b = await waitFor(() => q1('.sign-up-button'), 1500);
+        if (b) { b.click(); return; }
+        dropSignup(true);
+    }
     function userBar(c, sep, bell) {
         const bits = [];
         if (c.me) {
@@ -900,7 +926,8 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
             const n = unreadCount();
             bits.push('<a href="#" class="ldd-bell" data-act="bell" title="notifications">' + esc(bell || 'notifications') + (n ? ' <b class="ldd-badge">' + n + '</b>' : '') + '</a>');
         } else {
-            bits.push('<a href="#" data-act="login">login</a>', '<a href="#" data-act="signup">sign up</a>');
+            bits.push('<a href="#" data-act="login">login</a>');
+            if (signupAvailable() !== false) bits.push('<a href="#" data-act="signup">sign up</a>');
         }
         bits.push('<a href="#" class="ldd-native" data-act="native" title="Show the stock linux.do page (press `)">native view</a>');
         return bits.join(sep);
@@ -1377,6 +1404,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
             const had = new Set(V.posts.keys());
             const fresh = (data.post_stream.posts || []).filter((p) => !had.has(p.post_number));
             ingest(V, data.post_stream.posts);
+            D.autoHold = 0;
             for (const id of ids) if (!V.have.has(id)) V.gone.add(id);   // deleted or hidden since: do not ask again
             // Posts after the last loaded one never change where the loaded ones sit: only the threads they
             // join (and new top-level comments) are drawn again, so a long topic is not rebuilt, and its
@@ -1574,6 +1602,8 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if (R.kind === 'topic' && R.post && R.post > 1) jumpToPost(R.post, true);
         else D.root.scrollTop = D.pop && D.scroll.has(key) ? D.scroll.get(key) : 0;
         D.pop = false;
+        syncSignup();
+        if (!getMe()) setTimeout(() => { if (document && D.root) syncSignup(); }, 1800);
         queueAuto();
     }
     function repaint() {
@@ -1804,8 +1834,8 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         V.loading = true;
         const label = el && el.textContent;
         if (el) el.textContent = 'loading…';
-        try { await V.loadMore(makeCtx(V.route)); }
-        catch (e) { toast(e && e.status === 429 ? 'Rate limited; wait ' + (e.wait || 30) + 's.' : 'Could not load more.'); if (el) el.textContent = label; }
+        try { await V.loadMore(makeCtx(V.route)); D.autoHold = 0; }
+        catch (e) { holdAuto(e); toast(e && e.status === 429 ? 'Rate limited; wait ' + (e.wait || 30) + 's.' : 'Could not load more.'); if (el) el.textContent = label; }
         finally { V.loading = false; queueAuto(); }
     }
     function toggleCollapse(n) {
@@ -1824,11 +1854,11 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         switch (act) {
             case 'native': toggleView(); break;
             case 'login': if (!clickNative(['.login-button', 'button.login-button'])) navigate('/login'); break;
-            case 'signup': if (!clickNative(['.sign-up-button', 'button.sign-up-button'])) navigate('/signup'); break;
+            case 'signup': signupClick(); break;
             case 'create': createTopic(); break;
             case 'bell': toggleNotif(); break;
             case 'more': loadMoreClick(el); break;
-            case 'earlier': case 'later': if (V && V.type === 'topic') { el.textContent = 'loading…'; loadPosts(V, act).catch((e) => toast(e && e.status === 429 ? 'Rate limited; wait ' + (e.wait || 30) + 's.' : 'Could not load posts.')); } break;
+            case 'earlier': case 'later': if (V && V.type === 'topic') { el.textContent = 'loading…'; loadPosts(V, act).catch((e) => holdAuto(e) || toast(e && e.status === 429 ? 'Rate limited; wait ' + (e.wait || 30) + 's.' : 'Could not load posts.')); } break;
             case 'load-op': if (V && V.type === 'topic' && V.stream.length) { jget(postsPath(V.topic.id, [V.stream[0]])).then((d) => { ingest(V, d.post_stream.posts); repaint(); }).catch(() => toast('Could not load the original post.')); } break;
             case 'collapse': toggleCollapse(n); break;
             case 'parent': {
@@ -1905,6 +1935,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
     // or the reader is already at the bottom when a load finishes, no further scroll event will come.
     function maybeAuto() {
         if (!store.autopage || !D.view || D.view.loading || !D.rendered || !D.root) return;
+        if (Date.now() < (D.autoHold || 0)) return;                     // a load failed a moment ago: do not hammer
         const r = D.root;
         if (!r.clientHeight) return;                                   // not laid out (hidden, or no layout engine)
         if (r.scrollHeight - r.scrollTop - r.clientHeight > 700) return;
@@ -1916,13 +1947,26 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         const V = D.view;
         if (V.type === 'topic') {
             const g = gaps(V);
-            if (g.after) { D.lastAuto = Date.now(); loadPosts(V, 'later').catch(() => {}); }
+            if (g.after) { D.lastAuto = Date.now(); loadPosts(V, 'later').catch(holdAuto); }
         } else if (V.loadMore && V.more) {
             D.lastAuto = Date.now();
             loadMoreClick(q1('[data-act="more"]', r));
         }
     }
     const onRootScroll = maybeAuto;
+    // After a failed load (429 or network) auto-load pauses; the reader's own click, or choosing
+    // "Auto-load more" again, clears the pause and tries now.
+    function holdAuto(e) {
+        const ms = e && e.status === 429 ? (e.wait || 30) * 1000 : 15000;
+        D.autoHold = Date.now() + ms;
+        setTimeout(() => { if (document && D.root) maybeAuto(); }, ms + 50);
+    }
+    function setAuto(on) {
+        store.autopage = !!on;
+        D.autoHold = 0; D.lastAuto = 0;
+        refreshMenu(); renderChip();
+        if (on) maybeAuto();
+    }
     const queueAuto = () => setTimeout(() => { if (document && D.root) maybeAuto(); }, 120);
     function bindRoot(root) {
         if (root.__lddBound) return;
@@ -1941,7 +1985,13 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         D.failsafe = false;
         apply();
         refreshMenu();
+        settleChip();
     }
+    // The label is derived from the saved setting and the URL. It is drawn at once on every change, and
+    // again a moment later (the stock app may still be switching routes), so it never shows a past state.
+    function settleChip() { for (const ms of [60, 400]) setTimeout(() => { if (document && document.body) renderChip(); }, ms); }
+    // The saved setting is shared by every linux.do tab. When this tab is looked at again, read it again.
+    function resync() { if (!document.hidden) schedule(); }
     const DD_CLASSES = ['ldd-reddit', 'ldd-lobsters', 'ldd-hn', 'ldd-light', 'ldd-dark'];
     function disguiseWanted() { return store.theme !== 'off' && store.on && !D.failsafe && isRebuilt(here()); }
     function ensureRoot() {
@@ -1992,6 +2042,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         if (same && !D.pop && R.kind === 'topic' && D.view && D.view.type === 'topic' && D.view.route.id === R.id && D.rendered) return;
         D.failsafe = false;
         apply();
+        settleChip();
     }
 
     /* ---------- disguise stylesheet ---------- */
@@ -2033,6 +2084,8 @@ html.ldd-on body:has(#reply-control.open) #ldd-root::after { content: ""; displa
 #ldd-root img { max-width: 100%; }
 #ldd-root p { margin: .4em 0; }
 #ldd-root .ldd-clear { clear: both; }
+#ldd-root .ldd-items > * { content-visibility: auto; contain-intrinsic-size: auto 56px; }
+#ldd-root.ldd-hn .ldd-items > * { contain-intrinsic-size: auto 36px; }
 #ldd-root .ldd-loading, #ldd-root .ldd-empty, #ldd-root .ldd-error { padding: 24px; color: var(--ldd-meta); }
 #ldd-root .ldd-error { color: var(--ldd-fg); }
 #ldd-root .ldd-h1 { font-size: 1.5em; margin: .3em 0; font-weight: bold; }
@@ -2366,6 +2419,9 @@ html.ldd-on body:has(#reply-control.open) #ldd-root::after { content: ""; displa
         // Discourse is a single-page app: follow its route changes.
         window.addEventListener('popstate', () => { D.pop = true; setTimeout(checkUrl, 0); });
         window.addEventListener('hashchange', checkUrl);
+        window.addEventListener('focus', resync);
+        document.addEventListener('visibilitychange', resync);
+        try { const nav = pageWin.navigation; if (nav && nav.addEventListener) nav.addEventListener('currententrychange', () => setTimeout(checkUrl, 0)); } catch (e) { /* no Navigation API */ }
         D.href = location.pathname + location.search;
         D.navKey = entryKey();
         if (LIVE) D.poll = setInterval(checkUrl, CFG.poll);

@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.2 — 2026-12-07
+
+### Fixed
+
+- **Chip label** no longer shows a past state. The saved on/off setting is shared by every linux.do tab, so a tab now reads it again when it is looked at (focus or visible), and the label is drawn again right after a toggle and after a route change (Chrome's Navigation API announces it at once; the 400 ms poll remains as the fallback).
+- **Auto-load more** after a failure: a failed load (HTTP 429 or a network error) used to be retried every ~0.7 s, and the toast flashed each time. Auto-load now pauses (the server's wait for 429, otherwise 15 s). Clicking "load more", loading posts by hand, or choosing "Auto-load more" in the chip or menu again clears the pause and tries at once. Choosing the already selected "Auto-load more" is a "try now".
+- **Sign up** in the rebuilt view mirrors the stock header: it is shown only where the stock page has a Sign Up button (or the site settings do not close registration). If the stock header never offers one, the link is removed and a note offers the stock page, instead of doing nothing. Login is unchanged.
+
+### Checked, not changed
+
+- **Raw `[quote=...]` text in a post.** The view draws each post's `cooked` HTML exactly as Discourse sent it and never reads or rewrites post text, so literal bbcode in `cooked` is on the stock page too (Discourse did not parse that quote). A test pins that literal text stays text and real quotes keep their structure.
+
+### Performance
+
+- Long lists: rows off screen are skipped by the browser (`content-visibility: auto`). With 450 rows loaded, at 4× CPU slowdown: appending a page 400–500 ms → about 150–190 ms of style work, hovering 300 ms → 160 ms per 30 moves, and switching to the stock page and back 514 ms → 234 ms. Scrolling cost is about the same.
+
 ## 0.2.1 — 2026-12-07
 
 Fixes from an anonymous retest of 0.2.0 on linux.do.

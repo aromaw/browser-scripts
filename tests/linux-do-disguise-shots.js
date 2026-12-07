@@ -144,6 +144,39 @@ const CHECKS = {
         await page.keyboard.press('Backquote');
         return stock && await until(page, () => document.documentElement.classList.contains('ldd-on'), null, 4000);
     },
+    async 'chip label follows the toggles: stock, back, stock, back (no stale label)'(page) {
+        await go(page, '/latest'); await rowsAtLeast(page, 5);
+        await page.evaluate(() => document.activeElement && document.activeElement.blur());
+        const chipHas = (re) => until(page, (src) => new RegExp(src).test(document.querySelector('.ldt-chip-btn').textContent), re.source, 1500);
+        let ok = !(await page.evaluate(() => /stock/.test(document.querySelector('.ldt-chip-btn').textContent)));
+        for (let i = 0; i < 2; i++) {
+            await page.keyboard.press('Backquote');
+            ok = ok && await chipHas(/stock/);
+            await page.keyboard.press('Backquote');
+            ok = ok && await until(page, () => !/stock/.test(document.querySelector('.ldt-chip-btn').textContent) && document.documentElement.classList.contains('ldd-on'), null, 1500);
+        }
+        // a stock-page route change (Ember) while stock is showing, then back to the view on the new route
+        await page.keyboard.press('Backquote');
+        await page.evaluate(() => { const a = document.querySelector('a.raw-topic-link, a.title'); a && a.click(); });
+        await until(page, () => /\/t\//.test(location.pathname), null, 8000);
+        await page.keyboard.press('Backquote');
+        ok = ok && await until(page, () => !/stock/.test(document.querySelector('.ldt-chip-btn').textContent) && !!document.querySelector('#ldd-root .ldd-comment, #ldd-root .ldd-comtr, #ldd-root .ldd-submission, #ldd-root .ldd-storytext, #ldd-root .ldd-toptext'), null, 8000);
+        return ok;
+    },
+    async 'sign up in the view opens the stock sign-up (this site has one)'(page) {
+        await go(page, '/latest'); await rowsAtLeast(page, 5);
+        if (!(await page.locator('.sign-up-button').count())) return (await count(page, '#ldd-root [data-act="signup"]')) === 0;
+        await page.locator('#ldd-root [data-act="signup"]').first().click();
+        return until(page, () => !!document.querySelector('.d-modal, .signup-fullpage, .login-fullpage') || /signup/.test(location.pathname), null, 6000);
+    },
+    async 'auto-load: off and on again from the chip keeps working'(page) {
+        await go(page, '/latest'); await rowsAtLeast(page, 20);
+        const pick = async (v) => { await page.locator('.ldt-chip-btn').click(); await page.locator('#ldt-chip [data-kind="auto"] [data-value="' + v + '"]').click(); await page.keyboard.press('Escape'); };
+        await pick('off'); await pick('on'); await pick('on');
+        await page.mouse.move(400, 400);
+        for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 2500); await page.waitForTimeout(450); }
+        return rowsAtLeast(page, 60);
+    },
     async 'native view link inside the view works'(page) {
         await go(page, '/latest'); await rowsAtLeast(page, 5);
         await page.locator('#ldd-root [data-act="native"]').first().click();
@@ -236,8 +269,14 @@ const CHECKS = {
         await rowsAtLeast(page, 3);
         if ((await entries()) !== e0 + 3) return false;
         const seen = [];
-        for (let i = 0; i < 3; i++) { await page.goBack(); await page.waitForTimeout(1500); seen.push(await page.evaluate(() => location.pathname)); }
-        return seen.join() === ['/top/weekly', '/top', '/latest'].join();
+        const want = ['/top/weekly', '/top', '/latest'];
+        for (let i = 0; i < 3; i++) {
+            await page.goBack();
+            await until(page, (w) => location.pathname === w, want[i], 8000);   // a slow network must not read as a skipped entry
+            await page.waitForTimeout(500);
+            seen.push(await page.evaluate(() => location.pathname));
+        }
+        return seen.join() === want.join();
     },
     async 'Alt+Shift+K cycles the theme live'(page) {
         await go(page, '/latest'); await rowsAtLeast(page, 3);
