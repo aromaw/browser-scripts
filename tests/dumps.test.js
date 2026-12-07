@@ -219,3 +219,45 @@ maybe('real dumps: sidebar labels real favorites and recent threads separately',
         assert.equal(favTids.has(t.tid), false);
     }
 });
+
+maybe('real dumps: reddit theme uses NGA nav links, sub-boards, and real board dates', () => {
+    const index = JSON.parse(fs.readFileSync(DUMP_INDEX, 'utf8'));
+    const board = loadDump('board--7', index['board--7']);
+    board.gm.cad_style = 'reddit';
+    board.gm.cad_mode = 'light';
+    assert.equal(board.cad.pageHomeHref(), '/');
+    assert.match(board.cad.pageBoardHref(), /thread\.php\?fid=-7/);
+    const subs = board.cad.pageSubBoards();
+    assert.ok(subs.some(b => b.fid === '570' && /优惠信息/.test(b.name)));
+    assert.ok(subs.some(b => b.stid === '47206901'));
+    const data = board.cad.extract();
+    const dated = data.topics.filter(t => t.postDate);
+    assert.ok(dated.length > 5);
+    assert.ok(dated.every(t => /^\d{4}-\d{2}-\d{2}/.test(t.postDate)));
+    board.cad.boot();
+    const root = board.document.querySelector('#cad__root');
+    assert.equal(root.querySelector('.cad-rd-logo').getAttribute('href'), '/');
+    assert.match(root.querySelector('a.cad-rd-sub').getAttribute('href'), /fid=-7/);
+    const srHrefs = [...root.querySelectorAll('.cad-rd-srbar a')].map(a => a.getAttribute('href'));
+    assert.ok(srHrefs.includes('/'));
+    assert.ok(srHrefs.some(h => /fid=570/.test(h)));
+    assert.ok(srHrefs.some(h => /stid=47206901/.test(h)));
+    const tags = [...root.querySelectorAll('.cad-rd-tag')].map(el => el.textContent);
+    assert.ok(tags.length > 0);
+    assert.equal(tags.some(t => t.includes('some time ago')), false);
+
+    const thread = loadDump('thread-47902131-p1', index['thread-47902131-p1']);
+    thread.gm.cad_style = 'reddit';
+    thread.gm.cad_mode = 'light';
+    thread.cad.boot();
+    assert.equal(thread.cad.pageHomeHref(), '/');
+    assert.match(thread.cad.pageBoardHref(), /thread\.php\?fid=-7/);
+    assert.equal(thread.cad.pageSubBoards().length, 0);
+    const tdoc = thread.document;
+    assert.equal(tdoc.querySelector('.cad-rd-logo').getAttribute('href'), '/');
+    assert.match(tdoc.querySelector('a.cad-rd-sub').getAttribute('href'), /fid=-7/);
+    assert.equal(tdoc.querySelector('.cad-rd-srhome').getAttribute('href'), '/');
+    const body = tdoc.querySelector('.cad-rd-self .cad-text');
+    assert.ok(body);
+    assert.equal(thread.window.getComputedStyle(body).fontSize, '14px');
+});

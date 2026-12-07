@@ -2,6 +2,15 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.3.1 — 2026-12-07
+
+### Changed: reddit theme navigation, post body size, and board-list dates
+
+- The reddit header uses links already on the NGA page. The logo (and an `nga` link in a thin subreddit bar) goes to the homepage from `#m_nav a.nav_root` or `#m_nav a[href="/"]`. The `r/…` name goes to the current board from `#m_nav a[href*="fid="]`. From a thread, that is the way back to the board home.
+- The bar lists this board's sub-boards from `#sub_forums` / `#sub_forums_c` / `#more_sub_forums_c`, including `stid=` links such as `/thread.php?stid=…`. It uses the hrefs on the page and hides itself down to just `nga` when a thread page has no sub-board block.
+- Post body text (`.cad-text` only: the original post and comments) is 14px. Titles, taglines, tabs, and the rest of the chrome stay as they were.
+- A board listing no longer says "some time ago" when NGA shows "今天 01:37" or "50分钟前". The real time comes from `topicArg` unix stamps, or from the cell's `title` (`26-11-12 01:37`).
+
 ## 4.3.0 — 2026-12-04
 
 ### Added: an old.reddit view

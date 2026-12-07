@@ -1496,7 +1496,23 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     const root = board.document.querySelector('#cad__root');
     assert.match(root.className, /cad-reddit/);
     assert.match(root.querySelector('.cad-rd-logo').textContent, /reddit/);
+    assert.equal(root.querySelector('.cad-rd-logo').tagName, 'A');
+    assert.equal(root.querySelector('.cad-rd-logo').getAttribute('href'), '/');
     assert.equal(root.querySelector('.cad-rd-sub').textContent, 'r/-7');
+    assert.equal(root.querySelector('a.cad-rd-sub').getAttribute('href'), '/thread.php?fid=-7');
+    const sr = root.querySelector('.cad-rd-srbar');
+    assert.ok(sr);
+    assert.equal(sr.querySelector('.cad-rd-srhome').getAttribute('href'), '/');
+    assert.equal(sr.querySelector('.cad-rd-srhome').textContent, 'nga');
+    const srHrefs = [...sr.querySelectorAll('a')].map(a => a.getAttribute('href'));
+    const srNames = [...sr.querySelectorAll('a')].map(a => a.textContent);
+    assert.ok(srNames.includes('优惠信息 购物指南'));
+    assert.ok(srNames.includes('漩涡书院'));
+    assert.ok(srNames.includes('生活万象'));
+    assert.ok(srHrefs.some(h => /fid=570/.test(h)));
+    assert.ok(srHrefs.some(h => /fid=524/.test(h)));
+    assert.ok(srHrefs.some(h => /fid=704/.test(h)));
+    assert.equal(srHrefs.includes('/thread.php?fid=-7'), false, 'current board stays in the header, not the sub-board bar');
     assert.equal(root.querySelectorAll('.cad-rd-tab').length, 4);
     assert.match([...root.querySelectorAll('.cad-rd-tab')].map(el => el.textContent).join(' '), /hot new rising top/);
     const row = root.querySelector('.cad-rd-row');
@@ -1508,6 +1524,8 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     assert.equal(title.textContent, 'A popular thread');
     assert.match(title.getAttribute('href'), /tid=1001/);
     assert.match(row.querySelector('.cad-rd-tag').textContent, /submitted .+ by Alice to r\/-7/);
+    assert.equal(row.querySelector('.cad-rd-tag').textContent.includes('some time ago'), false);
+    assert.match(row.querySelector('.cad-rd-tag').textContent, /submitted .+ ago by Alice/);
     assert.match(row.querySelector('.cad-rd-links').textContent, /63 comments/);
     assert.match(row.querySelector('.cad-rd-links').textContent, /share/);
     const submit = [...root.querySelectorAll('.cad-rd-submit')].find(b => b.textContent === 'Submit a new link');
@@ -1518,7 +1536,7 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     assert.match(titleColor, /rgb\(0,\s*0,\s*255\)|#0000ff/);
 
     const threadHtml = `<!doctype html><html><head><title>Weekend - NGA</title></head><body>
-<div id="m_nav"><a class="nav_link" href="/thread.php?fid=-7">Hardware</a></div>
+<div id="m_nav"><a class="nav_root" href="/">N&nbsp;G&nbsp;A</a><a class="nav_link" href="/thread.php?fid=-7">Hardware</a></div>
 <div id="m_posts">
 <table class="forumbox postbox"><tr>
 <td class="c1"><a href="nuke.php?func=ucp&amp;uid=101" id="postauthor0" class="author">Alice</a></td>
@@ -1538,6 +1556,18 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     thread.cad.boot();
     const doc = thread.document;
     assert.equal(doc.querySelector('.cad-rd-sub').textContent, 'r/hardware');
+    assert.equal(doc.querySelector('.cad-rd-logo').getAttribute('href'), '/');
+    assert.equal(doc.querySelector('a.cad-rd-sub').getAttribute('href'), '/thread.php?fid=-7');
+    assert.equal(doc.querySelector('.cad-rd-srhome').getAttribute('href'), '/');
+    assert.equal(doc.querySelectorAll('.cad-rd-srbar a').length, 1, 'a thread page with no sub_forums still has the homepage link');
+    const bodyText = doc.querySelector('.cad-rd-self .cad-text');
+    assert.ok(bodyText);
+    const bodySize = thread.window.getComputedStyle(bodyText).fontSize;
+    assert.equal(bodySize, '14px');
+    const titleSize = thread.window.getComputedStyle(doc.querySelector('.cad-rd-title')).fontSize;
+    assert.equal(titleSize, '16px');
+    const tabSize = board.window.getComputedStyle(root.querySelector('.cad-rd-tab')).fontSize;
+    assert.equal(tabSize, '12px');
     assert.match(doc.querySelector('.cad-rd-self').textContent, /opening thought/);
     assert.match(doc.querySelector('.cad-rd-sortbar').textContent, /all 1 comments/);
     assert.match(doc.querySelector('.cad-rd-sortbar').textContent, /sorted by: best/);
@@ -1553,4 +1583,59 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     comment.querySelector('.cad-quote').click();
     assert.equal(thread.cad.getPending().phase, 'compose');
     assert.equal(thread.cad.getPending().quote.floor, 1);
+});
+
+
+test('reddit nav reads NGA home, sub-boards including stid, and board-list dates', () => {
+    const { cad } = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light' });
+    assert.equal(cad.pageHomeHref(), '/');
+    assert.equal(cad.pageBoardHref(), '/thread.php?fid=-7');
+    const subs = cad.pageSubBoards();
+    assert.equal(subs.map(b => b.fid).join(','), '570,524,704');
+    assert.ok(subs.every(b => /thread\.php/.test(b.href)));
+
+    assert.equal(cad.parseForumDate('50分钟前', '26-11-12 02:51', ''), '2026-11-12 02:51');
+    assert.equal(cad.parseForumDate('今天 01:37', '26-11-12 01:37', '2026-11-12 01:37'), '2026-11-12 01:37');
+    assert.equal(cad.parseForumDate('01-19 17:20', '26-01-19 17:20', ''), '2026-01-19 17:20');
+    assert.match(cad.agoLabel(cad.parseForumDate('50分钟前', '26-11-12 02:51', '')), /ago$/);
+    assert.equal(cad.agoLabel('50分钟前'), 'some time ago');
+
+    const html = `<!doctype html><html><head><title>Board - NGA</title></head><body>
+<div id="m_nav"><div class="nav"><a href="/" class="nav_root">N&nbsp;G&nbsp;A</a><a href="/thread.php?fid=-7" class="nav_link">网&nbsp;事&nbsp;杂&nbsp;谈</a></div></div>
+<span id="sub_forums_c"><div id="sub_forums"><a href="/thread.php?fid=570&amp;ff=-7">优惠信息 购物指南</a></div></span>
+<span id="more_sub_forums_c"><div id="sub_forums"><a href="/thread.php?stid=47206901">[股市]技术分析</a><a href="/post.php?fid=-7&amp;stid=&amp;_newui">发表新帖</a></div></span>
+<div id="m_threads">
+  <table>
+    <tr class="row1 topicrow">
+      <td class="c1"><a id="t_rc1_1" class="replies" href="/read.php?tid=2001">3</a></td>
+      <td class="c2"><a href="/read.php?tid=2001" id="t_tt1_1" class="topic">A dated thread</a></td>
+      <td class="c3"><a href="/nuke.php?func=ucp&amp;uid=101" class="author" id="t_ta1_1">Alice</a><span class="silver postdate" id="t_pt1_1" title="26-11-12 01:37">今天 01:37</span></td>
+    </tr>
+    <tr class="row2 topicrow">
+      <td class="c1"><a id="t_rc1_2" class="replies" href="/read.php?tid=2002">1</a></td>
+      <td class="c2"><a href="/read.php?tid=2002" id="t_tt1_2" class="topic">A recent thread</a></td>
+      <td class="c3"><a href="/nuke.php?func=ucp&amp;uid=202" class="author" id="t_ta1_2">Bob</a><span class="silver postdate" id="t_pt1_2" title="26-11-12 02:51">50分钟前</span></td>
+    </tr>
+  </table>
+</div>
+</body></html>`;
+    const page = load(html, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    assert.equal(page.cad.pageHomeHref(), '/');
+    const more = page.cad.pageSubBoards();
+    assert.ok(more.some(b => b.fid === '570'));
+    const st = more.find(b => b.stid === '47206901');
+    assert.ok(st);
+    assert.equal(st.href, '/thread.php?stid=47206901');
+    assert.equal(st.name, '[股市]技术分析');
+    assert.equal(more.some(b => /发表新帖|post\.php/.test(b.href + b.name)), false);
+    const topics = page.cad.extract().topics;
+    assert.equal(topics[0].postDate, '2026-11-12 01:37');
+    assert.equal(topics[1].postDate, '2026-11-12 02:51');
+    page.cad.boot();
+    const tags = [...page.document.querySelectorAll('.cad-rd-tag')].map(el => el.textContent);
+    assert.equal(tags.some(t => t.includes('some time ago')), false);
+    assert.ok(tags.every(t => /submitted .+ ago by /.test(t)));
+    const stLink = [...page.document.querySelectorAll('.cad-rd-srbar a')].find(a => a.textContent === '[股市]技术分析');
+    assert.ok(stLink);
+    assert.equal(stLink.getAttribute('href'), '/thread.php?stid=47206901');
 });
