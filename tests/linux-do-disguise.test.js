@@ -185,8 +185,8 @@ function loadApi() {
 
 /* ---------------- structure of the takeover ---------------- */
 
-test('header: version 0.2.2, unsafeWindow granted, still document-start on linux.do only', () => {
-    assert.match(SRC, /@version\s+0\.2\.2/);
+test('header: version 0.2.3, unsafeWindow granted, still document-start on linux.do only', () => {
+    assert.match(SRC, /@version\s+0\.2\.3/);
     assert.match(SRC, /@grant\s+unsafeWindow/);
     assert.match(SRC, /@run-at\s+document-start/);
     assert.equal((SRC.match(/@match/g) || []).length, 1);
@@ -1082,7 +1082,7 @@ test('the "/" key focuses the view\'s search box unless the reader is typing', a
     c.close();
 });
 
-/* ---------------- 0.2.2 regressions ---------------- */
+/* ---------------- 0.2.3 regressions ---------------- */
 
 for (const theme of THEMES) {
     test('topic head count follows what is loaded after "load earlier" in ' + theme, async () => {
@@ -1269,7 +1269,7 @@ for (const theme of THEMES) {
     });
 }
 
-/* ---------------- 0.2.2 ---------------- */
+/* ---------------- 0.2.3 ---------------- */
 
 const tick = (ms) => new Promise((r) => setTimeout(r, ms || 30));
 
@@ -1422,4 +1422,68 @@ test('long lists: appending rows draws only the new rows and leaves the old node
         assert.deepEqual(after.slice(0, n), before, theme);
         c.close();
     }
+});
+
+/* ---------------- 0.2.3: login state ---------------- */
+
+const ME_JSON = JSON.stringify({ id: 1, username: 'saku', unread_notifications: 2, unread_high_priority_notifications: 1 });
+const addPreloaded = (w) => {
+    const s = w.document.createElement('script');
+    s.type = 'application/json'; s.id = 'data-preloaded';
+    s.textContent = JSON.stringify({ currentUser: ME_JSON });
+    w.document.body.appendChild(s);
+};
+
+test('login state: the page data arrives after the view was drawn -> the header switches to logged in, in every theme', async () => {
+    for (const theme of THEMES) {
+        const c = await open('/search?q=Go', { theme, native: 'search' });
+        assert.ok(c.q('[data-act="login"]'), theme + ': drawn logged out first (nothing known yet)');
+        assert.equal(c.q('[data-act="bell"]'), null);
+        addPreloaded(c.w);                                    // Discourse's data is in the page now
+        c.dd.checkUrl();                                      // what the 400 ms poll, focus and apply() do
+        assert.ok(c.q('a.ldd-me[href="/u/saku"]'), theme + ': logged in after the data arrived');
+        assert.ok(c.q('[data-act="bell"]'));
+        assert.equal(c.q('[data-act="login"]'), null);
+        assert.equal(c.q('[data-act="signup"]'), null);
+        // a backtick toggle (stock and back) keeps it
+        c.dd.toggleView(); c.dd.toggleView();
+        await tick(30);
+        assert.ok(c.q('a.ldd-me'), theme + ': still logged in after toggling');
+        c.close();
+    }
+});
+
+test('login state: Discourse\'s own user model counts too, and a late page-data element is not missed because it was empty once', async () => {
+    const c = await open('/latest');
+    assert.ok(c.q('[data-act="login"]'));
+    c.w.require = (m) => (m === 'discourse/models/user' ? { default: { current: () => ({ username: 'saku', unread_notifications: 0 }) } } : null);
+    c.w.dispatchEvent(new c.w.Event('focus'));                 // tab looked at again -> apply() -> checkMe()
+    await tick(350);                                           // the user model is asked at most every 300 ms
+    c.w.dispatchEvent(new c.w.Event('focus'));
+    await tick(60);
+    assert.ok(c.q('a.ldd-me[href="/u/saku"]'), 'user model, no preloaded data at all');
+    c.close();
+});
+
+test('login state: logged out stays logged out, and is not redrawn again and again', async () => {
+    const c = await open('/latest');
+    const link = c.q('[data-act="login"]');
+    assert.ok(link);
+    for (let i = 0; i < 5; i++) { c.dd.checkUrl(); c.w.dispatchEvent(new c.w.Event('focus')); await tick(20); }
+    assert.equal(c.q('[data-act="login"]'), link, 'same node: no repaint');
+    assert.equal(c.q('a.ldd-me'), null);
+    assert.equal(c.q('[data-act="bell"]'), null);
+    assert.ok(c.q('[data-act="signup"]'));
+    c.close();
+});
+
+test('login state: a known user is kept across routes (no flicker to logged out), and "nobody" is never remembered', async () => {
+    const c = await open('/latest', { html: LOGGED_IN });
+    assert.ok(c.q('a.ldd-me'));
+    await c.go('/top');
+    assert.ok(c.q('a.ldd-me'), 'after a route change');
+    c.close();
+    const d = await open('/latest');
+    assert.equal(d.dd.D.me === undefined || d.dd.D.me === null || d.dd.D.me === false, true, 'nothing stored for an anonymous page');
+    d.close();
 });

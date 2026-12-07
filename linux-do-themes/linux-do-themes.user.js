@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         linux.do themes: old.reddit, lobste.rs, Hacker News
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      0.2.2
+// @version      0.2.3
 // @description  Rebuild linux.do (Discourse) as old.reddit, lobste.rs or Hacker News, in light or dark; the stock page is one keystroke away.
 // @author       aromaw
 // @match        *://linux.do/*
@@ -36,7 +36,7 @@
 (function () {
     'use strict';
 
-    const VERSION = '0.2.2';
+    const VERSION = '0.2.3';
     const THEMES = ['reddit', 'lobsters', 'hn'];
     const CHOICES = THEMES.concat(['off']);
     const MODES = ['auto', 'light', 'dark'];
@@ -509,6 +509,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         }
         applyDisguise();
         renderChip();
+        checkMe();
     }
 
     let scheduled = false;
@@ -814,9 +815,11 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
     function preloaded(key) {
         try {
             if (!D.pre) {
+                // At document-start the element is not parsed yet. Only a real read is kept, never "nothing yet".
                 const el = document.getElementById('data-preloaded');
                 const txt = el ? (el.getAttribute('data-preloaded') || el.textContent) : '';
-                D.pre = txt ? JSON.parse(txt) : {};
+                if (!txt) return null;
+                D.pre = JSON.parse(txt);
             }
             const v = D.pre[key];
             return typeof v === 'string' ? JSON.parse(v) : (v || null);
@@ -832,17 +835,26 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
         D.site = { cats, list: s.categories || [], title: ss.title || '' };
         return D.site;
     }
+    // Who is logged in. Only a found user is remembered (a user cannot change without a page load).
+    // "Nobody" is never remembered: Discourse's own data may simply not be there yet, so it is asked
+    // again on every call (the preloaded page data first, then Discourse's own user model).
     function getMe() {
-        if (D.me !== undefined && D.me !== false) return D.me;
+        if (D.me) return D.me;
         let u = preloaded('currentUser');
-        if (!u) {
+        if (!u && Date.now() - (D.meTry || 0) > 300) {
+            D.meTry = Date.now();
             try {
                 const mod = pageWin.require && pageWin.require('discourse/models/user');
                 u = mod && (mod.default || mod).current && (mod.default || mod).current();
             } catch (e) { u = null; }
         }
-        D.me = u && u.username ? u : (document.documentElement.classList.contains('anon') ? null : false);
+        if (u && u.username) D.me = u;
         return D.me || null;
+    }
+    // The view was drawn before the login state was known: draw it again once it is.
+    function checkMe() {
+        const now = !!getMe();
+        if (D.meSeen !== undefined && now !== D.meSeen && D.rendered && D.view) { D.meSeen = now; repaint(); }
     }
     // Live unread count: read it from the native header (Discourse keeps it fresh).
     function unreadCount() {
@@ -1187,7 +1199,9 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
     const routeKey = (R) => (R.kind === 'list' && !R.cat && !R.tag ? R.key : R.kind === 'categories' ? 'categories' : R.kind === 'search' ? 'search' : null);
     const brandName = () => location.hostname.replace(/^www\./, '');
     function makeCtx(R) {
-        return { theme: store.theme, route: R, site: D.site || { cats: new Map(), list: [], title: '' }, me: getMe(), key: routeKey(R), brand: brandName() };
+        const me = getMe();
+        D.meSeen = !!me;
+        return { theme: store.theme, route: R, site: D.site || { cats: new Map(), list: [], title: '' }, me, key: routeKey(R), brand: brandName() };
     }
     // The key that decides whether what is painted still matches the URL.
     function viewKey(R) {
@@ -2029,6 +2043,7 @@ html.ldt-on.ldt-${t}.desktop-view .topic-list .topic-list-header th.default { pa
     // rewritten in place. Elsewhere it is unknown and every URL change counts as a navigation.
     const entryKey = () => { try { const n = pageWin.navigation; return n && n.currentEntry ? n.currentEntry.key : ''; } catch (e) { return ''; } };
     function checkUrl() {
+        checkMe();
         const h = location.pathname + location.search;
         const key = entryKey();
         if (h === D.href) { D.navKey = key; return; }

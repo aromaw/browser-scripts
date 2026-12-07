@@ -89,9 +89,9 @@ function lum(hex) {
 }
 function contrast(a, b) { const x = lum(a), y = lum(b); return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05); }
 
-test('linux.do script header: own folder, version 0.2.2, update URLs on main, linux.do only', () => {
-    assert.match(SRC, /@version\s+0\.2\.2/);
-    assert.match(SRC, /const VERSION = '0\.2\.2'/);
+test('linux.do script header: own folder, version 0.2.3, update URLs on main, linux.do only', () => {
+    assert.match(SRC, /@version\s+0\.2\.3/);
+    assert.match(SRC, /const VERSION = '0\.2\.3'/);
     assert.ok(SRC.includes('@updateURL    ' + RAW));
     assert.ok(SRC.includes('@downloadURL  ' + RAW));
     assert.match(SRC, /@match\s+\*:\/\/linux\.do\/\*/);

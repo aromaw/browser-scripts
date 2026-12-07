@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.2.3 — 2026-12-07
+
+### Fixed
+
+- **Header showed "login | sign up" while logged in** (seen intermittently after a hard load, for example `/search?q=Go`; it stayed until F5). The login state was decided once while Discourse's data was not in the page yet, and a "nobody" answer was remembered: an empty read of `#data-preloaded` was cached for the whole page life, and the `<html class="anon">` marker was taken as final. Now only a found user is remembered; "nobody" is asked again each time (preloaded data first, then Discourse's own user model), and the view is drawn again as soon as the answer changes (on the URL poll, on focus or visibility, and on every `apply()`). Logged-out pages are not redrawn.
+
+### Checked, not changed
+
+- **Quote leaves a draft and X shows no prompt.** The "quote" action opens the stock composer with the stock reply button and then types the quote into it with an input event, so Discourse sees it as typed text. In Discourse's source (main), the composer's header close button saves a draft without asking when the text is typed, while the stock selection-quote sets the quote as the composer's original text, so it counts as unchanged and closing it deletes the draft. So the draft is Discourse's normal behaviour for typed text, not a bypassed prompt; the trash button still asks. The script sends no write requests and never touches drafts.
+
 ## 0.2.2 — 2026-12-07
 
 ### Fixed
