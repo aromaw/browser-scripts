@@ -2,6 +2,14 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.4.1 — 2026-12-07
+
+### Fixed: recent boards on the home picker showing "fid 510570" instead of a name
+
+- Recent cards on the Boards page took their names only from saved boards or from groups parsed on the NGA index. Visiting a thread stored the board id but never the name, so any board that was not listed on the index (and was not already saved with a name) showed as "fid N" in every theme.
+- Opening a board or a thread now reads the name from `#m_nav`, `__ALL_FORUM_DATA` on the page, or the board listing's document title, and stores it in `cad_board_names`. The next visit to the home picker uses that name.
+- A saved board whose name was stored as "fid N" is rewritten the next time that board is visited. "fid N" remains only when no name can be found.
+
 ## 4.4.0 — 2026-12-06
 
 ### Added: a lobste.rs view

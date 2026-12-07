@@ -1084,7 +1084,10 @@ test('home command opens the picker in place on a thread page', async () => {
     assert.ok(document.querySelector('.cad-home-search'));
     // No groups on a thread page, but Recent still shows the board just visited.
     assert.match(document.body.textContent, /Recent/);
-    assert.ok(document.querySelector('.cad-board-card[data-fid="-7"]'));
+    const card = document.querySelector('.cad-board-card[data-fid="-7"]');
+    assert.ok(card);
+    assert.equal(card.querySelector('.cad-board-name').textContent, '网事杂谈');
+    assert.equal(card.querySelector('.cad-board-fid').textContent, 'fid -7');
 });
 
 test('saving a board from a card stores it and moves the card to Saved', async () => {
@@ -1833,4 +1836,54 @@ test('lobsters falls back to a plain NGA link when a page has no board or sub-bo
     assert.equal(bare.document.querySelector('.cad-lb-subbar'), null);
     assert.equal(bare.document.querySelector('a.cad-lb-board'), null);
     assert.match(bare.document.querySelector('.cad-lb-storytext').textContent, /solo/);
+});
+
+test('recent and saved boards show the real name after a visit, not fid N', async () => {
+    // Old entries only stored the fid. Until that board is opened again, the
+    // picker still has to fall back to "fid N".
+    const stale = {
+        cad_on: true,
+        cad_boards: [{ fid: '-7', name: 'fid -7' }, { fid: '99999', name: 'fid 99999' }],
+        cad_recent: [
+            { tid: '9', fid: '-7', title: 'Weekend' },
+            { tid: '88', fid: '4242', title: 'Some other thread' },
+        ],
+    };
+    const before = load(liveIndex, 'https://bbs.nga.cn/', stale);
+    before.cad.boot();
+    const recentBefore = [...before.document.querySelectorAll('.cad-home-sect')].find(sec => /Recent/.test(sec.querySelector('.cad-sect').textContent));
+    const savedBefore = [...before.document.querySelectorAll('.cad-home-sect')].find(sec => /^Saved$/.test(sec.querySelector('.cad-sect').textContent.trim()));
+    assert.equal(recentBefore.querySelector('.cad-board-card[data-fid="4242"] .cad-board-name').textContent, 'fid 4242');
+    assert.equal(savedBefore.querySelector('.cad-board-card[data-fid="-7"] .cad-board-name').textContent, 'fid -7');
+    assert.equal(savedBefore.querySelector('.cad-board-card[data-fid="99999"] .cad-board-name').textContent, 'fid 99999');
+
+    // Visiting the thread (or its board) reads 网事杂谈 from #m_nav and
+    // backfills both the name cache and the saved "fid -7" entry.
+    const visit = load(liveThread, 'https://bbs.nga.cn/read.php?tid=9', before.gm);
+    visit.cad.boot();
+    assert.equal(visit.cad.pageBoardName(), '网事杂谈');
+    assert.equal(visit.gm.cad_board_names['-7'], '网事杂谈');
+    assert.equal(visit.gm.cad_boards.find(b => b.fid === '-7').name, '网事杂谈');
+    assert.equal(visit.gm.cad_boards.find(b => b.fid === '99999').name, 'fid 99999');
+
+    const after = load(liveIndex, 'https://bbs.nga.cn/', visit.gm);
+    after.cad.boot();
+    const savedAfter = [...after.document.querySelectorAll('.cad-home-sect')].find(sec => /^Saved$/.test(sec.querySelector('.cad-sect').textContent.trim()));
+    const recentAfter = [...after.document.querySelectorAll('.cad-home-sect')].find(sec => /Recent/.test(sec.querySelector('.cad-sect').textContent));
+    assert.equal(savedAfter.querySelector('.cad-board-card[data-fid="-7"] .cad-board-name').textContent, '网事杂谈');
+    assert.equal(savedAfter.querySelector('.cad-board-card[data-fid="-7"] .cad-board-fid').textContent, 'fid -7');
+    assert.equal(savedAfter.querySelector('.cad-board-card[data-fid="99999"] .cad-board-name').textContent, 'fid 99999');
+    assert.equal(recentAfter.querySelector('.cad-board-card[data-fid="4242"] .cad-board-name').textContent, 'fid 4242');
+    // -7 is now a named saved board, so it leaves the Recent section.
+    assert.equal(recentAfter.querySelector('.cad-board-card[data-fid="-7"]'), null);
+    await after.cad.runCmd('lobsters');
+    const savedLb = [...after.document.querySelectorAll('.cad-home-sect')].find(sec => /^Saved$/.test(sec.querySelector('.cad-sect').textContent.trim()));
+    assert.equal(savedLb.querySelector('.cad-board-card[data-fid="-7"] .cad-board-name').textContent, '网事杂谈');
+});
+
+test('board add on a thread uses the nav name, not fid N', async () => {
+    const { cad, gm } = load(liveThread, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_boards: [] });
+    cad.boot();
+    await cad.runCmd('board add');
+    assert.deepEqual(JSON.parse(JSON.stringify(gm.cad_boards)), [{ fid: '-7', name: '网事杂谈' }]);
 });

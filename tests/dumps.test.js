@@ -16,11 +16,11 @@ function neutralize(html) {
     });
 }
 
-function loadDump(name, url) {
+function loadDump(name, url, values = {}) {
     const html = neutralize(fs.readFileSync(path.join(DUMP_DIR, name + '.html'), 'utf8'));
     const dom = new JSDOM(html, { url, pretendToBeVisual: true, runScripts: 'dangerously' });
     const { window } = dom;
-    const gm = { cad_autopage: false, cad_on: true };
+    const gm = { cad_autopage: false, cad_on: true, ...values };
     window.GM_getValue = (key, fallback) => (Object.prototype.hasOwnProperty.call(gm, key) ? gm[key] : fallback);
     window.GM_setValue = (key, value) => { gm[key] = value; };
     window.GM_addStyle = (css) => {
@@ -293,4 +293,26 @@ maybe('real dumps: lobsters theme uses NGA nav links, sub-boards, story rows, an
     assert.ok(body);
     assert.equal(thread.window.getComputedStyle(body).fontSize, '16px');
     assert.ok(tdoc.querySelectorAll('.cad-lb-comment').length > 0);
+});
+
+maybe('real dumps: board and thread pages yield a board name, including from __ALL_FORUM_DATA', () => {
+    const index = JSON.parse(fs.readFileSync(DUMP_INDEX, 'utf8'));
+    const board = loadDump('board--7', index['board--7']);
+    assert.equal(board.cad.pageBoardName(), '网事杂谈');
+    const names = board.cad.forumDataNames();
+    assert.ok(names.some(b => b.fid === '-7' && b.name === '网事杂谈'));
+    assert.ok(names.some(b => b.fid === '570' && /优惠信息/.test(b.name)));
+    board.cad.boot();
+    assert.equal(board.gm.cad_board_names['-7'], '网事杂谈');
+    assert.ok(board.gm.cad_board_names['570']);
+    assert.match(board.gm.cad_board_names['570'], /优惠信息/);
+
+    const stale = loadDump('thread-47902131-p1', index['thread-47902131-p1'], {
+        cad_boards: [{ fid: '-7', name: 'fid -7' }],
+        cad_recent: [{ tid: '47902131', fid: '-7', title: 'old' }],
+    });
+    stale.cad.boot();
+    assert.equal(stale.cad.pageBoardName(), '网事杂谈');
+    assert.equal(stale.gm.cad_board_names['-7'], '网事杂谈');
+    assert.equal(stale.gm.cad_boards[0].name, '网事杂谈');
 });
