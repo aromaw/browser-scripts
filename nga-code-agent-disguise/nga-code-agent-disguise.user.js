@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.4.0
+// @version      4.4.1
 // @description  Disguise NGA forum pages as a Claude, old-reddit, or Lobsters session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.4.0';
+    const VERSION = '4.4.1';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -868,7 +868,19 @@
             return n && !bad.test(n) && !/recommend=|order_by=|page=/.test(a.getAttribute('href') || '');
         });
         const hit = named.find(a => a.closest && a.closest('#m_nav, .nav, #breadcrumbs, .crumbs')) || named[named.length - 1] || named[0];
-        return hit ? tidyName(hit.textContent) : '';
+        if (hit) return tidyName(hit.textContent);
+        const fromData = forumDataNames(doc).find(b => String(b.fid) === String(fid));
+        if (fromData) {
+            const label = cleanBoardLabel(fromData.name);
+            if (label) return label;
+        }
+        // A board listing's document.title is "板名 NGA玩家社区". A thread
+        // page's title is the post title, so it is not used here.
+        if (doc.querySelector('#m_threads')) {
+            const fromTitle = cleanTitle((doc.querySelector('title') && doc.querySelector('title').textContent) || (doc === document ? document.title : ''));
+            if (fromTitle && !isFidLabel(fromTitle, fid) && !/^(board|NGA)$/i.test(fromTitle)) return fromTitle;
+        }
+        return knownBoardName(fid);
     }
 
     function pageHomeHref(doc) {
@@ -2116,6 +2128,71 @@
         return out;
     }
 
+    // Board names seen on real pages, keyed by fid. Recent entries only
+    // carry a fid, so this is where the home picker gets their names.
+    const BOARD_NAME_CAP = 400;
+    const isFidLabel = (name, fid) => !name || /^fid\s*-?\d+$/i.test(String(name).trim()) || String(name).trim() === String(fid);
+    function boardNameMap() {
+        const m = GM_getValue('cad_board_names', {});
+        return m && typeof m === 'object' && !Array.isArray(m) ? m : {};
+    }
+    function cleanBoardLabel(name) {
+        const label = tidyName(name).replace(/^\[|\]$/g, '').trim();
+        if (!label || JUNK_BOARD_NAME.test(label) || /^\d+$/.test(label) || /^https?:/i.test(label) || /^fid\s*-?\d+$/i.test(label)) return '';
+        return label;
+    }
+    function forumDataNames(doc) {
+        // NGA's own forum map: each entry is fid -> [fid, name, ...].
+        // Only real assignments are read, not a mention of the variable.
+        const out = [];
+        for (const src of scriptTexts(doc || document)) {
+            const at = src.search(/__ALL_FORUM_DATA\s*=/);
+            if (at < 0) continue;
+            const re = /'(-?\d+)'\s*:\s*\[\s*'?(-?\d+)'?\s*,\s*'((?:[^'\\]|\\.)*)'/g;
+            re.lastIndex = at;
+            let m;
+            while ((m = re.exec(src))) if (m[1] === m[2]) out.push({ fid: m[1], name: m[3] });
+        }
+        return out;
+    }
+    function learnBoardNames(list) {
+        const map = boardNameMap();
+        let changed = false;
+        (list || []).forEach(b => {
+            const fid = String(b && b.fid || '').trim();
+            const name = cleanBoardLabel(b && b.name);
+            if (!/^-?\d+$/.test(fid) || !name || map[fid] === name) return;
+            if (!(fid in map) && Object.keys(map).length >= BOARD_NAME_CAP) return;
+            map[fid] = name;
+            changed = true;
+        });
+        if (!changed) return;
+        GM_setValue('cad_board_names', map);
+        // Backfill saved boards that were stored as "fid N".
+        let fixed = false;
+        (boards || []).forEach(b => {
+            if (isFidLabel(b.name, b.fid) && map[String(b.fid)]) { b.name = map[String(b.fid)]; fixed = true; }
+        });
+        if (fixed) GM_setValue('cad_boards', boards);
+    }
+    function knownBoardName(fid) {
+        const n = boardNameMap()[String(fid)];
+        return n && !isFidLabel(n, fid) ? n : '';
+    }
+    function learnPageBoardNames(doc, data) {
+        doc = doc || document;
+        const list = [];
+        forumDataNames(doc).forEach(b => list.push(b));
+        if (data && data.kind === 'home') {
+            (data.groups || []).forEach(g => (g.boards || []).forEach(b => list.push(b)));
+            (data.favorites || []).forEach(b => list.push(b));
+        }
+        const fid = pageFid(doc);
+        const name = pageBoardName(doc);
+        if (fid && name) list.push({ fid, name });
+        learnBoardNames(list);
+    }
+
     function rememberRecent(entry) {
         const tid = String(entry && entry.tid || '');
         if (!tid) return;
@@ -2263,6 +2340,9 @@
         else if (isIndexPage()) data = extractHome();
         else data = { kind: 'idle' };
         if (data) data.pager = extractPager();
+        if (data && data.kind !== 'idle') {
+            try { learnPageBoardNames(document, data); } catch (err) { /* names are best effort */ }
+        }
         if (data && data.kind === 'posts' && curTid()) {
             rememberRecent({ tid: curTid(), fid: pageFid(), title: data.title });
         }
@@ -2618,7 +2698,7 @@
         if (op === 'add') {
             const fid = pageFid();
             if (!fid) return [line('No board id on this page. Open a board, or use board fid <fid>.', 'cad-faint')];
-            const name = arg || pageBoardName() || (lastData && lastData.board) || ('fid ' + fid);
+            const name = arg || pageBoardName() || knownBoardName(fid) || (lastData && lastData.board) || ('fid ' + fid);
             if (!boards.some(b => String(b.fid) === String(fid))) {
                 boards.push({ fid: String(fid), name });
                 saveBoards();
@@ -4938,13 +5018,14 @@
         const out = [];
         const nameOf = fid => {
             const fromSaved = (boards || []).find(b => String(b.fid) === String(fid));
-            if (fromSaved) return fromSaved.name;
+            if (fromSaved && !isFidLabel(fromSaved.name, fid)) return fromSaved.name;
             const gs = (lastData && lastData.kind === 'home' ? lastData.groups : []) || [];
             for (const g of gs) { const hit = g.boards.find(b => String(b.fid) === String(fid)); if (hit) return hit.name; }
             const fs = (lastData && lastData.kind === 'home' ? lastData.favorites : []) || [];
             const fav = fs.find(b => String(b.fid) === String(fid));
             if (fav) return fav.name;
-            return '';
+            if (String(fid) === String(pageFid())) { const here = pageBoardName(); if (here) return here; }
+            return knownBoardName(fid);
         };
         (sidebarRecent() || []).forEach(t => {
             const fid = String(t.fid || '');
@@ -5666,6 +5747,8 @@
             extractPosts,
             pageFid,
             pageBoardName,
+            forumDataNames,
+            knownBoardName,
             normalizeCommand,
             runCmd,
             buildReplyPayload,
