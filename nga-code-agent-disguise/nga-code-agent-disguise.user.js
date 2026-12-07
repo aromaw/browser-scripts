@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         NGA Code Agent Disguise
 // @namespace    https://github.com/aromaw/browser-scripts
-// @version      4.3.0
+// @version      4.3.1
 // @description  Disguise NGA forum pages as a Claude, Codex, or old-reddit session. Backtick toggles outside text fields, /help lists commands, and reply/quote post through the site's own form after a confirm step.
 // @author       aromaw
 // @match        *://bbs.nga.cn/*
@@ -20,7 +20,7 @@
     'use strict';
 
     const TEST = typeof globalThis !== 'undefined' && !!globalThis.__CAD_TEST;
-    const VERSION = '4.3.0';
+    const VERSION = '4.3.1';
     const POST_PREVIEW_LINES = 14;
 
     /* ================= settings ================= */
@@ -428,13 +428,22 @@
     .cad-reddit .cad-topbar { height:auto; min-height:40px; padding:6px 14px; border-bottom:0; justify-content:flex-start; gap:14px; }
     .cad-reddit.cad-light .cad-topbar { background:#cee3f8; }
     .cad-reddit.cad-dark .cad-topbar { background:#1e3348; }
-    .cad-rd-logo { font-weight:700; font-size:20px; letter-spacing:-0.04em; font-family:verdana,arial,helvetica,sans-serif; display:inline-flex; align-items:center; gap:6px; }
+    .cad-rd-headwrap { flex-shrink:0; }
+    .cad-rd-srbar { display:flex; align-items:center; gap:0; padding:2px 14px; font-size:10px; line-height:16px; white-space:nowrap; overflow:hidden; border-bottom:1px solid #c0c0c0; background:#f0f0f0; color:#888; }
+    .cad-reddit.cad-dark .cad-rd-srbar { background:#111112; border-bottom-color:#343536; color:#818384; }
+    .cad-rd-srbar a { color:#369; text-decoration:none; margin:0; }
+    .cad-reddit.cad-dark .cad-rd-srbar a { color:#4fbcff; }
+    .cad-rd-srbar a:hover { text-decoration:underline; }
+    .cad-rd-srbar .cad-rd-srsep { color:#aaa; margin:0 5px; }
+    .cad-rd-logo { font-weight:700; font-size:20px; letter-spacing:-0.04em; font-family:verdana,arial,helvetica,sans-serif; display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
     .cad-reddit.cad-light .cad-rd-logo { color:#369; }
     .cad-reddit.cad-dark .cad-rd-logo { color:#cee3f8; }
+    .cad-rd-logo:hover { text-decoration:none; }
     .cad-rd-snoo { width:20px; height:20px; border-radius:50%; background:#ff4500; display:inline-block; box-shadow:inset -4px -3px 0 rgba(0,0,0,.12); }
-    .cad-rd-sub { font-weight:700; font-size:16px; }
+    .cad-rd-sub { font-weight:700; font-size:16px; text-decoration:none; }
     .cad-reddit.cad-light .cad-rd-sub { color:#000; }
     .cad-reddit.cad-dark .cad-rd-sub { color:#d7dadc; }
+    .cad-rd-sub:hover { text-decoration:underline; }
     .cad-rd-wrap { display:flex; align-items:flex-start; gap:16px; }
     .cad-rd-main { flex:1; min-width:0; }
     .cad-rd-side { width:300px; flex-shrink:0; }
@@ -476,7 +485,7 @@
     .cad-rd-tagline .cad-floor { color:var(--faint); font-weight:400; font-size:10px; background:none; border:0; padding:0 0 0 6px; font-family:verdana,arial,helvetica,sans-serif; }
     .cad-reddit .cad-qline { border:0; border-left:2px solid #ccc; border-radius:0; background:transparent; margin:4px 0 6px; padding:0 0 0 8px; color:#888; font-size:11px; line-height:1.4; }
     .cad-reddit .cad-qhead { color:#888; font-size:10px; font-weight:400; }
-    .cad-reddit .cad-text { font-size:12px; line-height:1.45; letter-spacing:0; }
+    .cad-reddit .cad-text { font-size:14px; line-height:1.5; letter-spacing:0; }
     .cad-rd-more { margin:12px 0 4px; font-size:12px; color:var(--dim); }
     .cad-rd-next { border:0; background:none; color:var(--link); font:inherit; font-size:12px; cursor:pointer; padding:0; }
     .cad-rd-next:hover { text-decoration:underline; }
@@ -801,6 +810,83 @@
         });
         const hit = named.find(a => a.closest && a.closest('#m_nav, .nav, #breadcrumbs, .crumbs')) || named[named.length - 1] || named[0];
         return hit ? tidyName(hit.textContent) : '';
+    }
+
+    function pageHomeHref(doc) {
+        doc = doc || document;
+        const pick = sel => {
+            const a = doc.querySelector(sel);
+            if (!a) return '';
+            const href = a.getAttribute('href') || '';
+            if (!href || /^javascript:/i.test(href)) return '';
+            return href;
+        };
+        const direct = pick('#m_nav a.nav_root[href]') || pick('#m_nav a[href="/"]') || pick('#m_nav a[href="/index.php"]') || pick('#m_nav a[href="index.php"]') || pick('.nav a.nav_root[href]');
+        if (direct) return direct;
+        for (const a of doc.querySelectorAll('#m_nav a[href], .nav a[href]')) {
+            const href = a.getAttribute('href') || '';
+            if (!href || /^javascript:/i.test(href) || /[?&](?:fid|tid|stid)=/.test(href)) continue;
+            const name = tidyName(a.textContent);
+            if (href === '/' || href === '/index' || /(?:^|\/)index\.php$/.test(href) || /^(NGA|首页)$/i.test(name)) return href;
+        }
+        return '/';
+    }
+
+    function cleanBoardHref(href) {
+        const h = String(href || '');
+        if (!h || /^javascript:/i.test(h) || /post\.php/i.test(h)) return '';
+        if (/recommend=|order_by=|page=|favor=|key=|authorid=|content=/.test(h) && !/[?&]ff=/.test(h)) return '';
+        if (/[?&]stid=(?:&|$)/i.test(h) && !/[?&]fid=/.test(h)) return '';
+        return h;
+    }
+
+    function boardLinkKey(href) {
+        const h = String(href || '');
+        const stid = (h.match(/[?&]stid=(\d+)/i) || [])[1] || '';
+        const fid = fidFromHref(h);
+        if (stid) return 'stid:' + stid;
+        if (fid) return 'fid:' + fid;
+        return '';
+    }
+
+    function pageBoardHref(doc) {
+        doc = doc || document;
+        const fid = pageFid(doc);
+        const links = [...doc.querySelectorAll('#m_nav a[href*="fid="], #m_nav a[href*="stid="], a.nav_link[href*="fid="], a.nav_link[href*="stid="], #breadcrumbs a[href*="fid="], .crumbs a[href*="fid="]')];
+        if (fid) {
+            const hit = links.find(a => fidFromHref(a.getAttribute('href')) === fid && cleanBoardHref(a.getAttribute('href')));
+            if (hit) return hit.getAttribute('href');
+        }
+        for (let i = links.length - 1; i >= 0; i--) {
+            const href = cleanBoardHref(links[i].getAttribute('href'));
+            if (href && /thread\.php/i.test(href)) return href;
+        }
+        if (fid) return '/thread.php?fid=' + encodeURIComponent(fid);
+        return '';
+    }
+
+    function pageSubBoards(doc) {
+        doc = doc || document;
+        const roots = [...doc.querySelectorAll('#sub_forums_c, #more_sub_forums_c, [id="sub_forums"], [id="sub_forums_c"], [id="more_sub_forums_c"], .subforum')];
+        const out = [];
+        const seen = new Set();
+        const curKey = boardLinkKey(pageBoardHref(doc)) || (pageFid(doc) ? 'fid:' + pageFid(doc) : '');
+        roots.forEach(root => {
+            [...root.querySelectorAll('a[href*="fid="], a[href*="stid="]')].forEach(a => {
+                const href = cleanBoardHref(a.getAttribute('href'));
+                if (!href || !/thread\.php/i.test(href)) return;
+                const stid = (href.match(/[?&]stid=(\d+)/i) || [])[1] || '';
+                const fid = fidFromHref(href);
+                if (!stid && !fid) return;
+                const key = stid ? 'stid:' + stid : 'fid:' + fid;
+                if (seen.has(key) || (curKey && key === curKey)) return;
+                const name = tidyName(a.textContent);
+                if (!name || JUNK_BOARD_NAME.test(name) || /^\d+$/.test(name) || /^https?:/i.test(name)) return;
+                seen.add(key);
+                out.push({ href, name, fid, stid });
+            });
+        });
+        return out;
     }
 
     function curTid() {
@@ -1488,6 +1574,21 @@
         return 'r/' + (id || 'nga');
     }
 
+    // Prefer a YYYY-MM-DD value (from topicArg unix times). Live board cells
+    // often show "今天 01:37" / "50分钟前" with title="26-11-12 01:37".
+    function parseForumDate(raw, title, argDate) {
+        if (argDate && /^\d{4}-\d{2}-\d{2}/.test(argDate)) return argDate;
+        const tryParse = s => {
+            const t = String(s || '').trim();
+            let m = t.match(/(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+            if (m) return m[0].replace(/\s+/, ' ');
+            m = t.match(/(?:^|[^\d])(\d{2})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
+            if (m) return '20' + m[1] + '-' + m[2] + '-' + m[3] + (m[4] ? ' ' + m[4] + ':' + m[5] : '');
+            return '';
+        };
+        return tryParse(title) || tryParse(raw) || argDate || '';
+    }
+
     function agoLabel(dateStr) {
         const m = String(dateStr || '').match(/(\d{4})-(\d{2})-(\d{2})(?:\s+(\d{2}):(\d{2}))?/);
         if (!m) return 'some time ago';
@@ -1550,8 +1651,10 @@
             const authorUid = authorEl ? (((authorEl.getAttribute('href') || '').match(/uid=(\d+)/) || [])[1] || '') : '';
             let author = tidyName(text(authorEl));
             if (!author || isUidLabel(author)) author = resolveAuthorName(author, authorUid);
-            const postDate = tidyName(text(r.querySelector('.c3 .postdate, [id^="t_pt"]'))) || (arg && arg.postdate) || '';
-            const replyDate = tidyName(text(r.querySelector('.c4 .replydate, [id^="t_rt"]'))) || (arg && arg.lastpost) || '';
+            const dateEl = r.querySelector('.c3 .postdate, [id^="t_pt"]');
+            const replyEl = r.querySelector('.c4 .replydate, [id^="t_rt"]');
+            const postDate = parseForumDate(text(dateEl), dateEl && dateEl.getAttribute('title'), arg && arg.postdate);
+            const replyDate = parseForumDate(text(replyEl), replyEl && replyEl.getAttribute('title'), arg && arg.lastpost);
             const replyer = tidyName(text(r.querySelector('.c4 .replyer, [id^="t_tr"]')));
             return {
                 title: title || (tid ? 'tid ' + tid : ''),
@@ -5273,9 +5376,21 @@
     const TopBar = ({ data }) => {
         if (store.style === 'reddit') {
             const sub = subredditName((data && data.board) || pageBoardName() || '', pageFid());
-            return html`<div class="cad-topbar cad-rd-header">
-                <span class="cad-rd-logo"><span class="cad-rd-snoo" aria-hidden="true"></span>reddit</span>
-                <span class="cad-rd-sub">${sub}</span>
+            const homeHref = pageHomeHref();
+            const boardHref = pageBoardHref();
+            const subs = pageSubBoards();
+            const srLinks = [];
+            srLinks.push(html`<a class="cad-rd-srhome" href=${homeHref}>nga</a>`);
+            subs.forEach(b => {
+                srLinks.push(html`<span class="cad-rd-srsep">-</span>`);
+                srLinks.push(html`<a href=${b.href}>${b.name}</a>`);
+            });
+            return html`<div class="cad-rd-headwrap">
+                <nav class="cad-rd-srbar" aria-label="NGA and sub-boards">${srLinks}</nav>
+                <div class="cad-topbar cad-rd-header">
+                    <a class="cad-rd-logo" href=${homeHref}><span class="cad-rd-snoo" aria-hidden="true"></span>reddit</a>
+                    ${boardHref ? html`<a class="cad-rd-sub" href=${boardHref}>${sub}</a>` : html`<span class="cad-rd-sub">${sub}</span>`}
+                </div>
             </div>`;
         }
         const title = data && data.kind === 'posts' ? (data.title || 'New chat')
@@ -5487,6 +5602,10 @@
             pseudonym,
             displayName,
             subredditName,
+            pageHomeHref,
+            pageBoardHref,
+            pageSubBoards,
+            parseForumDate,
             agoLabel,
             getPanel: () => panel,
             loadNextPage,
