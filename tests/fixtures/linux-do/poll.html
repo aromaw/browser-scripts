@@ -1,0 +1,1607 @@
+<!doctype html>
+<!-- Rendered DOM of stock Discourse captured with headless Chrome from https://meta.discourse.org/t/creating-and-managing-polls/77548 on 2026-12-07 for tests.
+     Scripts, styles and the SVG sprite are stripped and long lists are trimmed. linux.do itself
+     sits behind a Cloudflare challenge, so meta.discourse.org (same software) stands in. -->
+<html lang="en" class="text-size-normal anon no-touch discourse-no-touch desktop-view not-mobile-device" style="--lucide-icons-stroke-width: 2.5; --header-offset: 52px; --main-outlet-offset: 52px; --powered-by-height: 0px;"><head>
+    <title>Creating and managing polls - Documentation / Using Discourse - Discourse Meta</title>
+  </head>
+  <body class="group-anonymous_users full-width-enabled uc-enable-composer-redesign uc-enable-main-outlet-grid-layout-change uc-enable-new-checkbox-style uc-floating-dismiss-topics-on-mobile uc-modernize-foundation-theme header-search--enabled has-sidebar-page category category-documentation-using-discourse tag-how-to tag-polls archetype-regular d-toc-installed doc-simple-mode doc-simple-mode--collapsed d-toc-active">
+    <discourse-assets>
+      <discourse-assets-stylesheets>
+      </discourse-assets-stylesheets>
+      <discourse-assets-json>
+      </discourse-assets-json>
+      <discourse-assets-icons></discourse-assets-icons>
+    </discourse-assets>
+    <section id="main" class="ember-application">
+<div id="ember4" class="discourse-root ember-view">
+    <div aria-label="Skip navigation links" class="skip-links" id="skip-links__container">
+    <div>    
+          <a href="/t/creating-and-managing-polls/77548/138">
+          Skip to last reply
+  </a>
+        <a href="/t/creating-and-managing-polls/77548/1">
+        Skip to top
+  </a>
+</div>
+    <a class="skip-link" href="#main-container">
+      Skip to main content
+    </a>
+  </div>
+    <div class="loading-indicator-container ready" style="--loading-duration: 0.20s">
+    <div class="loading-indicator">
+    </div>
+  </div>
+  <div class="meta-bg-wrapper" aria-hidden="true">
+  <div class="meta-bg"></div>
+  <div class="meta-bg-gradient"></div>
+  <div class="meta-bg-gradient-bottom"></div>
+  <div class="meta-sidebar-bg"></div>
+  <div class="meta-bg-icons">
+    <div class="floating-icon floating-icon--plane">
+      <svg><use href="#blocks-plane"></use></svg>
+    </div>
+    <div class="floating-icon floating-icon--chat">
+      <svg><use href="#blocks-chat"></use></svg>
+    </div>
+    <div class="floating-icon floating-icon--quote">
+      <svg><use href="#blocks-quote"></use></svg>
+    </div>
+    <div class="floating-icon floating-icon--bell">
+      <svg><use href="#blocks-bell"></use></svg>
+    </div>
+    <div class="floating-icon floating-icon--sparkles">
+      <svg><use href="#blocks-sparkles"></use></svg>
+    </div>
+    <div class="floating-icon floating-icon--reactions">
+      <svg><use href="#blocks-reactions"></use></svg>
+    </div>
+  </div>
+</div>
+    <div class="drop-down-mode d-header-wrap">
+  <header class="d-header">
+  <div class="wrap">
+    <div class="contents">
+      <span class="header-sidebar-toggle">
+  <button aria-controls="d-sidebar" aria-expanded="true" class="btn btn-flat btn-sidebar-toggle no-text btn-icon" title="Sidebar">
+    <svg class="fa d-icon d-icon-bars svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-menu"></use></svg>
+  </button>
+</span>
+  <div class="home-logo-wrapper-outlet">
+  <div class="title">
+    <a href="/">
+            <picture>
+    <source height="208" media="(prefers-color-scheme: dark)" width="770">
+    <img alt="Discourse Meta" class="logo-big" height="104" id="site-logo" src="https://global.discourse-cdn.com/meta/original/3X/a/d/ad2526334012b2ad0c3421f9b6dd94bae2ede52f.svg" width="385">
+  </picture>
+    </a>
+  </div>
+  </div>
+  <div class="floating-search-input-wrapper">
+    <div class="floating-search-input">
+      <div class="search-banner">
+        <div class="search-banner-inner wrap">
+          <div class="search-menu">
+              <a class="btn no-text btn-icon btn search-icon" href="/search?expanded=true" title="Open advanced search">
+<svg class="fa d-icon d-icon-magnifying-glass svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-search"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</a>
+            <div class="search-menu-container menu-panel-results">
+  <div class="search-input-wrapper">
+    <div class="search-input search-input--header">
+      <input aria-label="Search" autocomplete="off" class="search-term__input" enterkeyhint="search" id="header-search-input" placeholder="Search" value="" type="search">
+        <div class="searching">
+            <button class="btn no-text btn-icon show-advanced-search btn-transparent" title="Open advanced search" type="button">
+<svg class="fa d-icon d-icon-sliders svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-sliders-horizontal"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</button>
+        </div>
+    </div>
+  </div>
+</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="before-header-panel-outlet">
+  </div>
+  <div aria-label="Header" class="panel" role="navigation">
+      <span class="header-buttons">
+            <span class="auth-buttons">
+    <button class="btn btn-primary btn-small sign-up-button" type="button">
+<span class="d-button-label">Sign Up</span>
+</button>
+    <button class="btn btn-icon-text btn-primary btn-small login-button" type="button">
+<svg class="fa d-icon d-icon-user svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-user"></use></svg>  <span class="d-button-label">Log In</span>
+</button>
+</span>
+      </span>
+        <ul class="icons d-header-icons">
+        <li class="header-dropdown-toggle language-switcher">
+          <button aria-expanded="false" class="btn no-text fk-d-menu__trigger language-switcher-trigger btn-flat" title="Change site language" data-identifier="language-switcher" data-trigger="" type="button" id="ember10">
+    <span class="language-switcher__locale">
+      EN
+    </span>
+    <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+</button>
+        </li>
+      <li class="custom-header-icon-link header-icon-tech-advocate-assigns vdm">
+  <a class="btn no-text icon btn-flat" href="https://meta.discourse.org/g/tech-advocates/assigned/tech-advocates" title="Tech Advocate Assigns" rel="noopener">
+      <svg class="fa d-icon d-icon-group-plus svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#group-plus"></use></svg><span class="sr-only">Tech Advocate Assigns</span>
+  </a>
+</li>
+          <li class="custom-header-icon-link header-icon-team-inbox vdm last-custom-icon">
+  <a class="btn no-text icon btn-flat" href="https://meta.discourse.org/my/messages/group/team" title="Team Inbox" rel="noopener">
+      <svg class="fa d-icon d-icon-envelope svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-mail"></use></svg><span class="sr-only">Team Inbox</span>
+  </a>
+</li>
+    </ul>
+    </div>
+  <div class="after-header-panel-outlet">
+  </div>
+</div>
+  </div>
+</header>
+</div>
+  <div class="wrap" id="main-outlet-wrapper" role="main">
+      <div class="sidebar-wrapper">
+<nav aria-label="Sidebar" class="sidebar-container" id="d-sidebar" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+    <div class="sidebar-sections discourse-docs-sidebar-panel">
+    <div class="sidebar-panel-header">
+      <div class="sidebar-panel-header__row">
+        <a class="sidebar-sections__back-to-forum" href="/">
+  <svg class="fa d-icon d-icon-arrow-left svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-arrow-left"></use></svg>
+  <span>Back to Forum</span>
+</a>
+        <button class="btn no-text btn-icon btn-transparent sidebar-toggle-all-sections" title="Collapse all sections" data-sidebar-keep-open="" type="button">
+<svg class="fa d-icon d-icon-angles-up svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevrons-up"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</button>
+      </div>
+      <div class="sidebar-panel-header__row">
+            <div class="sidebar-filter">
+    <div class="sidebar-filter__input-container">
+      <input class="sidebar-filter__input" enterkeyhint="done" placeholder="Filter links..." value="" type="text">
+    </div>
+  </div>
+      </div>
+  </div>
+      <div class="sidebar-section sidebar-section-wrapper sidebar-section--expanded" data-section-name="discourse-docs-sidebar__general-usage" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+      <div class="sidebar-section-header-wrapper sidebar-row">
+          <button aria-controls="sidebar-section-content-discourse-docs-sidebar__general-usage" aria-expanded="true" class="btn no-text sidebar-section-header sidebar-section-header-collapsable btn-transparent" title="Toggle section" data-sidebar-keep-open="" type="button">
+            <span class="sidebar-section-header-caret">
+              <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+            </span>
+          <span class="sidebar-section-header-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      ">General Usage</span>
+</span>
+</button>
+      </div>
+      <ul class="sidebar-section-content" id="sidebar-section-content-discourse-docs-sidebar__general-usage">
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___new-user-guide">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___new-user-guide" href="https://meta.discourse.org/t/discourse-new-user-guide/96331?silent=true" rel="noopener noreferrer" target="_self" title="New user guide">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          New user guide
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___activity-summary-emails">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___activity-summary-emails" href="https://meta.discourse.org/t/change-frequency-or-unsubscribe-from-activity-summary-emails/239689?silent=true" rel="noopener noreferrer" target="_self" title="Activity summary emails">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Activity summary emails
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___notification-email-replies">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___notification-email-replies" href="https://meta.discourse.org/t/configure-whether-previous-replies-are-included-in-your-notification-emails/39834?silent=true" rel="noopener noreferrer" target="_self" title="Notification email replies">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Notification email replies
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___invites">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___invites" href="https://meta.discourse.org/t/create-and-use-invites/263314?silent=true" rel="noopener noreferrer" target="_self" title="Invites">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Invites
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___trust-level-permissions">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___trust-level-permissions" href="https://meta.discourse.org/t/trust-level-permissions-table-inc-moderator-roles/224824?silent=true" rel="noopener noreferrer" target="_self" title="Trust level permissions">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Trust level permissions
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___trust-level-requirements">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___trust-level-requirements" href="https://meta.discourse.org/t/discourse-trust-levels-a-detailed-explanation/396792?silent=true" rel="noopener noreferrer" target="_self" title="Trust level requirements">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Trust level requirements
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___likes">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___likes" href="https://meta.discourse.org/t/what-are-likes/30803?silent=true" rel="noopener noreferrer" target="_self" title="Likes">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Likes
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___default-badges">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___default-badges" href="https://meta.discourse.org/t/default-badges-reference-guide/310717?silent=true" rel="noopener noreferrer" target="_self" title="Default badges">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Default badges
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___link-click-counters">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___link-click-counters" href="https://meta.discourse.org/t/what-are-link-click-counters/254552?silent=true" rel="noopener noreferrer" target="_self" title="Link click counters">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Link click counters
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___mixed-text-direction">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___mixed-text-direction" href="https://meta.discourse.org/t/what-does-the-support-mixed-text-direction-setting-do/91247?silent=true" rel="noopener noreferrer" target="_self" title="Mixed text direction">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Mixed text direction
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___flagging-posts">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___flagging-posts" href="https://meta.discourse.org/t/what-happens-when-you-flag-a-post/275?silent=true" rel="noopener noreferrer" target="_self" title="Flagging posts">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Flagging posts
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___wiki-posts">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___wiki-posts" href="https://meta.discourse.org/t/what-is-a-wiki-post/30801?silent=true" rel="noopener noreferrer" target="_self" title="Wiki posts">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Wiki posts
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___export-user-data">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___export-user-data" href="https://meta.discourse.org/t/export-user-data/313677?silent=true" rel="noopener noreferrer" target="_self" title="Export User Data">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Export User Data
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__general-usage___discourse-version">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__general-usage___discourse-version" href="https://meta.discourse.org/t/find-what-version-of-discourse-youre-using/104326?silent=true" rel="noopener noreferrer" target="_self" title="Discourse version">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Discourse version
+        </span>
+</span>
+      </a>
+  </li>
+      </ul>
+  </div>
+      <div class="sidebar-section sidebar-section-wrapper sidebar-section--expanded" data-section-name="discourse-docs-sidebar__writing" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+      <div class="sidebar-section-header-wrapper sidebar-row">
+          <button aria-controls="sidebar-section-content-discourse-docs-sidebar__writing" aria-expanded="true" class="btn no-text sidebar-section-header sidebar-section-header-collapsable btn-transparent" title="Toggle section" data-sidebar-keep-open="" type="button">
+            <span class="sidebar-section-header-caret">
+              <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+            </span>
+          <span class="sidebar-section-header-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      ">Writing</span>
+</span>
+</button>
+      </div>
+      <ul class="sidebar-section-content" id="sidebar-section-content-discourse-docs-sidebar__writing">
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___formatting-posts">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___formatting-posts" href="https://meta.discourse.org/t/supported-formatting-in-posts-markdown-bbcode-and-html/239348?silent=true" rel="noopener noreferrer" target="_self" title="Formatting posts">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Formatting posts
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___copying-links">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___copying-links" href="https://meta.discourse.org/t/copy-and-paste-topic-titles-and-other-links-into-posts/106987?silent=true" rel="noopener noreferrer" target="_self" title="Copying links">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Copying links
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___markdown-tables">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___markdown-tables" href="https://meta.discourse.org/t/add-a-table-to-your-post-using-markdown/66544?silent=true" rel="noopener noreferrer" target="_self" title="Markdown tables">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Markdown tables
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___creating-polls">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___creating-polls" href="https://meta.discourse.org/t/create-a-poll-that-others-can-vote-on/77548?silent=true" rel="noopener noreferrer" target="_self" title="Creating polls">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Creating polls
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___featured-links">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___featured-links" href="https://meta.discourse.org/t/adding-a-featured-link-to-your-topic/317027" rel="noopener noreferrer" target="_self" title="Featured links">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Featured links
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___onebox-previews">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___onebox-previews" href="https://meta.discourse.org/t/create-rich-link-previews-with-onebox/98088?silent=true" rel="noopener noreferrer" target="_self" title="Onebox previews">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Onebox previews
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___linking-to-headings">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___linking-to-headings" href="https://meta.discourse.org/t/link-to-a-heading-within-a-post-or-topic/47552?silent=true" rel="noopener noreferrer" target="_self" title="Linking to headings">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Linking to headings
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___code-formatting">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___code-formatting" href="https://meta.discourse.org/t/post-code-or-preformatted-text/188910?silent=true" rel="noopener noreferrer" target="_self" title="Code formatting">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Code formatting
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___code-block-languages">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___code-block-languages" href="https://meta.discourse.org/t/select-the-programming-language-used-in-code-blocks/19247?silent=true" rel="noopener noreferrer" target="_self" title="Code block languages">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Code block languages
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___anonymous-mode">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___anonymous-mode" href="https://meta.discourse.org/t/use-anonymous-mode-to-reply-or-create-topics/240039?silent=true" rel="noopener noreferrer" target="_self" title="Anonymous mode">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Anonymous mode
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___creating-calendars">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___creating-calendars" href="https://meta.discourse.org/t/create-calendars/283773?silent=true" rel="noopener noreferrer" target="_self" title="Creating calendars">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Creating calendars
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___creating-events">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___creating-events" href="https://meta.discourse.org/t/create-events/149964?silent=true" rel="noopener noreferrer" target="_self" title="Creating events">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Creating events
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___pre-filled-pms">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___pre-filled-pms" href="https://meta.discourse.org/t/create-a-link-to-start-a-new-personal-message-with-pre-filled-information/35984?silent=true" rel="noopener noreferrer" target="_self" title="Pre-filled PMs">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Pre-filled PMs
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__writing___pre-filled-topics">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__writing___pre-filled-topics" href="https://meta.discourse.org/t/create-a-link-to-start-a-new-topic-with-pre-filled-information/28074?silent=true" rel="noopener noreferrer" target="_self" title="Pre-filled topics">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Pre-filled topics
+        </span>
+</span>
+      </a>
+  </li>
+      </ul>
+  </div>
+      <div class="sidebar-section sidebar-section-wrapper sidebar-section--expanded" data-section-name="discourse-docs-sidebar__reading" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+      <div class="sidebar-section-header-wrapper sidebar-row">
+          <button aria-controls="sidebar-section-content-discourse-docs-sidebar__reading" aria-expanded="true" class="btn no-text sidebar-section-header sidebar-section-header-collapsable btn-transparent" title="Toggle section" data-sidebar-keep-open="" type="button">
+            <span class="sidebar-section-header-caret">
+              <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+            </span>
+          <span class="sidebar-section-header-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      ">Reading</span>
+</span>
+</button>
+      </div>
+      <ul class="sidebar-section-content" id="sidebar-section-content-discourse-docs-sidebar__reading">
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__reading___suggested-topics">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__reading___suggested-topics" href="https://meta.discourse.org/t/suggested-topic-logic/252936?silent=true" rel="noopener noreferrer" target="_self" title="Suggested topics">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Suggested topics
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__reading___topic-stats">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__reading___topic-stats" href="https://meta.discourse.org/t/topic-views-posts-read-and-reading-time/254542?silent=true" rel="noopener noreferrer" target="_self" title="Topic stats">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Topic stats
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__reading___infinite-scrolling">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__reading___infinite-scrolling" href="https://meta.discourse.org/t/what-is-infinite-scrolling/30804?silent=true" rel="noopener noreferrer" target="_self" title="Infinite scrolling">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Infinite scrolling
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__reading___email-unsubscribe">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__reading___email-unsubscribe" href="https://meta.discourse.org/t/unsubscribe-from-a-topic-using-email/62748?silent=true" rel="noopener noreferrer" target="_self" title="Email unsubscribe">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Email unsubscribe
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__reading___rss-feeds">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__reading___rss-feeds" href="https://meta.discourse.org/t/discourse-rss-feeds-list/264134?silent=true" rel="noopener noreferrer" target="_self" title="RSS feeds">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          RSS feeds
+        </span>
+</span>
+      </a>
+  </li>
+      </ul>
+  </div>
+      <div class="sidebar-section sidebar-section-wrapper sidebar-section--expanded" data-section-name="discourse-docs-sidebar__search-and-filters" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+      <div class="sidebar-section-header-wrapper sidebar-row">
+          <button aria-controls="sidebar-section-content-discourse-docs-sidebar__search-and-filters" aria-expanded="true" class="btn no-text sidebar-section-header sidebar-section-header-collapsable btn-transparent" title="Toggle section" data-sidebar-keep-open="" type="button">
+            <span class="sidebar-section-header-caret">
+              <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+            </span>
+          <span class="sidebar-section-header-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      ">Search and Filters</span>
+</span>
+</button>
+      </div>
+      <ul class="sidebar-section-content" id="sidebar-section-content-discourse-docs-sidebar__search-and-filters">
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__search-and-filters___search-tips">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__search-and-filters___search-tips" href="https://meta.discourse.org/t/search-tips-and-tricks/273328?silent=true" rel="noopener noreferrer" target="_self" title="Search tips">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Search tips
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__search-and-filters___time-based-search">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__search-and-filters___time-based-search" href="https://meta.discourse.org/t/search-for-posts-created-within-a-certain-timeframe/41011?silent=true" rel="noopener noreferrer" target="_self" title="Time-based search">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Time-based search
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__search-and-filters___query-string-filters">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__search-and-filters___query-string-filters" href="https://meta.discourse.org/t/use-query-strings-to-filter-topic-views/248224?silent=true" rel="noopener noreferrer" target="_self" title="Query string filters">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Query string filters
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__search-and-filters___filtering-topics">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__search-and-filters___filtering-topics" href="https://meta.discourse.org/t/filtering-topic-lists-in-discourse/375558?silent=true" rel="noopener noreferrer" target="_self" title="Filtering topics">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Filtering topics
+        </span>
+</span>
+      </a>
+  </li>
+      </ul>
+  </div>
+      <div class="sidebar-section sidebar-section-wrapper sidebar-section--expanded" data-section-name="discourse-docs-sidebar__interface" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+      <div class="sidebar-section-header-wrapper sidebar-row">
+          <button aria-controls="sidebar-section-content-discourse-docs-sidebar__interface" aria-expanded="true" class="btn no-text sidebar-section-header sidebar-section-header-collapsable btn-transparent" title="Toggle section" data-sidebar-keep-open="" type="button">
+            <span class="sidebar-section-header-caret">
+              <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+            </span>
+          <span class="sidebar-section-header-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      ">Interface</span>
+</span>
+</button>
+      </div>
+      <ul class="sidebar-section-content" id="sidebar-section-content-discourse-docs-sidebar__interface">
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___ui-elements">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___ui-elements" href="https://meta.discourse.org/t/names-of-user-interface-elements-in-discourse/103351?silent=true" rel="noopener noreferrer" target="_self" title="UI elements">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          UI elements
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___notifications-menu">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___notifications-menu" href="https://meta.discourse.org/t/how-does-the-notifications-menu-work/3059?silent=true" rel="noopener noreferrer" target="_self" title="Notifications menu">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Notifications menu
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___sidebar-features">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___sidebar-features" href="https://meta.discourse.org/t/an-overview-of-sidebar-features/258478?silent=true" rel="noopener noreferrer" target="_self" title="Sidebar features">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Sidebar features
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___top-topics">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___top-topics" href="https://meta.discourse.org/t/how-are-top-topics-calculated/240928?silent=true" rel="noopener noreferrer" target="_self" title="Top topics">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Top topics
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___flagging-posts">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___flagging-posts" href="https://meta.discourse.org/t/flag-a-post-for-moderator-attention/32783?silent=true" rel="noopener noreferrer" target="_self" title="Flagging posts">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Flagging posts
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___print-to-pdf">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___print-to-pdf" href="https://meta.discourse.org/t/print-a-topic-as-a-pdf/160061?silent=true" rel="noopener noreferrer" target="_self" title="Print to PDF">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Print to PDF
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___preference-links">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___preference-links" href="https://meta.discourse.org/t/quick-access-to-discourse-preference-pages-with-easy-relative-links/276375?silent=true" rel="noopener noreferrer" target="_self" title="Preference links">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Preference links
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___user-cards">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___user-cards" href="https://meta.discourse.org/t/quickly-view-a-bit-about-each-other-with-user-cards/44093?silent=true" rel="noopener noreferrer" target="_self" title="User cards">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          User cards
+        </span>
+</span>
+      </a>
+  </li>
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__interface___browser-tab-indicators">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__interface___browser-tab-indicators" href="https://meta.discourse.org/t/see-how-many-new-topics-and-posts-are-available-to-read-in-the-browser-tab/33508?silent=true" rel="noopener noreferrer" target="_self" title="Browser tab indicators">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Browser tab indicators
+        </span>
+</span>
+      </a>
+  </li>
+      </ul>
+  </div>
+      <div class="sidebar-section sidebar-section-wrapper sidebar-section--expanded" data-section-name="discourse-docs-sidebar__chat" data-drop-target-external="" data-drop-target-for-external="true" data-drop-target="" data-drop-target-for-element="true">
+      <div class="sidebar-section-header-wrapper sidebar-row">
+          <button aria-controls="sidebar-section-content-discourse-docs-sidebar__chat" aria-expanded="true" class="btn no-text sidebar-section-header sidebar-section-header-collapsable btn-transparent" title="Toggle section" data-sidebar-keep-open="" type="button">
+            <span class="sidebar-section-header-caret">
+              <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+            </span>
+          <span class="sidebar-section-header-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      ">Chat</span>
+</span>
+</button>
+      </div>
+      <ul class="sidebar-section-content" id="sidebar-section-content-discourse-docs-sidebar__chat">
+            <li class="sidebar-section-link-wrapper" data-list-item-name="discourse-docs-sidebar__chat___chat-features">
+      <a class="sidebar-section-link sidebar-row docs-sidebar-nav-link" data-link-name="discourse-docs-sidebar__chat___chat-features" href="https://meta.discourse.org/t/an-overview-of-features-in-discourse-chat/239695?silent=true" rel="noopener noreferrer" target="_self" title="Chat features">
+        <span class="sidebar-section-link-content-text" tabindex="-1" data-d-scroll-axis="horizontal">
+  <span class="sidebar-section-label__text
+      sidebar-section-link-label">
+          Chat features
+        </span>
+</span>
+      </a>
+  </li>
+      </ul>
+  </div>
+</div>
+  <div class="sidebar-footer-wrapper">
+  <div class="sidebar-footer-container">
+    <div class="sidebar-footer-actions">
+        <div class="sidebar-theme-toggle__wrapper">
+    <svg class="fa d-icon d-icon-paintbrush svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-paintbrush"></use></svg>
+    <details id="ember5" class="select-kit single-select combobox combo-box has-selection ember-view sidebar-theme-toggle-dropdown">    <summary aria-label="Filter by: Meta Branded" name="Filter by: Meta Branded" data-name="Meta Branded" data-value="331" tabindex="0" id="ember5-header" class="select-kit-header single-select-header combo-box-header ember-view"><div class="select-kit-header-wrapper">
+      <div class="select-kit-selected-name selected-name choice" data-name="Meta Branded" data-value="331" title="Meta Branded">
+    <span class="name">
+      Meta Branded
+    </span>
+  </div>
+    <svg class="fa d-icon d-icon-angle-down svg-icon fa-width-auto angle-icon svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+</div></summary>
+  <div id="ember5-body" class="select-kit-body ember-view"></div>
+</details>
+  </div>
+        <button aria-expanded="false" aria-label="Color mode, currently [missing %{mode} value]" class="btn no-text btn-icon fk-d-menu__trigger interface-color-selector-trigger btn-flat sidebar-footer-actions-button interface-color-selector icon" title="Color mode" data-identifier="interface-color-selector" data-trigger="" type="button" id="ember11">
+<svg class="fa d-icon d-icon-circle-half-stroke svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#circle-half-stroke"></use></svg>  
+</button>
+        <button aria-label="Keyboard Shortcuts" class="btn no-text btn-icon btn-flat sidebar-footer-actions-button sidebar-footer-actions-keyboard-shortcuts" title="Keyboard Shortcuts" type="button">
+<svg class="fa d-icon d-icon-keyboard svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-keyboard"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</button>
+    </div>
+  </div>
+</div>
+</nav>
+</div>
+    <div id="main-outlet">
+        <div class="container" id="main-container">
+            <div>
+</div>
+          <div class="global-notice">
+</div>
+        </div>
+<div id="ember7" class="regular ember-view">
+        <div class="container">
+        </div>
+        <span>
+        </span>
+          <div class="container" id="topic-title">
+  <div class="title-wrapper">
+              <h1 data-topic-id="77548">
+                  <span class="topic-statuses"></span>
+                  <a class="fancy-title" href="/t/creating-and-managing-polls/77548">
+                    <span dir="auto">Creating and managing polls</span>                  </a>
+              </h1>
+                <div class="topic-category">
+      <a class="badge-category__wrapper " style="--category-badge-color: #EE9B3F;--category-badge-text-color: #000000;" href="/c/documentation/10"><span data-category-id="10" data-drop-close="true" class="badge-category --style-icon"><svg class="fa d-icon d-icon-book svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-book"></use></svg><span class="badge-category__name" dir="auto">Documentation</span></span></a><a class="badge-category__wrapper " style="--category-badge-color: #EE9B3F;--category-badge-text-color: #000000;--parent-category-badge-color: #EE9B3F;--parent-category-badge-text-color: #000000;" href="/c/documentation/using-discourse/126"><span data-category-id="126" data-drop-close="true" class="badge-category --style-square"><span class="badge-category__name" dir="auto">Using Discourse</span></span></a>
+  <div class="topic-header-extra">
+      <div class="list-tags">
+          <ul class="discourse-tags" aria-label="Tags"><li><a href="/tag/how-to/478" data-tag-id="478" data-tag-name="how-to" class="discourse-tag simple">how-to</a><span class="discourse-tags__tag-separator">,</span></li><li><a href="/tag/polls/63" data-tag-id="63" data-tag-name="polls" class="discourse-tag simple">polls</a></li></ul>
+      </div>
+  </div>
+  <span>
+  </span>
+</div>
+  </div>
+</div>
+        <div class="container posts">
+          <div class="selected-posts hidden">
+            <div>
+  <p>
+    <span>You have selected <b>0</b> posts.</span>
+  </p>
+    <p>
+      <a class="select-all" href="">
+        Select all
+      </a>
+    </p>
+  <p class="cancel">
+    <a href="">
+      Cancel selecting
+    </a>
+  </p>
+</div>
+          </div>
+          <div class="with-timeline topic-navigation">
+            <div id="ember8" class="topic-navigation-outlet d-toc-wrapper ember-view"><div class="d-toc-main">
+    <div id="d-toc">
+    <ul class="d-toc-heading">
+      <li class="d-toc-item d-toc-h2 direct-active active">
+  <a href="#p-368654-creating-a-poll-from-the-toolbar-1" data-d-toc="toc-h2-creating-a-poll-from-the-toolbar">
+    Creating a poll from the toolbar
+  </a>
+    <ul class="d-toc-sublevel">
+        <li class="d-toc-item d-toc-h3">
+  <a href="#p-368654-poll-options-2" data-d-toc="toc-h3-poll-options">
+    Poll options
+  </a>
+</li>
+    </ul>
+</li>
+    </ul>
+    <ul class="d-toc-heading">
+      <li class="d-toc-item d-toc-h2">
+  <a href="#p-368654-including-images-3" data-d-toc="toc-h2-including-images">
+    Including images
+  </a>
+</li>
+    </ul>
+    <ul class="d-toc-heading">
+      <li class="d-toc-item d-toc-h2">
+  <a href="#p-368654-including-relative-dates-4" data-d-toc="toc-h2-including-relative-dates">
+    Including relative dates
+  </a>
+</li>
+    </ul>
+    <ul class="d-toc-heading">
+      <li class="d-toc-item d-toc-h2">
+  <a href="#p-368654-multiple-polls-in-a-post-5" data-d-toc="toc-h2-multiple-polls-in-a-post">
+    Multiple polls in a post
+  </a>
+</li>
+    </ul>
+    <ul class="d-toc-heading">
+      <li class="d-toc-item d-toc-h2">
+  <a href="#p-368654-manually-creating-a-poll-6" data-d-toc="toc-h2-manually-creating-a-poll">
+    Manually creating a poll
+  </a>
+</li>
+    </ul>
+    <ul class="d-toc-heading">
+      <li class="d-toc-item d-toc-h2">
+  <a href="#p-368654-faqs-7" data-d-toc="toc-h2-faqs">
+    FAQs
+  </a>
+    <ul class="d-toc-sublevel">
+        <li class="d-toc-item d-toc-h3">
+  <a href="#p-368654-can-anyone-vote-in-a-poll-8" data-d-toc="toc-h3-can-anyone-vote-in-a-poll">
+    Can anyone vote in a poll?
+  </a>
+</li>
+        <li class="d-toc-item d-toc-h3">
+  <a href="#p-368654-can-polls-be-edited-9" data-d-toc="toc-h3-can-polls-be-edited">
+    Can polls be edited?
+  </a>
+</li>
+        <li class="d-toc-item d-toc-h3">
+  <a href="#p-368654-can-i-export-poll-data-for-further-analysis-10" data-d-toc="toc-h3-can-i-export-poll-data-for-further-analysis">
+    Can I export poll data for further analysis?
+  </a>
+</li>
+    </ul>
+</li>
+    </ul>
+    <div class="d-toc-footer-icons">
+  <button class="btn btn-icon-text btn btn-transparent scroll-to-bottom" type="button">
+<svg class="fa d-icon d-icon-downward svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#downward"></use></svg>  <span class="d-button-label">Jump to end</span>
+</button>
+</div>
+</div>
+        <button class="btn btn-icon-text btn btn-default timeline-toggle" type="button">
+<svg class="fa d-icon d-icon-timeline svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#timeline"></use></svg>  <span class="d-button-label">Timeline</span>
+</button>
+</div></div><div class="topic-navigation-outlet no-answer">
+</div>
+              <div class="timeline-container timeline-docked">
+  <div class="topic-timeline">
+  <div class="timeline-scrollarea-wrapper">
+    <div class="timeline-date-wrapper">
+      <a class="start-date" href="/t/creating-and-managing-polls/77548/1" title="Jump to the first post">
+        <span>
+          Jan 2018
+        </span>
+      </a>
+    </div>
+    <div class="timeline-scrollarea" style="height: 300px">
+      <div class="timeline-padding" style="height: 0.0328184px;"></div>
+      <div class="timeline-scroller" style="height: 50px" data-pointer-drag="none">
+    <div class="timeline-handle"></div>
+  <div class="timeline-scroller-content">
+    <div class="timeline-replies">
+      <span>1</span>
+      <span> / 1</span>
+    </div>
+      <div class="timeline-ago">
+        Jan 2018
+      </div>
+  </div>
+</div>
+      <div class="timeline-padding" style="height: 249.967px;"></div>
+    </div>
+    <div class="timeline-date-wrapper">
+      <a class="now-date" href="/t/creating-and-managing-polls/77548/138">
+        <span>
+          <span class="relative-date" title="Jump to the last post" data-time="1790056939675" data-format="tiny">Sep 22</span>
+        </span>
+      </a>
+    </div>
+  </div>
+  <div class="timeline-footer-controls">
+      <button class="btn btn-icon-text btn btn-default timeline-toggle" type="button">
+<svg class="fa d-icon d-icon-timeline svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#timeline"></use></svg>  <span class="d-button-label">Timeline</span>
+</button>
+  </div>
+  </div>
+</div>
+</div>
+          <div class="row">
+            <section class="topic-area" data-topic-id="77548" id="topic">
+              <div class="posts-wrapper">
+                <span>
+                </span>
+  <div class="loading-container">
+  </div>
+<div class="post-stream">
+          <div class="topic-post clearfix post--sticky-avatar sticky-avatar post--topic-owner topic-owner post--regular regular" data-post-number="1">
+  <h2 aria-hidden="false" class="sr-only" id="post-heading-1">
+  post by Discourse on Jan 9, 2018
+</h2>
+        <article aria-labelledby="post-heading-1" class="boxed onscreen-post" data-post-id="368654" data-user-id="115923" id="post_1">
+            <div class="post__row row">
+              <div class="topic-avatar">
+      <div class="post-avatar">
+          <a class="main-avatar" aria-hidden="true" data-user-card="Discourse" href="/u/discourse" tabindex="-1">
+  <img alt="" width="48" height="48" src="https://sea3.discourse-cdn.com/meta/user_avatar/meta.discourse.org/discourse/48/580155_2.png" class="avatar" loading="lazy">
+</a>
+      </div>
+</div>
+              <div class="post__body topic-body clearfix">
+                  <div class="topic-meta-data">
+  <div class="names trigger-user-card">
+      <span class="first username staff admin">
+          <a aria-label="Discourse's profile" data-user-card="Discourse" href="/u/discourse" tabindex="0">
+            Discourse
+</a>
+      </span>
+  </div>
+  <div class="post-infos">
+      <div class="post-info edits">
+  <button aria-label="post edit history" class="btn btn-icon-text btn-flat" title="post last edited on Mar 19, 2026 11:38 am" type="button">
+<svg class="fa d-icon d-icon-pencil svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-pencil"></use></svg>  <span class="d-button-label">28</span>
+</button>
+</div>
+      <div class="post-info post-date">
+  <a aria-label="Jan 9, 2018" class="post-date" href="/t/creating-and-managing-polls/77548" title="Post date">
+    <span aria-hidden="true">
+      <span class="relative-date" title="Jan 9, 2018 11:49 am" data-time="1515469763137" data-format="tiny">Jan 2018</span>
+    </span>
+  </a>
+</div>
+      <div class="read-state read" title="Post is unread">
+  <svg class="fa d-icon d-icon-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#circle"></use></svg>
+</div>
+  </div>
+</div>
+                <div class="post__regular regular post__contents contents">
+                    <div class="cooked"><blockquote dir="auto">
+<p><img src="https://emoji.discourse-cdn.com/twitter/bookmark.png?v=15" title=":bookmark:" class="emoji" alt=":bookmark:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;"> This guide explains how to create polls in Discourse to gather votes from users on any topic.</p>
+<p><img src="https://emoji.discourse-cdn.com/twitter/person_raising_hand.png?v=15" title=":person_raising_hand:" class="emoji" alt=":person_raising_hand:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;"> Required user level: All users</p>
+</blockquote>
+<blockquote dir="auto">
+<p><img src="https://emoji.discourse-cdn.com/twitter/information_source.png?v=15" title=":information_source:" class="emoji" alt=":information_source:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;">  By default, polls are enabled in Discourse and users of trust level 1 or above are allowed to create them. Site admins can adjust who can create polls via the <code>poll create allowed groups</code> site setting and disable polls using the <code>poll enabled</code> site setting.</p>
+</blockquote>
+<h2 dir="auto">
+<a name="p-368654-creating-a-poll-from-the-toolbar-1" class="anchor" href="#p-368654-creating-a-poll-from-the-toolbar-1" aria-label="Heading link"></a>Creating a poll from the toolbar</h2>
+<p dir="auto">The easiest way to create a poll is to use the poll builder.  The poll builder can be accessed from the <strong>⊕</strong> options menu in the composer, and allows you to make a poll without needing to know the exact syntax.</p>
+<p></p><div class="lightbox-wrapper" dir="auto"><a class="lightbox" href="https://global.discourse-cdn.com/meta/original/4X/2/a/f/2af62f1f5df05e2eee8c64eddae0d006a37fdebb.png" data-download-href="/uploads/short-url/683v2H9us6fc40dwPlhZSn10n91.png?dl=1" title="build poll option in options menu"><img src="https://global.discourse-cdn.com/meta/optimized/4X/2/a/f/2af62f1f5df05e2eee8c64eddae0d006a37fdebb_2_690x437.png" alt="build poll option in options menu" data-base62-sha1="683v2H9us6fc40dwPlhZSn10n91" width="690" height="437" data-dominant-color="F2F7F7" loading="lazy" style="aspect-ratio: 690 / 437;"><div class="meta"><svg class="fa d-icon d-icon-far-image svg-icon" aria-hidden="true"><use href="#far-image"></use></svg><span class="filename">build poll option in options menu</span><span class="informations">909×576 26.4 KB</span><svg class="fa d-icon d-icon-discourse-expand svg-icon" aria-hidden="true"><use href="#discourse-expand"></use></svg></div></a></div><p></p>
+<p></p><div class="lightbox-wrapper" dir="auto"><a class="lightbox" href="https://global.discourse-cdn.com/meta/original/4X/c/0/b/c0bc554d38172bd7e3934e7687c3917dcf3caeac.png" data-download-href="/uploads/short-url/rv1aVX7n4ITFWN3k3QUCGFcqUmE.png?dl=1" title="build poll options"><img src="https://global.discourse-cdn.com/meta/optimized/4X/c/0/b/c0bc554d38172bd7e3934e7687c3917dcf3caeac_2_517x306.png" alt="build poll options" data-base62-sha1="rv1aVX7n4ITFWN3k3QUCGFcqUmE" width="517" height="306" data-dominant-color="EBEFF0" loading="lazy" style="aspect-ratio: 517 / 306;"><div class="meta"><svg class="fa d-icon d-icon-far-image svg-icon" aria-hidden="true"><use href="#far-image"></use></svg><span class="filename">build poll options</span><span class="informations">769×455 16.2 KB</span><svg class="fa d-icon d-icon-discourse-expand svg-icon" aria-hidden="true"><use href="#discourse-expand"></use></svg></div></a></div><p></p>
+<p dir="auto">To show advanced options press the <img src="https://emoji.discourse-cdn.com/twitter/gear.png?v=15" title=":gear:" class="emoji" alt=":gear:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;"> icon. This will show you different poll options such as if the poll auto closes, set groups allowed to vote, choose bar or pie, etc.</p>
+<h3 dir="auto">
+<a name="p-368654-poll-options-2" class="anchor" href="#p-368654-poll-options-2" aria-label="Heading link"></a>Poll options</h3>
+<p dir="auto"><strong>Poll type:</strong></p>
+<ul dir="auto">
+<li>Single Choice: Default poll type. Users can select a single choice from the poll</li>
+<li>Multiple Choice: Users can select multiple choices from the poll.
+<ul>
+<li>The poll creator must also define the minimum and maximum number of choices a user can make. By default the minimum will be 1, and the maximum will be the number of poll choices.</li>
+</ul>
+</li>
+<li>Number Rating: Users can select a single number.
+<ul>
+<li>The poll creator must also define the min, max and step for the number rating. For example, if the min is <code>2</code>, the max is <code>10</code>, and the step is <code>2</code>, the options will be 2, 4, 6, 8, and 10.</li>
+</ul>
+</li>
+<li>Ranked Choice: Users rank all options in order of preference. The winner is determined using Instant Run-off Voting — in each round, the candidate with the fewest first-preference votes is eliminated and their votes redistributed, until one candidate achieves a majority or a tie is reached.</li>
+</ul>
+<p dir="auto"><strong>Results:</strong></p>
+<ul dir="auto">
+<li>Always visible: Default poll results. Users can always see the results of the poll, regardless of if they’ve voted.</li>
+<li>Only after voting: Users must vote before they can see the results of the poll.</li>
+<li>When the poll is closed: Poll results will only be revealed once the poll is closed.</li>
+<li>Staff only: Only site staff will be able to see the poll results.</li>
+</ul>
+<p dir="auto"><strong>Allowed groups:</strong></p>
+<p dir="auto">Allows the poll creator to limit which groups can participate in the poll. Users not in the listed groups will be able to view the poll, but not vote. Default is all users can participate, no group limitation.</p>
+<p dir="auto"><strong>Chart type:</strong></p>
+<p dir="auto">For Single or Multiple Choice polls, choose whether to display the result in a bar graph or pie chart. Not available for Number Rating or Ranked Choice polls.</p>
+<p dir="auto"><strong>Show who voted:</strong></p>
+<p dir="auto">Enabled by default, this allows those who can view poll results to also view the specific choices of each poll user. <em>(Bar Chart type only)</em></p>
+<p dir="auto"><strong>Automatically close poll:</strong></p>
+<p dir="auto">Allows the poll creator to set a date/time for the poll to close automatically. Unlike manually closed polls, auto-closed polls cannot be re-opened.</p>
+<p dir="auto"><strong>Allow options to be added or removed after posting (Dynamic):</strong></p>
+<p dir="auto">When enabled, poll options can be added or removed even after the edit window has expired, without clearing votes on unchanged options. This must be set when the poll is first created — an existing poll cannot be converted to dynamic after creation.</p>
+<h2 dir="auto">
+<a name="p-368654-including-images-3" class="anchor" href="#p-368654-including-images-3" aria-label="Heading link"></a>Including images</h2>
+<p dir="auto">Polls can even include images! After using the poll builder to insert the poll, images can be uploaded to the post and manually added to the poll. Uploaded images should be small, or adjusted to display at a lower percentage:</p>
+<pre dir="auto" class="codeblock-buttons"><div class="codeblock-button-wrapper" style="inset-inline-end: 0px;"><button class="btn nohighlight copy-cmd btn-flat" aria-label="Copy code to clipboard"><svg class="fa d-icon d-icon-copy svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-copy"></use></svg></button><button class="btn nohighlight fullscreen-cmd btn-flat" aria-label="Show code in full screen"><svg class="fa d-icon d-icon-discourse-expand svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-maximize"></use></svg></button></div><code class="lang-plaintext hljs language-plaintext" data-highlighted="yes">[poll type=regular]
+* ![image|690x458,25%](upload://2u570X7kQiPJQaJD1Bd8MLDHDNB.jpeg)
+* ![image|690x334,25%](upload://35fmeFw8RMywSxIc4lbCb8UHPaT.jpg)
+* ![image|690x499,25%](upload://xSDkRwmuj1pNc2QXKzthfXRlwsX.jpg)
+[/poll]
+</code></pre>
+<div data-poll-name="poll_images_2" data-poll-type="regular" class="poll-outer"><div class="poll">
+  <div class="poll-container">
+      <ul class="options">
+      <li data-poll-option-id="6d9924b6ff7ce32d34a0298953ce575f">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text"><img src="https://global.discourse-cdn.com/meta/original/3X/1/1/116ae217fb1f57c4bd6058915c5db8abee9f0cd7.jpeg" alt="image" data-base62-sha1="2u570X7kQiPJQaJD1Bd8MLDHDNB" width="172" height="114" style="aspect-ratio: 172 / 114;"></span>
+        </button>
+      </li>
+      <li data-poll-option-id="8d76022b8a7facdeb48f4ed82f9d060d">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text"><img src="https://global.discourse-cdn.com/meta/original/3X/1/5/159e61c7dc92a778d62629b4de8d5219b46bb357.jpg" alt="image" data-base62-sha1="35fmeFw8RMywSxIc4lbCb8UHPaT" width="172" height="83" style="aspect-ratio: 172 / 83;"></span>
+        </button>
+      </li>
+      <li data-poll-option-id="efb947f624b4cd0cc99cfe4fe4b84d83">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text"><img src="https://global.discourse-cdn.com/meta/original/3X/e/d/ed74c4d04ea1d1b2444608b02c99c932af71480b.jpg" alt="image" data-base62-sha1="xSDkRwmuj1pNc2QXKzthfXRlwsX" width="172" height="124" style="aspect-ratio: 172 / 124;"></span>
+        </button>
+      </li>
+</ul>
+      </div>
+  <div class="poll-info">
+  <div class="poll-info_counts">
+    <div class="poll-info_counts-count">
+      <span class="info-number">58</span>
+      <span class="info-label">voters</span>
+    </div>
+  </div>
+</div>
+  <div class="poll-buttons">
+      <button class="btn btn-default toggle-results" title="Display the poll results">
+        <svg class="fa d-icon d-icon-chart-bar svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chart-bar"></use></svg>
+        <span class="d-button-label">Results</span>
+      </button>
+    <div class="poll-buttons-dropdown">
+</div>
+  </div>
+</div></div>
+<pre dir="auto" class="codeblock-buttons"><div class="codeblock-button-wrapper" style="inset-inline-end: 0px;"><button class="btn nohighlight copy-cmd btn-flat" aria-label="Copy code to clipboard"><svg class="fa d-icon d-icon-copy svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-copy"></use></svg></button><button class="btn nohighlight fullscreen-cmd btn-flat" aria-label="Show code in full screen"><svg class="fa d-icon d-icon-discourse-expand svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-maximize"></use></svg></button></div><code class="lang-plaintext hljs language-plaintext" data-highlighted="yes">[poll type=regular]
+* Cat: a small domesticated carnivorous mammal with soft fur, a short snout, and retractile claws.
+![image|690x458,25%](upload://2u570X7kQiPJQaJD1Bd8MLDHDNB.jpeg)
+* Dog: a domesticated carnivorous mammal that typically has a long snout, an acute sense of smell, and a barking, howling, or whining voice.
+![image|690x334,25%](upload://35fmeFw8RMywSxIc4lbCb8UHPaT.jpg)
+* Fish: a limbless cold-blooded vertebrate animal with gills and fins and living wholly in water.
+![image|690x499,25%](upload://xSDkRwmuj1pNc2QXKzthfXRlwsX.jpg)
+[/poll]
+</code></pre>
+<div data-poll-name="poll_images_text_2" data-poll-type="regular" class="poll-outer"><div class="poll">
+  <div class="poll-container">
+      <ul class="options">
+      <li data-poll-option-id="f92d8f55a52b79d2797c3cd1ea40945f">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text">Cat: a small domesticated carnivorous mammal with soft fur, a short snout, and retractile claws.<br>
+<img src="https://global.discourse-cdn.com/meta/original/3X/1/1/116ae217fb1f57c4bd6058915c5db8abee9f0cd7.jpeg" alt="image" data-base62-sha1="2u570X7kQiPJQaJD1Bd8MLDHDNB" width="172" height="114" style="aspect-ratio: 172 / 114;"></span>
+        </button>
+      </li>
+      <li data-poll-option-id="9e0e767df057798b42ce8a666da79313">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text">Dog: a domesticated carnivorous mammal that typically has a long snout, an acute sense of smell, and a barking, howling, or whining voice.<br>
+<img src="https://global.discourse-cdn.com/meta/original/3X/1/5/159e61c7dc92a778d62629b4de8d5219b46bb357.jpg" alt="image" data-base62-sha1="35fmeFw8RMywSxIc4lbCb8UHPaT" width="172" height="83" style="aspect-ratio: 172 / 83;"></span>
+        </button>
+      </li>
+      <li data-poll-option-id="ae67de9c67dbda25c1e31b43fa3f56d1">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text">Fish: a limbless cold-blooded vertebrate animal with gills and fins and living wholly in water.<br>
+<img src="https://global.discourse-cdn.com/meta/original/3X/e/d/ed74c4d04ea1d1b2444608b02c99c932af71480b.jpg" alt="image" data-base62-sha1="xSDkRwmuj1pNc2QXKzthfXRlwsX" width="172" height="124" style="aspect-ratio: 172 / 124;"></span>
+        </button>
+      </li>
+</ul>
+      </div>
+  <div class="poll-info">
+  <div class="poll-info_counts">
+    <div class="poll-info_counts-count">
+      <span class="info-number">41</span>
+      <span class="info-label">voters</span>
+    </div>
+  </div>
+</div>
+  <div class="poll-buttons">
+      <button class="btn btn-default toggle-results" title="Display the poll results">
+        <svg class="fa d-icon d-icon-chart-bar svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chart-bar"></use></svg>
+        <span class="d-button-label">Results</span>
+      </button>
+    <div class="poll-buttons-dropdown">
+</div>
+  </div>
+</div></div>
+<h2 dir="auto">
+<a name="p-368654-including-relative-dates-4" class="anchor" href="#p-368654-including-relative-dates-4" aria-label="Heading link"></a>Including relative dates</h2>
+<p dir="auto">Polls can also include relative dates! In a similar way to adding images, after using the poll builder to insert the poll you can insert dates into the poll options via the “Insert date / time” composer button:</p>
+<pre dir="auto" class="codeblock-buttons"><div class="codeblock-button-wrapper" style="inset-inline-end: 0px;"><button class="btn nohighlight copy-cmd btn-flat" aria-label="Copy code to clipboard"><svg class="fa d-icon d-icon-copy svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-copy"></use></svg></button><button class="btn nohighlight fullscreen-cmd btn-flat" aria-label="Show code in full screen"><svg class="fa d-icon d-icon-discourse-expand svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-maximize"></use></svg></button></div><code class="lang-plaintext hljs language-plaintext" data-highlighted="yes">[poll type=regular]
+* [date=2019-10-13 timezone="Europe/Paris"]
+* [date=2019-10-12 timezone="Europe/Paris"]
+* [date=2019-10-11 timezone="Europe/Paris"]
+[/poll]
+</code></pre>
+<div data-poll-name="poll_relative_dates" data-poll-type="regular" class="poll-outer"><div class="poll">
+  <div class="poll-container">
+      <ul class="options">
+      <li data-poll-option-id="eda6e8c5eefb97591a1b19e4ccf7a704">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text"><span data-date="2019-10-13" class="discourse-local-date cooked-date past" data-timezone="Europe/Paris" data-email-preview="2019-10-12T22:00:00Z UTC" dir="auto" aria-label="Shanghai Sunday, October 13, 2019 7:00 AM → Monday, October 14, 2019 7:00 AM, Los Angeles Saturday, October 12, 2019 3:00 PM → Sunday, October 13, 2019 3:00 PM" data-title="Discourse Meta Event"><svg class="fa d-icon d-icon-earth-americas svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-globe"></use></svg>
+        <span class="relative-time">October 13, 2019 (Paris)</span></span></span>
+        </button>
+      </li>
+      <li data-poll-option-id="59d9d3e48297e7d750e4e8ef708e0276">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text"><span data-date="2019-10-12" class="discourse-local-date cooked-date past" data-timezone="Europe/Paris" data-email-preview="2019-10-11T22:00:00Z UTC" dir="auto" aria-label="Shanghai Saturday, October 12, 2019 7:00 AM → Sunday, October 13, 2019 7:00 AM, Los Angeles Friday, October 11, 2019 3:00 PM → Saturday, October 12, 2019 3:00 PM" data-title="Discourse Meta Event"><svg class="fa d-icon d-icon-earth-americas svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-globe"></use></svg>
+        <span class="relative-time">October 12, 2019 (Paris)</span></span></span>
+        </button>
+      </li>
+      <li data-poll-option-id="b11177015dbf17598ee2405527478b94">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text"><span data-date="2019-10-11" class="discourse-local-date cooked-date past" data-timezone="Europe/Paris" data-email-preview="2019-10-10T22:00:00Z UTC" dir="auto" aria-label="Shanghai Friday, October 11, 2019 7:00 AM → Saturday, October 12, 2019 7:00 AM, Los Angeles Thursday, October 10, 2019 3:00 PM → Friday, October 11, 2019 3:00 PM" data-title="Discourse Meta Event"><svg class="fa d-icon d-icon-earth-americas svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-globe"></use></svg>
+        <span class="relative-time">October 11, 2019 (Paris)</span></span></span>
+        </button>
+      </li>
+</ul>
+      </div>
+  <div class="poll-info">
+  <div class="poll-info_counts">
+    <div class="poll-info_counts-count">
+      <span class="info-number">31</span>
+      <span class="info-label">voters</span>
+    </div>
+  </div>
+</div>
+  <div class="poll-buttons">
+      <button class="btn btn-default toggle-results" title="Display the poll results">
+        <svg class="fa d-icon d-icon-chart-bar svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chart-bar"></use></svg>
+        <span class="d-button-label">Results</span>
+      </button>
+    <div class="poll-buttons-dropdown">
+</div>
+  </div>
+</div></div>
+<h2 dir="auto">
+<a name="p-368654-multiple-polls-in-a-post-5" class="anchor" href="#p-368654-multiple-polls-in-a-post-5" aria-label="Heading link"></a>Multiple polls in a post</h2>
+<p dir="auto">If multiple polls are used in a single post (like this one!) each poll will need a unique name or they will not work.  When using the poll builder each extra poll will be numbered sequentially, but you can also do this manually by adding <code>name="poll_name"</code> as a parameter:</p>
+<pre dir="auto" class="codeblock-buttons"><div class="codeblock-button-wrapper" style="inset-inline-end: 0px;"><button class="btn nohighlight copy-cmd btn-flat" aria-label="Copy code to clipboard"><svg class="fa d-icon d-icon-copy svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-copy"></use></svg></button><button class="btn nohighlight fullscreen-cmd btn-flat" aria-label="Show code in full screen"><svg class="fa d-icon d-icon-discourse-expand svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-maximize"></use></svg></button></div><code class="lang-plaintext hljs language-plaintext" data-highlighted="yes">[poll name="poll_1"]
+1. option one
+2. option two
+3. option three
+[/poll]
+[poll name="poll_3" type=multiple min=2 max=3]
+- option one
+- option two
+- option three
+- option four
+[/poll]
+[poll name="dave" type=number min=2 max=10 step=2]
+[/poll]
+</code></pre>
+<h2 dir="auto">
+<a name="p-368654-manually-creating-a-poll-6" class="anchor" href="#p-368654-manually-creating-a-poll-6" aria-label="Heading link"></a>Manually creating a poll</h2>
+<p dir="auto">While the poll builder is the easiest option, it is also possible to manually create and edit polls within the composer itself.</p>
+<p dir="auto">To create a simple poll, surround a <strong>markdown</strong> list with <code>[poll]</code> and<code> [/poll]</code>:</p>
+<pre dir="auto" class="codeblock-buttons"><div class="codeblock-button-wrapper" style="inset-inline-end: 0px;"><button class="btn nohighlight copy-cmd btn-flat" aria-label="Copy code to clipboard"><svg class="fa d-icon d-icon-copy svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-copy"></use></svg></button><button class="btn nohighlight fullscreen-cmd btn-flat" aria-label="Show code in full screen"><svg class="fa d-icon d-icon-discourse-expand svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-maximize"></use></svg></button></div><code class="lang-plaintext hljs language-plaintext" data-highlighted="yes">[poll]
+* option one
+* option two
+* option three
+[/poll]
+</code></pre>
+<blockquote dir="auto">
+<p><img src="https://emoji.discourse-cdn.com/twitter/information_source.png?v=15" title=":information_source:" class="emoji" alt=":information_source:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;"> Any markdown list will work, including using hyphens <code>-</code> or numbers instead of asterisks <code>*</code>.</p>
+</blockquote>
+<p dir="auto">This will create the following result:</p>
+<div data-poll-name="poll_1" data-poll-type="regular" class="poll-outer"><div class="poll">
+  <div class="poll-container">
+      <ul class="options">
+      <li data-poll-option-id="8cfa462f3561d8351a75a30cdd59cd57">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text">option one</span>
+        </button>
+      </li>
+      <li data-poll-option-id="33cecfc96ac5d58d48e7deefd0104dd3">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text">option two</span>
+        </button>
+      </li>
+      <li data-poll-option-id="5f15a98fd99a9c4bc2d3b080f1ec52eb">
+        <button>
+              <svg class="fa d-icon d-icon-far-circle svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-circle"></use></svg>
+          <span class="option-text">option three</span>
+        </button>
+      </li>
+</ul>
+      </div>
+  <div class="poll-info">
+  <div class="poll-info_counts">
+    <div class="poll-info_counts-count">
+      <span class="info-number">68</span>
+      <span class="info-label">voters</span>
+    </div>
+  </div>
+</div>
+  <div class="poll-buttons">
+      <button class="btn btn-default toggle-results" title="Display the poll results">
+        <svg class="fa d-icon d-icon-chart-bar svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chart-bar"></use></svg>
+        <span class="d-button-label">Results</span>
+      </button>
+    <div class="poll-buttons-dropdown">
+</div>
+  </div>
+</div></div>
+<p dir="auto">To manually create more complex polls, additional parameters can be added to the poll tag. For instance:</p>
+<pre dir="auto" class="codeblock-buttons"><div class="codeblock-button-wrapper" style="inset-inline-end: 0px;"><button class="btn nohighlight copy-cmd btn-flat" aria-label="Copy code to clipboard"><svg class="fa d-icon d-icon-copy svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-copy"></use></svg></button><button class="btn nohighlight fullscreen-cmd btn-flat" aria-label="Show code in full screen"><svg class="fa d-icon d-icon-discourse-expand svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-maximize"></use></svg></button></div><code class="lang-plaintext hljs language-plaintext" data-highlighted="yes">[poll type=multiple results=on_vote min=1 max=2 public=true chartType=pie groups=trust_level_1 close=3024-12-31T00:00:00.000Z]
+# Do you like polls?
+* Yes
+* No
+* Maybe
+[/poll]
+</code></pre>
+<div data-poll-name="poll" data-poll-type="multiple" class="poll-outer pie"><div class="poll">
+  <div class="poll-container">
+    <div class="poll-title">Do you like polls?</div>
+      <div class="alert alert-danger">You need to be a member of trust_level_1 to vote in this poll.</div>
+      <ul class="options">
+      <li data-poll-option-id="277962ea3b8227e06ed3eb378fbdba0d">
+        <button>
+              <svg class="fa d-icon d-icon-far-square svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-square"></use></svg>
+          <span class="option-text">Yes</span>
+        </button>
+      </li>
+      <li data-poll-option-id="720aa6324194f0ccd395b3cd0ed76f0e">
+        <button>
+              <svg class="fa d-icon d-icon-far-square svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-square"></use></svg>
+          <span class="option-text">No</span>
+        </button>
+      </li>
+      <li data-poll-option-id="c689d17b8138e679e43895d95f372cda">
+        <button>
+              <svg class="fa d-icon d-icon-far-square svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-square"></use></svg>
+          <span class="option-text">Maybe</span>
+        </button>
+      </li>
+</ul>
+      </div>
+  <div class="poll-info">
+  <div class="poll-info_counts">
+    <div class="poll-info_counts-count">
+      <span class="info-number">23</span>
+      <span class="info-label">voters</span>
+    </div>
+  </div>
+    <ul class="poll-info_instructions">
+        <li class="multiple-help-text">
+          <svg class="fa d-icon d-icon-list-ul svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-list"></use></svg>
+          <span>Choose up to <strong>2 options</strong>.</span>
+        </li>
+        <li title="December 31, 3024 12:00 AM">
+          <svg class="fa d-icon d-icon-far-clock svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-clock"></use></svg>
+          <span>Closes in <strong>998 years</strong>.</span>
+        </li>
+        <li class="results-on-vote">
+          <svg class="fa d-icon d-icon-check svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-check"></use></svg>
+          <span>Results will be shown on <strong>vote</strong>.</span>
+        </li>
+        <li class="is-public">
+          <svg class="fa d-icon d-icon-far-eye svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-eye"></use></svg>
+          <span>Votes are <strong>public</strong>.</span>
+        </li>
+    </ul>
+</div>
+  <div class="poll-buttons">
+      <button class="btn cast-votes btn-default" disabled="" title="Cast your votes">
+        <svg class="fa d-icon d-icon-far-square svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-square"></use></svg>
+        <span class="d-button-label">Vote now!</span>
+      </button>
+    <div class="poll-buttons-dropdown">
+</div>
+  </div>
+</div></div>
+<p dir="auto">(Though not all options will make sense for all polls <img src="https://emoji.discourse-cdn.com/twitter/slight_smile.png?v=15" title=":slight_smile:" class="emoji" alt=":slight_smile:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;">)</p>
+<p dir="auto">Other available poll types include <code>type=ranked_choice</code> for Instant Run-off Voting polls, and the <code>dynamic=true</code> parameter can be added to allow options to be modified after posting.</p>
+<p dir="auto">Using the poll builder is a great way to find out the format of these additional parameters for later use.</p>
+<h2 dir="auto">
+<a name="p-368654-faqs-7" class="anchor" href="#p-368654-faqs-7" aria-label="Heading link"></a>FAQs</h2>
+<h3 dir="auto">
+<a name="p-368654-can-anyone-vote-in-a-poll-8" class="anchor" href="#p-368654-can-anyone-vote-in-a-poll-8" aria-label="Heading link"></a>Can anyone vote in a poll?</h3>
+<p dir="auto">Even with no group voting restrictions on the poll itself, users must be able to reply to the topic where the poll is created in order to participate. Users with <code>see</code> only permissions will not be able to vote.</p>
+<h3 dir="auto">
+<a name="p-368654-can-polls-be-edited-9" class="anchor" href="#p-368654-can-polls-be-edited-9" aria-label="Heading link"></a>Can polls be edited?</h3>
+<p dir="auto">All votes are cleared when a poll is edited, to ensure the poll creator can’t change the choices a user voted for. As such, by default polls can only be edited for a grace period of 5 minutes after being created.</p>
+<blockquote dir="auto">
+<p><img src="https://emoji.discourse-cdn.com/twitter/exclamation.png?v=15" title=":exclamation:" class="emoji" alt=":exclamation:" loading="lazy" width="20" height="20" style="aspect-ratio: 20 / 20;"> Votes cannot be recovered once a poll is edited and the votes are cleared</p>
+</blockquote>
+<p dir="auto">An exception to this is <strong>dynamic polls</strong> (<code>dynamic=true</code>), which allow options to be added or removed after the edit window while preserving votes on existing options.</p>
+<h3 dir="auto">
+<a name="p-368654-can-i-export-poll-data-for-further-analysis-10" class="anchor" href="#p-368654-can-i-export-poll-data-for-further-analysis-10" aria-label="Heading link"></a>Can I export poll data for further analysis?</h3>
+<p dir="auto">Staff can use the <a href="https://meta.discourse.org/t/data-explorer-plugin/32566" class="inline-onebox">Discourse Data Explorer</a> to export poll data as a <code>csv</code>, which can be imported into the data analysis program of their choice.</p><blockquote class="discourse-automation" dir="auto">
+<p>Last edited by <a class="mention" href="/u/hugh">@hugh</a> <span class="discourse-local-date cooked-date past" data-date="2024-07-29" data-email-preview="Monday, July 29, 2024 10:05 AM UTC" data-time="10:05:00" data-timezone="UTC" aria-label="Shanghai Monday, July 29, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 6:05 PM, UTC Monday, July 29, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 10:05 AM, Paris Monday, July 29, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 12:05 PM, Los Angeles Monday, July 29, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 3:05 AM" data-title="Creating and managing polls"><svg class="fa d-icon d-icon-earth-americas svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-globe"></use></svg>
+        <span class="relative-time">July 29, 2024 6:05 PM</span></span></p>
+<p>Last checked by <a class="mention" href="/u/hugh">@hugh</a> <span class="discourse-local-date cooked-date past" data-date="2024-07-02" data-email-preview="Tuesday, July 2, 2024 9:50 AM UTC" data-time="09:50:57" data-timezone="UTC" aria-label="Shanghai Tuesday, July 2, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 5:50 PM, UTC Tuesday, July 2, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 9:50 AM, Paris Tuesday, July 2, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 11:50 AM, Los Angeles Tuesday, July 2, 2024 <br /><svg class='fa d-icon d-icon-clock svg-icon fa-width-auto svg-string' width='1em' height='1em' aria-hidden='true' xmlns=&quot;http://www.w3.org/2000/svg&quot;><use href=&quot;#lc-clock&quot; /></svg> 2:50 AM" data-title="Creating and managing polls"><svg class="fa d-icon d-icon-earth-americas svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-globe"></use></svg>
+        <span class="relative-time">July 2, 2024 5:50 PM</span></span></p>
+<details id="post-cooked-html__details-77548-1-0"><summary>Check document</summary>Perform check on document: <input type="button" value="Done" class="btn btn-checked"></details>
+</blockquote><div class="cooked-selection-barrier" aria-hidden="true"><br></div></div>
+                  <section aria-label="Post actions" class="post__menu-area post-menu-area clearfix" role="group">
+  <nav class="post-controls collapsed" role="none">
+          <div class="reactions-actions-summary">
+    <div class="discourse-reactions-actions custom-reaction-used has-reactions can-toggle-reaction" id="discourse-reactions-actions-368654-left">
+        <button aria-expanded="false" aria-haspopup="dialog" aria-label="63 reactions" class="discourse-reactions-counter" id="discourse-reactions-counter-368654-left" type="button">
+    <span class="discourse-reactions-list">
+    <span class="reactions">
+        <span class="discourse-reactions-list-emoji" id="discourse-reactions-list-emoji-368654-heart">
+    <img width="20" height="20" src="https://emoji.discourse-cdn.com/twitter/heart.png?v=16" title="heart" alt="heart" class="emoji">
+</span>
+        <span class="discourse-reactions-list-emoji" id="discourse-reactions-list-emoji-368654-exploding_head">
+    <img width="20" height="20" src="https://emoji.discourse-cdn.com/twitter/exploding_head.png?v=16" title="exploding_head" alt="exploding_head" class="emoji">
+</span>
+    </span>
+</span>
+    <span aria-hidden="true" class="reactions-counter">
+      63
+    </span>
+  </button>
+</div>
+  </div>
+        <button aria-expanded="false" aria-label="This post has 1 reply" aria-pressed="false" class="btn post-action-menu__show-replies show-replies btn-icon-text btn-flat" type="button">
+<span class="d-button-label">1 Reply</span>
+<svg class="fa d-icon d-icon-chevron-down svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-chevron-down"></use></svg>
+</button>
+    <div class="actions">
+          <div class="discourse-reactions-actions-button-shim">
+  <div class="discourse-reactions-actions custom-reaction-used has-reactions can-toggle-reaction" id="discourse-reactions-actions-368654-right">
+      <div class="discourse-reactions-reaction-button" title="Please sign up or log in to like this post">
+    <button class="btn no-text btn-icon btn-toggle-reaction-like btn-flat btn-icon no-text reaction-button" title="Please sign up or log in to like this post" type="button">
+<svg class="fa d-icon d-icon-d-unliked svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-heart"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</button>
+  </div>
+    </div>
+</div>
+          <button aria-label="copy a link to this post to clipboard" class="btn no-text btn-icon post-action-menu__copy-link btn-flat" title="copy a link to this post to clipboard" type="button">
+<svg class="fa d-icon d-icon-link svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-link"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</button>
+          <button aria-label="show more" class="btn no-text btn-icon post-action-menu__show-more show-more-actions btn-flat" title="show more" type="button">
+<svg class="fa d-icon d-icon-ellipsis svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-ellipsis"></use></svg>  <span aria-hidden="true">
+      ​
+    </span>
+</button>
+    </div>
+  </nav>
+  <div class="small-user-list  who-read">
+    <span aria-atomic="true" aria-live="polite" class="small-user-list-content" role="list">
+    </span>
+  </div>
+                  </section>
+                </div>
+                <section class="post__actions post-actions">
+                </section>
+                    <div class="post-links-container">
+    <ul class="post-links">
+        <li>
+          <a class="track-link inbound" data-clicks="60" href="https://meta.discourse.org/t/is-decision-making-possible-on-discourse/178586/2">
+            <svg class="fa d-icon d-icon-link svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-link"></use></svg>
+            <span> Is Decision Making Possible on Discourse?</span>
+          </a>
+        </li>
+        <li>
+          <a class="track-link inbound" data-clicks="29" href="https://meta.discourse.org/t/poll-wont-work/198361/2">
+            <svg class="fa d-icon d-icon-link svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-link"></use></svg>
+            <span> Poll won't work?</span>
+          </a>
+        </li>
+        <li>
+          <a class="track-link inbound" data-clicks="12" href="https://meta.discourse.org/t/would-it-be-possible-to-store-voting-data-in-a-json-file/208620/4">
+            <svg class="fa d-icon d-icon-link svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-link"></use></svg>
+            <span> Would it be possible to store voting data in a json file?</span>
+          </a>
+        </li>
+        <li>
+          <a class="track-link inbound" data-clicks="9" href="https://meta.discourse.org/t/is-there-a-setting-to-prevent-old-topics-from-getting-bumped-after-n-days/179831/9">
+            <svg class="fa d-icon d-icon-link svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-link"></use></svg>
+            <span> Is there a setting to prevent old topics from getting bumped after n days?</span>
+          </a>
+        </li>
+        <li>
+          <a class="track-link inbound" data-clicks="5" href="https://meta.discourse.org/t/missing-link-to-version-history-in-wiki-posts/152510/2">
+            <svg class="fa d-icon d-icon-link svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-link"></use></svg>
+            <span> Missing link to version history in wiki posts</span>
+          </a>
+        </li>
+        <li>
+          <button class="btn btn-transparent expand-links" title="expand more links for this post" type="button">
+<span class="d-button-label">16 more</span>
+</button>
+        </li>
+    </ul>
+  </div>
+    <div class="doc-simple-mode-toggle">
+      <button class="btn btn-default doc-simple-mode-toggle__button" type="button">
+<span class="d-button-label">Show 26 comments</span>
+</button>
+    </div>
+              </div>
+            </div>
+              <div class="post__topic-map topic-map --op">
+    <section class="topic-map__contents">
+      <div class="topic-map__stats --many-stats">
+  <button aria-expanded="false" class="btn no-text fk-d-menu__trigger topic-map__views-trigger" data-identifier="topic-map__views" data-trigger="" type="button" id="ember12">
+      <span class="number">44.4k</span>
+      <span class="topic-map__stat-label">
+        views
+      </span>
+</button>
+      <button aria-expanded="false" class="btn no-text fk-d-menu__trigger topic-map__likes-trigger" data-identifier="topic-map__likes" data-trigger="" type="button" id="ember13">
+          <span class="number">119</span>
+          <span class="topic-map__stat-label">
+            likes
+          </span>
+</button>
+    <button aria-expanded="false" class="btn no-text fk-d-menu__trigger topic-map__links-trigger" data-identifier="topic-map__links" data-trigger="" type="button" id="ember14">
+        <span class="number">19</span>
+        <span class="topic-map__stat-label">
+          links
+        </span>
+</button>
+    <button aria-expanded="false" class="btn no-text fk-d-menu__trigger topic-map__users-trigger" data-identifier="topic-map__users" data-trigger="" type="button" id="ember15">
+        <span class="number">13</span>
+        <span class="topic-map__stat-label">
+          users
+        </span>
+</button>
+    <div class="topic-map__users-list --users-summary">
+  <div class="">
+    <a class="poster trigger-user-card" title="merefield" aria-label="merefield's profile" data-user-card="merefield" href="/u/merefield" tabindex="0">
+      <img alt="" width="48" height="48" src="https://sea3.discourse-cdn.com/meta/user_avatar/meta.discourse.org/merefield/48/176214_2.png" class="avatar" title="Robert">
+        <span class="post-count">5</span>
+</a>
+  </div>
+  <div class="">
+    <a class="poster trigger-user-card" title="ddsongs" aria-label="ddsongs's profile" data-user-card="ddsongs" href="/u/ddsongs" tabindex="0">
+      <img alt="" width="48" height="48" src="https://sea3.discourse-cdn.com/meta/user_avatar/meta.discourse.org/ddsongs/48/471200_2.png" class="avatar" title="ddsongs">
+        <span class="post-count">4</span>
+</a>
+  </div>
+  <div class="">
+    <a class="poster trigger-user-card" title="tallgirl123" aria-label="tallgirl123's profile" data-user-card="tallgirl123" href="/u/tallgirl123" tabindex="0">
+      <img alt="" width="48" height="48" src="https://sea3.discourse-cdn.com/meta/user_avatar/meta.discourse.org/tallgirl123/48/495558_2.png" class="avatar" title="tallgirl123">
+        <span class="post-count">2</span>
+</a>
+  </div>
+  <div class="">
+    <a class="poster trigger-user-card" title="nathank" aria-label="nathank's profile" data-user-card="nathank" href="/u/nathank" tabindex="0">
+      <img alt="" width="48" height="48" src="https://sea3.discourse-cdn.com/meta/user_avatar/meta.discourse.org/nathank/48/290039_2.png" class="avatar" title="Nathan Kershaw">
+        <span class="post-count">2</span>
+        <div class="avatar-flair avatar-flair-support-advocates rounded avatar-flair-image" style="background-image: url(https://global.discourse-cdn.com/meta/original/3X/e/4/e4038d4d9848de2eabab38e17b8bdb69da154024.svg); background-color: #FFFFFF" title="support-advocates">
+</div>
+</a>
+  </div>
+  <div class="">
+    <a class="poster trigger-user-card" title="Moin" aria-label="Moin's profile" data-user-card="Moin" href="/u/Moin" tabindex="0">
+      <img alt="" width="48" height="48" src="https://sea3.discourse-cdn.com/meta/user_avatar/meta.discourse.org/moin/48/554653_2.png" class="avatar" title="Moin">
+        <span class="post-count">2</span>
+</a>
+  </div>
+</div>
+  <div class="topic-map__buttons">
+      <div class="estimated-read-time">
+        <span> read </span>
+        <span>
+          6
+          min
+        </span>
+      </div>
+  </div>
+</div>
+    </section>
+        <section class="topic-map__additional-contents toggle-summary">
+      <button class="btn btn-icon-text btn-default ai-summarization-button" type="button">
+<svg class="fa d-icon d-icon-discourse-sparkles svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-sparkles"></use></svg>  <span class="d-button-label">Summarize</span>
+</button>
+    </section>
+              </div>
+        </article>
+        <div class="discourse-custom-ad-component --between-posts
+      ">
+    <div>
+        <a href="https://discourse.org/pricing?utm_source=meta.discourse.org&amp;utm_content=brandaware-free&amp;utm_campaign=mh2025&amp;ad_placement=between_posts" target="_blank" rel="noopener noreferrer nofollow sponsored" class="plausible-event-page=t/creating-and-managing-polls/77548 plausible-event-name=Ad+Click">
+          <span class="disclosure">
+            Ad
+          </span>
+          <span class="text-content">Did you know Discourse offers hosting? - Plans start at $0!</span>
+        </a>
+    </div>
+  </div>
+</div>
+    <div class="post-stream__bottom-boundary"></div>
+</div>
+  <div class="loading-container">
+  </div>
+              </div>
+              <div id="topic-bottom"></div>
+  <div class="loading-container">
+                  <div class="topic-timer-info">
+</div>
+  </div>
+            </section>
+          </div>
+        </div>
+              <div id="topic-footer-buttons" role="region">
+  <div class="topic-footer-main-buttons">
+    <button class="btn btn-icon-text btn-primary" type="button">
+<svg class="fa d-icon d-icon-reply svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#lc-reply"></use></svg>  <span class="d-button-label">Reply</span>
+</button>
+  </div>
+</div>
+          <br>
+          <span>
+          </span>
+          <div class="more-topics__container">
+</div>
+        <div></div>
+</div>
+  <div aria-label="User card" id="user-card" class="user-card show-badges no-bg group-undefined ember-view" role="dialog"></div>
+<div id="group-card" class="no-bg group-card show-badges ember-view"></div>
+  <div id="category-card" class="category-card ember-view"></div>
+    </div>
+      <a class="powered-by-discourse" href="https://discourse.org/powered-by" target="_blank">
+  <span class="powered-by-discourse__content">
+    <span class="powered-by-discourse__logo">
+      <svg class="fa d-icon d-icon-fab-discourse svg-icon fa-width-auto svg-string" width="1em" height="1em" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><use href="#fab-discourse"></use></svg>
+    </span>
+    <span>Powered by Discourse</span>
+  </span>
+</a>
+      <div id="reply-control" class="closed hide-preview ember-view">
+  <div class="d-resize-separator grippie" tabindex="0" aria-label="Resize composer" aria-orientation="horizontal" data-resize-axis="vertical" role="separator" data-pointer-drag="none" aria-valuemax="848" aria-valuemin="0" aria-valuenow="0"></div>
+</div>
+  </div>
+    <div class="custom-footer-content">
+</div>
+    <div class="below-footer-outlet chat-drawer-outlet">
+    <div class="chat-drawer-outlet-container">
+    </div>
+  </div>
+  <div class="modal-container"></div>
+</div>
+<div id="d-menu-portals"></div>
+<div id="d-tooltip-portals"></div>
+<section class="fk-d-toasts">
+</section>
+<div class="sr-only" id="a11y-announcements-polite">
+    <div aria-atomic="true" aria-live="polite" role="status"></div>
+</div>
+<div class="sr-only" id="a11y-announcements-assertive">
+    <div aria-atomic="true" aria-live="assertive" role="alert"></div>
+</div></section>
+      <form id="hidden-login-form" method="post" action="/login" style="display: none;">
+        <input name="username" type="text" id="signin_username">
+        <input name="password" type="password" id="signin_password">
+        <input name="redirect" type="hidden">
+        <input type="submit" id="signin-button" value="Log In">
+      </form>
+</body></html>
