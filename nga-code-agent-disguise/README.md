@@ -2,7 +2,7 @@
 
 # NGA Code Agent Disguise
 
-A Tampermonkey script that shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session (or, with `theme reddit` / `theme lobsters`, an old.reddit or lobste.rs front page): a project sidebar, a conversation in the main pane, and a composer along the bottom.
+A Tampermonkey script that shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session, or as old.reddit, lobste.rs, or Hacker News: a project sidebar, a conversation in the main pane, and a composer along the bottom. The Claude theme is unchanged.
 
 ## Install
 
@@ -15,13 +15,17 @@ The script file moved from the repository root into this folder. The old install
 
 ## Themes
 
-There are three styles: `claude`, `reddit`, and `lobsters`. Each has a light and a dark look. Switch with `/theme`, `/claude`, `/reddit`, `/lobsters`, `/dark`, or `/light`, or use the control in the status bar. The cycle is claude-dark, claude-light, reddit-light, reddit-dark, lobsters-light, lobsters-dark. A saved `codex` style is read as `claude` (the mode is kept).
+There are four styles: `claude`, `reddit`, `lobsters`, and `hn`. Each has a light and a dark look. Switch with `/theme`, `/claude`, `/reddit`, `/lobsters`, `/hn`, `/dark`, or `/light`, the status bar, or the bottom-right chip. `Alt+Shift+K` cycles the theme. `Alt+Shift+N` toggles light and dark. The cycle is claude-dark, claude-light, reddit-light, reddit-dark, lobsters-light, lobsters-dark, hn-light, hn-dark. A saved `codex` style is read as `claude` (the mode is kept).
 
-`reddit` looks like old.reddit. `lobsters` looks like lobste.rs. In both, the logo (and, in reddit, an `nga` link) goes to the NGA home, and the board name goes to that board's home. A board page also has a bar of that board's sub-boards. A thread page keeps the home and board links and hides the sub-board bar. Post body text is 14px in reddit and 16px in lobsters. Titles and the rest of the chrome are unchanged.
+`reddit` looks like old.reddit (blue header, rank, vote arrows, `sorted by: ▾`). `lobsters` looks like lobste.rs (red mark, tag, `sort:` links, boxed comments). `hn` looks like Hacker News (orange bar, rank, `N points by … | N comments`, 40px comment indent). In all three, the logo goes to the NGA home, and the board name goes to that board's home. A board page also lists that board's sub-boards. A thread page keeps the home and board links. Post body text is 14px in reddit and 16px in lobsters. The header shows the signed-in name when the page has one, or `login`. `` ` ``, the chip's Stock page item, or the header's stock link shows the real NGA page. Pages that are not the index, a board, or a thread (noti, favorites, the post form, nuke) show the stock page on their own.
 
 ![Board listing, reddit theme](docs/screenshots/board-reddit-light.png)
 
 ![Board listing, lobsters theme](docs/screenshots/board-lobsters-light.png)
+
+![Board listing, Hacker News theme](docs/screenshots/board-hn-light.png)
+
+![Thread, Hacker News dark](docs/screenshots/thread-hn-dark.png)
 
 ## How it reads
 
@@ -50,6 +54,8 @@ NGA itself prints `UID:` for an author it has not named on this account. That la
 | Key | Action |
 | --- | --- |
 | `` ` `` | Toggle the disguise, outside text fields |
+| `Alt+Shift+K` | Cycle the theme |
+| `Alt+Shift+N` | Toggle light and dark |
 | `Esc` | Close help or a draft. Otherwise cover the viewport with the code-review editor. `Esc` returns. |
 | `Ctrl+[` | Leave the command line |
 | `Tab` | Complete a command |
@@ -88,7 +94,7 @@ user [uid|name]            uid, location, floors on this page, profile link
 whoami
 noti                       notification links from the page, or the noti screen
 img · expand · vim · autopage · compact · pause
-theme · claude · reddit · lobsters · dark · light · togglekey <key>
+theme · claude · reddit · lobsters · hn · dark · light · togglekey <key>
 y · n · edit               send, cancel, or revise the pending preview
 clear · exit · version · pwd
 ```
@@ -105,4 +111,4 @@ npm test          # NGA jsdom suites, plus the other scripts' tests
 npm run shots     # Playwright screenshots against the dumps, written to /workspace/nga-dev-shots
 ```
 
-`npm test` uses jsdom and `tests/fixtures/`. It does not contact NGA. `tests/dumps.test.js` skips when `/workspace/nga-dom` is absent. The current version is 4.4.2; [CHANGELOG.md](CHANGELOG.md) has the full history, including the reddit and lobsters themes, the board navigation bar, and board names on the home picker. GBK decoding, the favorites cache, page-first names, `debug names`, the Esc cover, the slash menu, quotes, floors, pids, images, and OP mode were checked on live `bbs.nga.cn`. Writes still wait for `y` and use the form already on the page.
+`npm test` uses jsdom and `tests/fixtures/`. It does not contact NGA. `tests/dumps.test.js` skips when `/workspace/nga-dom` is absent. The current version is 4.5.0; [CHANGELOG.md](CHANGELOG.md) has the full history, including the reddit, lobsters and Hacker News themes, the switcher chip, the board navigation bar, and board names on the home picker. GBK decoding, the favorites cache, page-first names, `debug names`, the Esc cover, the slash menu, quotes, floors, pids, images, and OP mode were checked on live `bbs.nga.cn`. Writes still wait for `y` and use the form already on the page.

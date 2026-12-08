@@ -2,6 +2,27 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.5.0 — 2026-12-08
+
+### Added
+
+- **Hacker News** is a fourth style, light and dark, after lobsters in the theme cycle. `/hn` (or `theme hn`) selects it. A board is a ranked list (`N points by author | N comments`); a thread is the story plus a comment tree indented 40px per level. Reply, quote and save still go through the confirm step.
+- **Switcher chip** (bottom-right): theme (Claude, old.reddit, lobste.rs, Hacker News), light/dark, rebuilt view or stock page, and auto-load. `Alt+Shift+K` cycles the theme. `Alt+Shift+N` toggles light and dark. `` ` `` still shows the stock page. Slash commands and the status bar keep working.
+- **old.reddit sort** is a `sorted by: ▾` menu (hot / new, or best / new on a thread). lobste.rs and Hacker News use `sort:` text links. The old hot/new/rising/top tabs and Active/Recent tabs stay.
+- Vote arrows are drawn as triangles, lobste.rs comments sit in a bordered box with a solid thread line, and each rebuilt header shows the signed-in name or `login` plus a stock-page link.
+
+### Fixed
+
+- **Chip label** no longer shows a past state. The saved on/off, theme and light/dark settings are shared by every NGA tab, so a tab reads them again when it is looked at (focus or visible) and redraws when they changed.
+- **Auto-load** after a failure pauses instead of hammering. HTTP 429 waits for `Retry-After` or 30s; any other HTTP or network error waits 15s. Retry, `loadNextPage`, or choosing "Auto-load more" again while it is already on tries immediately.
+- **Login** is not remembered when the header has no name yet. Only a found name sticks; "nobody" is read again, and the view is drawn again when the answer changes. A page that stays logged out is not redrawn for that.
+- **Pages that are not rebuilt** (nuke, the favorites list, the post form, noti, anything that is not the index, a board, or a thread) show the stock NGA page. The chip stays, and says "stock page".
+
+### Performance
+
+- List rows and comment floors that are off screen are skipped by the browser (`content-visibility: auto`) in the reddit, lobsters and Hacker News views.
+- The status-bar clock no longer rebuilds the whole tree every 30 seconds. It updates the time text, and redraws only when the signed-in name appears or disappears.
+
 ## 4.4.2 — 2026-12-07
 
 ### Fixed: reddit and lobsters comment trees hanging a reply under the wrong floor

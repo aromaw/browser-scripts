@@ -14,6 +14,6 @@ test('the NGA script lives in its own folder and publishes the new update URL', 
     assert.match(source, new RegExp('@updateURL\\s+' + newUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.match(source, new RegExp('@downloadURL\\s+' + newUrl.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.equal(source.includes(oldUrl), false);
-    assert.match(source, /@version\s+4\.4\.2/);
-    assert.match(source, /const VERSION = '4\.4\.2'/);
+    assert.match(source, /@version\s+4\.5\.0/);
+    assert.match(source, /const VERSION = '4\.5\.0'/);
 });

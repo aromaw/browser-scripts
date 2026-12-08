@@ -1,0 +1,267 @@
+const { test } = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const { JSDOM } = require('jsdom');
+
+const source = fs.readFileSync(path.join(__dirname, '..', 'nga-code-agent-disguise', 'nga-code-agent-disguise.user.js'), 'utf8');
+const listHtml = fs.readFileSync(path.join(__dirname, 'fixtures', 'thread-list.html'), 'utf8');
+
+const boardHtml = `<!doctype html><html><head><title>Board - NGA</title></head><body>
+<div id="m_nav"><a class="nav_root" href="/">NGA</a><a class="nav_link" href="/thread.php?fid=-7">Hardware</a></div>
+<div id="sub_forums"><a href="/thread.php?fid=570&amp;ff=-7">Deals</a></div>
+<div id="m_threads"><table><tr class="topicrow">
+<td class="c1"><a class="replies" href="/read.php?tid=1001">63</a></td>
+<td class="c2"><a class="topic" href="/read.php?tid=1001">A popular thread</a></td>
+<td class="c3"><a class="author" href="/nuke.php?func=ucp&amp;uid=101">Alice</a><span class="postdate" title="26-11-12 01:37">2026-11-12 01:37</span></td>
+</tr></table></div>
+<div id="m_pbtnbtm"><a href="/thread.php?fid=-7&amp;page=2">下一页</a></div>
+</body></html>`;
+
+const threadHtml = `<!doctype html><html><head><title>Weekend - NGA</title></head><body>
+<div id="m_nav"><a class="nav_root" href="/">NGA</a><a class="nav_link" href="/thread.php?fid=-7">Hardware</a></div>
+<div id="m_posts">
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=101" id="postauthor0" class="author">Alice</a></td>
+<td class="c2" id="postcontainer0"><a name="l0"></a>
+<div class="postInfo"><span id="postdate0">2026-11-29 15:18</span></div>
+<div class="postcontent" id="postcontent0">opening thought</div></td></tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=303" id="postauthor1" class="author">Bob</a></td>
+<td class="c2" id="postcontainer1"><a name="l1"></a>
+<div class="postInfo"><span id="postdate1">2026-11-29 16:02</span></div>
+<div class="postcontent" id="postcontent1"><div class="quote"><a href="nuke.php?func=ucp&amp;uid=101" class="userlink">Alice</a> <span class="xtxt silver">2026-11-29 15:18</span><br>opening thought</div>a reply</div>
+</td></tr></table>
+</div>
+<div id="m_pbtnbtm"><a href="/read.php?tid=9&amp;page=2">下一页(2)</a></div>
+</body></html>`;
+
+function load(html, url, values = {}) {
+    const dom = new JSDOM(html, { url, pretendToBeVisual: true, runScripts: 'dangerously' });
+    const { window } = dom;
+    const gm = { cad_autopage: false, ...values };
+    window.GM_getValue = (key, fallback) => (Object.prototype.hasOwnProperty.call(gm, key) ? gm[key] : fallback);
+    window.GM_setValue = (key, value) => { gm[key] = value; };
+    window.GM_addStyle = (css) => {
+        const style = window.document.createElement('style');
+        style.textContent = css;
+        (window.document.head || window.document.documentElement).appendChild(style);
+    };
+    window.__CAD_TEST = true;
+    if (typeof window.TextDecoder !== 'function') window.TextDecoder = TextDecoder;
+    if (typeof window.TextEncoder !== 'function') window.TextEncoder = TextEncoder;
+    window.fetch = async () => { throw new Error('unexpected fetch'); };
+    const script = window.document.createElement('script');
+    script.textContent = source;
+    window.document.documentElement.appendChild(script);
+    if (!window.__cad) throw new Error('script did not export test hooks');
+    return { window, gm, cad: window.__cad, document: window.document };
+}
+
+function keydown(window, init, target) {
+    const event = new window.KeyboardEvent('keydown', { bubbles: true, cancelable: true, ...init });
+    (target || window.document.body).dispatchEvent(event);
+    return event;
+}
+
+test('the stylesheet skips off-screen reddit, lobsters and HN rows', () => {
+    assert.match(source, /\.cad-rd-row, \.cad-rd-comment, \.cad-lb-story, \.cad-lb-comment, \.cad-hn-row, \.cad-hn-com \{\s*content-visibility:auto/);
+    assert.match(source, /const VERSION = '4\.5\.0'/);
+});
+
+test('HN is in the cycle, /hn, the status bar and both list and thread', async () => {
+    const board = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'lobsters', cad_mode: 'dark', cad_autopage: false });
+    board.cad.boot();
+    await board.cad.runCmd('hn');
+    assert.equal(board.gm.cad_style, 'hn');
+    assert.equal(board.gm.cad_mode, 'light');
+    const root = board.document.querySelector('#cad__root');
+    assert.match(root.className, /cad-hn cad-light/);
+    assert.equal(board.document.title, 'Hacker News');
+    assert.equal(root.querySelector('.cad-hn-logo').getAttribute('href'), '/');
+    assert.equal(root.querySelector('.cad-hn-logo').textContent, 'Y');
+    assert.equal(root.querySelector('a.cad-hn-board').getAttribute('href'), '/thread.php?fid=-7');
+    assert.equal(root.querySelector('a.cad-hn-board').textContent, 'Hardware');
+    const sub = [...root.querySelectorAll('.cad-hn-nav a')].find(a => a.textContent === 'Deals');
+    assert.equal(sub.getAttribute('href'), '/thread.php?fid=570&ff=-7');
+    assert.match(root.querySelector('.cad-hn-sort').textContent, /sort:/);
+    assert.match(root.querySelector('.cad-hn-sort').textContent, /active/);
+    const row = root.querySelector('.cad-hn-row');
+    assert.equal(row.querySelector('.cad-hn-rank').textContent, '1.');
+    assert.equal(row.querySelector('.cad-hn-title').textContent, 'A popular thread');
+    assert.match(row.querySelector('.cad-hn-sub').textContent, /63 points/);
+    assert.match(row.querySelector('.cad-hn-sub').textContent, /Alice/);
+    assert.match(root.querySelector('.cad-statusbar').textContent, /hn/);
+    assert.equal(root.querySelector('.cad-side') && board.window.getComputedStyle(root.querySelector('.cad-side')).display, 'none');
+    const sheet = board.window.getComputedStyle(root);
+    assert.equal(sheet.getPropertyValue('--hn-head').trim(), '#ff6600');
+    assert.equal(sheet.getPropertyValue('--hn-sheet').trim(), '#f6f6ef');
+
+    await board.cad.runCmd('dark');
+    const dark = board.window.getComputedStyle(board.document.querySelector('#cad__root'));
+    assert.equal(dark.getPropertyValue('--hn-title').trim(), '#ececec');
+    assert.equal(dark.getPropertyValue('--hn-sheet').trim(), '#1d1d1b');
+    assert.equal(dark.getPropertyValue('--bg').trim(), '#121211');
+
+    const thread = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'hn', cad_mode: 'dark', cad_autopage: false });
+    thread.cad.boot();
+    const doc = thread.document;
+    assert.match(doc.querySelector('.cad-hn-fat .cad-hn-title').textContent, /Weekend/);
+    assert.match(doc.querySelector('.cad-hn-text').textContent, /opening thought/);
+    assert.equal(thread.window.getComputedStyle(doc.querySelector('.cad-hn-text .cad-text')).fontSize, '10pt');
+    const reply = doc.querySelector('#cad-floor-1');
+    assert.ok(reply);
+    assert.equal(reply.closest('.cad-hn-nested'), null);
+    assert.equal(reply.querySelector('.cad-qline'), null);
+    assert.match(reply.querySelector('.cad-qref').textContent, /quoted #0/);
+    assert.match(reply.querySelector('.cad-text').textContent, /a reply/);
+    reply.querySelector('.cad-quote').click();
+    assert.equal(thread.cad.getPending().phase, 'compose');
+    assert.equal(thread.cad.getPending().quote.floor, 1);
+    assert.equal(thread.cad.getPending().kind !== 'sent', true);
+});
+
+test('claude is unchanged when HN is added', () => {
+    const page = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'claude', cad_mode: 'dark', cad_autopage: false });
+    page.cad.boot();
+    const root = page.document.querySelector('#cad__root');
+    assert.match(root.className, /cad-claude cad-dark/);
+    assert.ok(root.querySelector('.cad-post'));
+    assert.equal(root.querySelector('.cad-hn-row'), null);
+    assert.equal(root.querySelector('.cad-rd-row'), null);
+    assert.match(root.querySelector('.cad-topbar').textContent, /Weekend/);
+});
+
+test('the chip, Alt+Shift+K, Alt+Shift+N and backtick switch without dropping slash commands', async () => {
+    const page = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'claude', cad_mode: 'dark', cad_autopage: false });
+    page.cad.boot();
+    const chip = page.document.querySelector('#cad__chip .cad-chip-btn');
+    assert.equal(chip.textContent, 'claude · dark');
+    keydown(page.window, { key: 'K', code: 'KeyK', altKey: true, shiftKey: true });
+    assert.equal(page.gm.cad_style, 'claude');
+    assert.equal(page.gm.cad_mode, 'light');
+    keydown(page.window, { key: 'N', code: 'KeyN', altKey: true, shiftKey: true });
+    assert.equal(page.gm.cad_mode, 'dark');
+    const area = page.document.querySelector('.cad-real');
+    const typed = keydown(page.window, { key: 'K', code: 'KeyK', altKey: true, shiftKey: true }, area);
+    assert.equal(typed.defaultPrevented, false);
+    assert.equal(page.gm.cad_style, 'claude');
+    keydown(page.window, { key: '`', code: 'Backquote' });
+    assert.equal(page.gm.cad_on, false);
+    assert.equal(page.document.documentElement.classList.contains('cad-on'), false);
+    assert.match(page.document.querySelector('#cad__chip .cad-chip-btn').textContent, /stock/);
+    await page.cad.runCmd('reddit');
+    assert.equal(page.gm.cad_style, 'reddit');
+    page.cad.boot();
+    assert.match(page.document.querySelector('#cad__root').className, /cad-reddit/);
+});
+
+test('a tab re-reads the shared theme when it is focused, and login is not cached as logged out', () => {
+    const page = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    page.cad.boot();
+    assert.match(page.document.querySelector('.cad-login, .cad-rd-me').textContent, /login/);
+    page.gm.cad_style = 'hn';
+    page.gm.cad_mode = 'dark';
+    page.window.dispatchEvent(new page.window.Event('focus'));
+    const root = page.document.querySelector('#cad__root');
+    assert.match(root.className, /cad-hn/);
+    assert.match(root.className, /cad-dark/);
+    assert.match(page.document.querySelector('#cad__chip .cad-chip-btn').textContent, /^hn · dark/);
+
+    const name = page.document.createElement('span');
+    name.id = 'user_name';
+    name.textContent = 'Alice';
+    page.document.body.appendChild(name);
+    page.window.dispatchEvent(new page.window.Event('focus'));
+    assert.equal(page.document.querySelector('.cad-hn-me').textContent, 'Alice');
+    name.textContent = '登录';
+    page.window.dispatchEvent(new page.window.Event('focus'));
+    assert.equal(page.document.querySelector('.cad-hn-me'), null);
+    assert.match(page.document.querySelector('.cad-login').textContent, /login/);
+});
+
+test('pages that are not a board, thread or the index show the stock page', () => {
+    const idle = load('<!doctype html><html><body><p>noti</p></body></html>', 'https://bbs.nga.cn/nuke.php?func=noti', { cad_on: true, cad_style: 'claude' });
+    idle.cad.boot();
+    assert.equal(idle.cad.isRebuiltRoute(), false);
+    assert.equal(idle.document.documentElement.classList.contains('cad-on'), false);
+    assert.match(idle.document.querySelector('#cad__chip .cad-chip-btn').textContent, /stock page/);
+    assert.match(idle.document.querySelector('#cad__root').textContent, /board fid <fid>/);
+
+    const favor = load(listHtml, 'https://bbs.nga.cn/thread.php?favor=1', { cad_on: true });
+    assert.equal(favor.cad.isRebuiltRoute(), false);
+
+    const thread = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_style: 'hn', cad_autopage: false });
+    thread.cad.boot();
+    assert.equal(thread.document.documentElement.classList.contains('cad-on'), true);
+});
+
+test('a failed auto-load pauses, and a manual retry does not wait', async () => {
+    const page = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'reddit', cad_autopage: true });
+    const fetches = [];
+    let status = 500;
+    let retryAfter = '';
+    page.window.fetch = async (input) => {
+        const href = String(input && input.url ? input.url : input);
+        if (href.includes('nuke.php')) {
+            return { ok: true, status: 200, headers: { get: () => 'application/json' }, arrayBuffer: async () => new TextEncoder().encode('{}').buffer };
+        }
+        fetches.push(href);
+        return {
+            ok: false,
+            status,
+            headers: { get: (name) => (name === 'retry-after' ? retryAfter : 'text/html') },
+            arrayBuffer: async () => new TextEncoder().encode('').buffer,
+        };
+    };
+    const realNow = Date.now;
+    let now = realNow();
+    page.window.Date.now = () => now;
+    page.cad.boot();
+    await new Promise(r => setTimeout(r, 400));
+    assert.equal(fetches.length, 1);
+    assert.equal(page.cad.getAutoPage().error, true);
+    assert.ok(page.cad.getAutoPage().holdUntil - now >= 14000);
+    page.cad.maybeAutoLoad();
+    page.cad.maybeAutoLoad();
+    assert.equal(fetches.length, 1, 'auto-load does not retry during the pause');
+    status = 200;
+    page.window.fetch = async (input) => {
+        const href = String(input && input.url ? input.url : input);
+        fetches.push(href);
+        return {
+            ok: true,
+            status: 200,
+            headers: { get: () => 'text/html' },
+            arrayBuffer: async () => new TextEncoder().encode(threadHtml.replace('page=1', 'page=2')).buffer,
+        };
+    };
+    [...page.document.querySelectorAll('button')].find(b => b.textContent.trim() === 'Retry').click();
+    await new Promise(r => setTimeout(r, 200));
+    assert.equal(fetches.length, 2, 'Retry runs at once');
+
+    const limited = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_autopage: true });
+    const hits = [];
+    limited.window.fetch = async (input) => {
+        const href = String(input && input.url ? input.url : input);
+        if (href.includes('nuke.php')) {
+            return { ok: true, status: 200, headers: { get: () => 'application/json' }, arrayBuffer: async () => new TextEncoder().encode('{}').buffer };
+        }
+        hits.push(href);
+        return { ok: false, status: 429, headers: { get: (name) => (name === 'retry-after' ? '30' : '') }, arrayBuffer: async () => new TextEncoder().encode('').buffer };
+    };
+    let t = realNow();
+    limited.window.Date.now = () => t;
+    limited.cad.boot();
+    await new Promise(r => setTimeout(r, 300));
+    assert.equal(hits.length, 1);
+    const hold = limited.cad.getAutoPage().holdUntil - t;
+    assert.ok(hold >= 29000 && hold <= 31000, '429 waits about 30s, got ' + hold);
+    t += 16000;
+    limited.cad.maybeAutoLoad();
+    assert.equal(hits.length, 1);
+    t += 20000;
+    limited.cad.maybeAutoLoad();
+    await new Promise(r => setTimeout(r, 50));
+    assert.equal(hits.length, 2);
+});

@@ -1676,8 +1676,8 @@ test('the codex theme is gone, and a saved codex setting falls back to claude wi
     const cyc = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'codex', cad_mode: 'dark', cad_autopage: false });
     cyc.cad.boot();
     const seen = [];
-    for (let i = 0; i < 6; i++) { await cyc.cad.runCmd('theme'); seen.push(cyc.gm.cad_style + '-' + cyc.gm.cad_mode); }
-    assert.equal(seen.join(','), 'claude-light,reddit-light,reddit-dark,lobsters-light,lobsters-dark,claude-dark');
+    for (let i = 0; i < 8; i++) { await cyc.cad.runCmd('theme'); seen.push(cyc.gm.cad_style + '-' + cyc.gm.cad_mode); }
+    assert.equal(seen.join(','), 'claude-light,reddit-light,reddit-dark,lobsters-light,lobsters-dark,hn-light,hn-dark,claude-dark');
     assert.equal(seen.some(x => /codex/.test(x)), false);
 });
 
