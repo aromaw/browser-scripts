@@ -1491,7 +1491,7 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     assert.equal(switched.gm.cad_style, 'claude');
 
     assert.equal(switched.cad.subredditName('Hardware', '-7'), 'r/hardware');
-    assert.equal(switched.cad.subredditName('网事杂谈', '-7'), 'r/-7');
+    assert.equal(switched.cad.subredditName('网事杂谈', '-7'), '网事杂谈');
     assert.match(switched.cad.agoLabel('2026-11-29 15:18'), /ago$/);
 
     const board = load(liveBoard, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
@@ -1501,7 +1501,7 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     assert.match(root.querySelector('.cad-rd-logo').textContent, /reddit/);
     assert.equal(root.querySelector('.cad-rd-logo').tagName, 'A');
     assert.equal(root.querySelector('.cad-rd-logo').getAttribute('href'), '/');
-    assert.equal(root.querySelector('.cad-rd-sub').textContent, 'r/-7');
+    assert.equal(root.querySelector('.cad-rd-sub').textContent, '网事杂谈');
     assert.equal(root.querySelector('a.cad-rd-sub').getAttribute('href'), '/thread.php?fid=-7');
     const sr = root.querySelector('.cad-rd-srbar');
     assert.ok(sr);
@@ -1526,7 +1526,7 @@ test('reddit is a saved theme and renders a listing and a comments page', async 
     const title = row.querySelector('a.cad-rd-title');
     assert.equal(title.textContent, 'A popular thread');
     assert.match(title.getAttribute('href'), /tid=1001/);
-    assert.match(row.querySelector('.cad-rd-tag').textContent, /submitted .+ by Alice to r\/-7/);
+    assert.match(row.querySelector('.cad-rd-tag').textContent, /submitted .+ by Alice to 网事杂谈/);
     assert.equal(row.querySelector('.cad-rd-tag').textContent.includes('some time ago'), false);
     assert.match(row.querySelector('.cad-rd-tag').textContent, /submitted .+ ago by Alice/);
     assert.match(row.querySelector('.cad-rd-links').textContent, /63 comments/);

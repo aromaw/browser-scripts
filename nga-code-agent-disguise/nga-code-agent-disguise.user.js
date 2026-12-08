@@ -653,7 +653,7 @@
     .cad-hn-more { padding:8px 6px 8px 54px; }
     .cad-hn-more button { background:none; border:0; padding:0; font:inherit; color:var(--text); cursor:pointer; }
     .cad-hn-foot { border-top:2px solid var(--accent); margin:10px 8px 0; padding:10px 0 4px; text-align:center; font-size:8pt; color:var(--hn-meta); }
-    .cad-hn .cad-qline { border:0; border-left:2px solid var(--border); border-radius:0; background:transparent; margin:4px 0; padding:0 0 0 8px; color:var(--hn-meta); font-size:9pt; }
+    .cad-hn .cad-qline { display:block; border:0; border-left:2px solid var(--border); border-radius:0; background:transparent; margin:4px 0; padding:0 0 0 8px; color:var(--hn-meta); font-size:9pt; white-space:pre-wrap; }
     .cad-hn .cad-statusbar { background:var(--hn-sheet); border-top:1px solid var(--border); }
     @media (max-width:760px) {
         .cad-hn-main { width:100%; margin-top:0; }
@@ -827,6 +827,7 @@
     let sideOpen = false;
     let homeForced = false;
     let homeQuery = '';
+    let homeWaitSince = 0;
     let homeFocused = false;
     let gTs = 0;
     let autoPageLoading = false;
@@ -1127,18 +1128,90 @@
         return 'page ' + cur + (max >= cur ? ' of ' + max : '') + (extra ? ' +' + extra : '');
     }
 
-    function currentUser() {
-        // Header-only. A thread is full of profile links, and the first one is not the viewer.
-        const sels = ['#user_name', '#nickname', 'a.userlink', '#ngainfobar a[href*="func=ucp"]', '#header a[href*="func=ucp"]'];
+    function isLoginLabel(name) {
+        return /^(\u767b\u5f55|\u767b\u5165|\u6ce8\u518c|login|sign\s*in|sign\s*up)$/i.test(tidyName(name));
+    }
+
+    function cookieValue(name) {
+        const m = String((document && document.cookie) || '').match(new RegExp('(?:^|;\\s*)' + name + '=([^;]*)'));
+        if (!m) return '';
+        try { return decodeURIComponent(m[1]); } catch (err) { return m[1]; }
+    }
+
+    function jsString(raw) {
+        const s = String(raw || '').trim();
+        if (s.length < 2) return '';
+        const q = s[0];
+        if ((q !== '"' && q !== "'") || s[s.length - 1] !== q) return tidyName(s);
+        try { return tidyName(JSON.parse(q === "'" ? '"' + s.slice(1, -1).replace(/"/g, '\\"') + '"' : s)); }
+        catch (err) { return tidyName(s.slice(1, -1)); }
+    }
+
+    function usableUserName(name) {
+        const n = tidyName(name);
+        if (!n || isLoginLabel(n) || isUidLabel(n)) return '';
+        return n;
+    }
+
+    // Who is logged in. A thread is full of other people's profile links, so a
+    // bare userlink is never the viewer. The name is read again every time:
+    // an empty answer is not remembered, because the header and the inline
+    // script often arrive after the first paint.
+    function currentUid() {
+        for (const src of scriptTexts(document)) {
+            const m = src.match(/__CURRENT_UID\s*[:=]\s*['"]?(\d+)/);
+            if (m && m[1] !== '0') return m[1];
+        }
+        const cookie = cookieValue('ngaPassportUid');
+        if (/^\d+$/.test(cookie) && cookie !== '0') return cookie;
+        return '';
+    }
+
+    function currentNameFromScripts(uid) {
+        const named = [
+            /__CURRENT_UNAME\s*[:=]\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/,
+            /__CURRENT_USERNAME\s*[:=]\s*("(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*')/,
+            /__CURRENT_USER(?:NAME)?\s*[:=]\s*\{[^}]{0,500}?["']username["']\s*:\s*("(?:\\.|[^"\\])*")/,
+        ];
+        for (const src of scriptTexts(document)) {
+            for (const re of named) {
+                const m = src.match(re);
+                const n = m && usableUserName(jsString(m[1]));
+                if (n) return n;
+            }
+        }
+        if (!uid) return '';
+        const map = parseUserInfoMap(document);
+        return usableUserName(map[uid]) || '';
+    }
+
+    function currentNameFromDom(uid) {
+        const sels = [
+            '#user_name', '#nickname', '.nav_uname', '.uname',
+            '#ngainfobar a[href*="func=ucp"]', '#header a[href*="func=ucp"]',
+            '#toptop a[href*="uid="]', '#mainmenu a[href*="uid="]',
+            '#userinfo a[href*="uid="]', 'a.nav_user', '[data-username]',
+        ];
         for (const sel of sels) {
-            const name = tidyName(text(document.querySelector(sel)));
-            if (!name) continue;
-            // NGA's logged-out header uses these labels.
-            if (/^(\u767b\u5f55|\u767b\u5165|login|sign in)$/i.test(name)) continue;
-            if (isUidLabel(name)) continue;
-            return name;
+            const el = document.querySelector(sel);
+            if (!el) continue;
+            const attr = el.getAttribute && el.getAttribute('data-username');
+            const n = usableUserName(attr || text(el));
+            if (n) return n;
+        }
+        if (!uid) return '';
+        const links = document.querySelectorAll('a[href*="uid=' + uid + '"]');
+        for (const a of links) {
+            if (a.closest && a.closest('#m_posts, #m_threads, .postbox, .forumbox.postbox, #cad__root')) continue;
+            const n = usableUserName(a.textContent);
+            if (n) return n;
         }
         return '';
+    }
+
+    function currentUser() {
+        const uid = currentUid();
+        return currentNameFromDom(uid) || currentNameFromScripts(uid) || '';
     }
 
     /* ================= extract ================= */
@@ -1219,7 +1292,7 @@
     function contentText(node) {
         if (!node) return { text: '', imgs: [] };
         const clone = node.cloneNode(true);
-        clone.querySelectorAll('.quote').forEach(q => q.remove());
+        quoteElements(clone).forEach(q => q.remove());
         stripInlineReplyChrome(clone);
         const imgs = [];
         clone.querySelectorAll('img').forEach(i => {
@@ -1777,12 +1850,18 @@
         return displayName(name, id);
     }
 
-    // r/<latin slug> when the board name has one, otherwise r/<fid>.
+    // A Latin board name is r/slug, the way old.reddit writes a subreddit.
+    // Anything else (Chinese names, names that would collapse to nothing) is
+    // shown as itself. The fid is only the fallback when no name is known.
     function subredditName(board, fid) {
-        const ascii = tidyName(board || '').toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 21);
-        if (ascii.length >= 3) return 'r/' + ascii;
+        const raw = tidyName(board || '');
+        const ascii = raw.toLowerCase().replace(/[^a-z0-9]+/g, '').slice(0, 21);
+        if (ascii.length >= 3 && !/[\u4e00-\u9fff]/.test(raw)) return 'r/' + ascii;
+        if (raw && !isFidLabel(raw, fid)) return raw;
+        const known = knownBoardName(fid);
+        if (known) return known;
         const id = String(fid || '').trim();
-        return 'r/' + (id || 'nga');
+        return id ? ('r/' + id) : 'nga';
     }
 
     // Prefer a YYYY-MM-DD value (from topicArg unix times). Live board cells
@@ -1998,15 +2077,27 @@
         return { depth: 0, text: '', author, time, uid, pid: pidFromNode(content) };
     }
 
+    function isQuoteEl(el) {
+        if (!el || el.nodeType !== 1) return false;
+        if (el.tagName === 'BLOCKQUOTE') return true;
+        const cls = typeof el.className === 'string' ? el.className : '';
+        return /(?:^|\s)(quote\d*|ubb_quote|ubbcode_quote|ap_quote|block_quote|post_quote|nga_quote|quote_content|quote_body)(?:\s|$)/i.test(cls);
+    }
+
+    function quoteElements(root) {
+        if (!root || !root.querySelectorAll) return [];
+        return [...root.querySelectorAll('blockquote, [class*="quote"]')].filter(isQuoteEl);
+    }
+
     function parseQuoteNode(q) {
         let depth = 0;
         let n = q.parentElement;
         while (n) {
-            if (n.classList && n.classList.contains('quote')) depth++;
+            if (isQuoteEl(n)) depth++;
             n = n.parentElement;
         }
         const clone = q.cloneNode(true);
-        clone.querySelectorAll('.quote').forEach(x => x.remove());
+        quoteElements(clone).forEach(x => x.remove());
         const uidLink = clone.querySelector('a[href*="uid="], a.userlink');
         const uid = uidLink ? (((uidLink.getAttribute('href') || '').match(/uid=(\d+)/) || [])[1] || '') : '';
         let author = uidLink ? resolveAuthorName(uidLink.textContent, uid) : '';
@@ -2062,7 +2153,7 @@
         const likeEl = b.querySelector('.recommendvalue');
         const likes = likeEl ? recommendScore(text(likeEl)) : '';
         const quotes = content
-            ? [...content.querySelectorAll('.quote')].map(parseQuoteNode).filter(q => q.text || q.author)
+            ? quoteElements(content).map(parseQuoteNode).filter(q => q.text || q.author)
             : [];
         const inline = extractInlineReplyQuote(content);
         if (inline && !quotes.length) quotes.push(inline);
@@ -2271,7 +2362,7 @@
         const hot = doc === document
             ? hotBoxes.slice(0, 5).map((b, i) => parsePost(b, i, opUid, postArgs, attachByFloor)).filter(p => p.text || p.imgs.length)
             : [];
-        return { kind: 'posts', title, posts, hot };
+        return { kind: 'posts', title, posts, hot, replies: (postArgs && postArgs.topicReplies) || '' };
     }
 
     function extractPager(doc, baseUrl) {
@@ -2570,6 +2661,29 @@
             favorites.push({ fid: id, name: label });
         });
         return { kind: 'home', board: 'Boards', groups: groups.filter(g => g.boards.length), favorites };
+    }
+
+    function indexCatalogueSize(data) {
+        const groups = ((data && data.groups) || []).reduce((a, g) => a + ((g.boards && g.boards.length) || 0), 0);
+        return groups + (((data && data.favorites) || []).length);
+    }
+
+    // The NGA index fills its board list after the first paint. Until that
+    // list (or __ALL_FORUM_DATA) is here, a count of only Recent/Saved is wrong.
+    function indexStillLoading(data) {
+        if (!isIndexPage()) { homeWaitSince = 0; return false; }
+        if (indexCatalogueSize(data) > 0 || forumDataNames(document).length > 0) {
+            homeWaitSince = 0;
+            return false;
+        }
+        const mount = document.querySelector('#m_forums, #m_left, #mc, #index_forums');
+        const mountEmpty = !!(mount && !mount.querySelector('a[href*="fid="]'));
+        const hasLocal = ((sidebarRecent && sidebarRecent()) || []).length > 0 || (boards || []).length > 0;
+        // No catalogue mount and nothing saved locally: this index really is empty.
+        if (!mountEmpty && !hasLocal) return false;
+        if (!homeWaitSince) homeWaitSince = Date.now();
+        if (Date.now() - homeWaitSince > 12000) return false;
+        return true;
     }
 
     function extract() {
@@ -4873,7 +4987,9 @@
             applyAttrs();
             setFavicon(true);
             refresh(true);
-            focusPrompt();
+            // Leave focus where it was. Focusing the composer here makes the
+            // next backtick type into it instead of switching back.
+            if (inputEl && document.activeElement === inputEl) inputEl.blur();
             const done = () => {
                 clearToggleLeak();
                 suppressToggleChar = false;
@@ -4881,6 +4997,7 @@
             document.addEventListener('keyup', done, { once: true, capture: true });
             setTimeout(done, 200);
         } else {
+            if (inputEl && document.activeElement === inputEl) inputEl.blur();
             setFavicon(false);
             applyAttrs();
             renderChip();
@@ -5018,14 +5135,8 @@
 
     function onGlobalKey(e) {
         if (isImeArtifact(e)) return;
-        if (isEditableTarget(e.target)) return;
-        if (isToggleEvent(e)) {
-            e.preventDefault();
-            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
-            if (covered) return;
-            toggleDisguise();
-            return;
-        }
+        // Theme and light/dark are not text. They still work while the composer
+        // is focused, which is where focus sits after a slash command.
         if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === 'KeyK' || e.code === 'KeyN')) {
             e.preventDefault();
             if (e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -5036,6 +5147,14 @@
                 if (disguiseShown()) { renderApp(); setFavicon(true); }
                 else renderChip();
             }
+            return;
+        }
+        if (isEditableTarget(e.target)) return;
+        if (isToggleEvent(e)) {
+            e.preventDefault();
+            if (e.stopImmediatePropagation) e.stopImmediatePropagation();
+            if (covered) return;
+            toggleDisguise();
             return;
         }
         // Stock-only routes keep store.on so the chip can bring the view back,
@@ -5149,8 +5268,8 @@
             if (records.some(r => {
                 const el = r.target.nodeType === 1 ? r.target : r.target.parentElement;
                 if (!el || (el.closest && el.closest('#cad__root, #cad__replyframe, #cad__replyform'))) return false;
-                return (el.closest && el.closest('#m_posts, #m_threads, #m_nav, #m_pbtnbtm, #m_pbtntop, #pagebbtm, #pagebbtop'))
-                    || [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1 && n.matches && (n.matches('#m_posts, #m_threads') || (n.querySelector && n.querySelector('#m_posts, #m_threads'))));
+                return (el.closest && el.closest('#m_posts, #m_threads, #m_nav, #m_forums, #m_left, #mc, #m_pbtnbtm, #m_pbtntop, #pagebbtm, #pagebbtop'))
+                    || [...r.addedNodes, ...r.removedNodes].some(n => n.nodeType === 1 && n.matches && (n.matches('#m_posts, #m_threads, #m_forums, .forumbox') || (n.querySelector && n.querySelector('#m_posts, #m_threads, a[href*="fid="]'))));
             })) scheduleRefresh();
         }).observe(document.documentElement, {
             childList: true, subtree: true, characterData: true, attributes: true,
@@ -5380,6 +5499,7 @@
 
     const HomeView = () => {
         const data = lastData || { kind: 'home', groups: [] };
+        const loading = indexStillLoading(data);
         const saved = boards || [];
         const favorites = data.favorites || [];
         const savedIds = new Set(saved.map(s => String(s.fid)));
@@ -5423,12 +5543,12 @@
                     ref=${el => { if (el && !homeFocused) { homeFocused = true; el.focus(); } }}
                     onInput=${e => filterHome(e.target.value)} />
             </div>
-            <div class="cad-home-count">${total ? (needle ? (shown ? shown + ' of ' + total + ' boards' : 'No boards match "' + homeQuery.trim() + '"') : total + ' boards') : ''}</div>
+            <div class="cad-home-count">${loading ? 'Loading boards…' : (total ? (needle ? (shown ? shown + ' of ' + total + ' boards' : 'No boards match "' + homeQuery.trim() + '"') : total + ' boards') : '')}</div>
             ${section('Favorite boards', favorites, 'favorites')}
             ${section('Saved', saved, 'saved')}
             ${section('Recent', recent, 'recent')}
             ${groups.map((g, i) => section(g.name || 'Boards', g.boards, 'g' + i))}
-            ${!total ? html`<div class="cad-home-empty">
+            ${!total && !loading ? html`<div class="cad-home-empty">
                 <div><b>No board groups found on this page.</b></div>
                 <div class="cad-faint">${'Saved boards and fid search still work — open a board with board fid <fid>, or pick one from the sidebar.'}</div>
             </div>` : null}
@@ -5479,6 +5599,9 @@
     const ViewerSlot = ({ cls }) => {
         const name = currentUser();
         if (name) return html`<span class=${cls || 'cad-me'}>${name}</span>`;
+        // A passport uid with no name yet is still a signed-in reader. "login"
+        // is only for a page that has neither.
+        if (currentUid()) return html`<span class=${cls || 'cad-me'} title="signed in"></span>`;
         const href = loginHref();
         if (href) return html`<a class="cad-login" href=${href}>login</a>`;
         return html`<button type="button" class="cad-login" onClick=${() => showStock()}>login</button>`;
@@ -5491,6 +5614,14 @@
         if (collapsedFloors.has(k)) collapsedFloors.delete(k);
         else collapsedFloors.add(k);
         renderApp();
+    }
+
+    function commentCountText(loaded, total) {
+        const n = loaded || 0;
+        const m = parseInt(total, 10);
+        if (Number.isFinite(m) && m > n) return n + ' of ' + m + ' comments loaded';
+        if (Number.isFinite(m) && m > 0) return 'all ' + m + ' comments';
+        return 'all ' + n + ' comments';
     }
 
     const RedditTabs = () => {
@@ -5593,10 +5724,10 @@
                         <div class="cad-rd-title">${data.title || 'thread'}</div>
                         <div class="cad-rd-self"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>
                         <div class="cad-rd-tag">submitted ${agoLabel(op.date)} by <button type="button" class="cad-action cad-author cad-rd-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> to ${sub} <span class="cad-floor">#${op.floor}</span></div>
-                        <div class="cad-rd-links"><span>${n} comments</span><button type="button">share</button><button type="button" onClick=${() => runCmd('bookmark')}>save</button><button type="button">hide</button><button type="button">report</button></div>
+                        <div class="cad-rd-links"><span>${commentCountText(n, data.replies)}</span><button type="button">share</button><button type="button" onClick=${() => runCmd('bookmark')}>save</button><button type="button">hide</button><button type="button">report</button></div>
                     </div>
                 </div>` : null}
-                <div class="cad-rd-sortbar">all ${n} comments<span class="cad-rd-sortfloat">sorted by: ${viewBits().sort === 'latest post' ? 'new' : 'best'}</span></div>
+                <div class="cad-rd-sortbar">${commentCountText(n, data.replies)}<span class="cad-rd-sortfloat">sorted by: ${viewBits().sort === 'latest post' ? 'new' : 'best'}</span></div>
                 ${commentForest(comments, op ? [op] : []).map(n => n.sep
                     ? html`<${PageSep} key=${n.sep.sep} label=${n.sep.sep} />`
                     : html`<${RedditComment} key=${n.post.id} node=${n} />`)}
@@ -5698,11 +5829,11 @@
                     <h2 class="cad-lb-link"><span class="cad-lb-title">${data.title || 'thread'}</span></h2>
                     <${LobstersTag} board=${board} />
                     <span class="cad-lb-domain">${location.host}</span>
-                    <div class="cad-lb-byline"><span>authored by </span><button type="button" class="cad-action cad-author cad-lb-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)}<span class="cad-floor">#${op.floor}</span><span class="cad-lb-sep">|</span><span>${n} comments</span><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
+                    <div class="cad-lb-byline"><span>authored by </span><button type="button" class="cad-action cad-author cad-lb-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)}<span class="cad-floor">#${op.floor}</span><span class="cad-lb-sep">|</span><span>${commentCountText(n, data.replies)}</span><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
                 </div>
             </div>
             <div class="cad-lb-storytext"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>` : null}
-            <div class="cad-lb-heading">${n} comments</div>
+            <div class="cad-lb-heading">${commentCountText(n, data.replies)}</div>
             <ol class="cad-lb-comments">
                 ${commentForest(comments, op ? [op] : []).map(n => n.sep
                     ? html`<li key=${n.sep.sep}><${PageSep} label=${n.sep.sep} /></li>`
@@ -5784,7 +5915,7 @@
                 <div class="cad-hn-row">
                     <span class="cad-hn-vote" aria-hidden="true"></span>
                     <span class="cad-hn-titleline"><span class="cad-hn-title">${data.title || 'thread'}</span> <span class="cad-hn-site">(${location.host})</span></span>
-                    <div class="cad-hn-sub"><span>${pointCount(op)} points</span> by <button type="button" class="cad-action cad-author cad-hn-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)} | ${n} comments <span class="cad-floor">#${op.floor}</span></div>
+                    <div class="cad-hn-sub"><span>${pointCount(op)} points</span> by <button type="button" class="cad-action cad-author cad-hn-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)} | ${commentCountText(n, data.replies)} <span class="cad-floor">#${op.floor}</span></div>
                 </div>
                 <div class="cad-hn-text"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>
             </div>` : null}
@@ -6355,7 +6486,11 @@
     }
 
     if (!TEST) {
-        setInterval(() => { if (store.on && !covered && !document.hidden && (sourceDirty || location.href !== dataHref)) scheduleRefresh(); }, 1000);
+        setInterval(() => {
+            if (!store.on || covered || document.hidden) return;
+            checkViewer();
+            if (sourceDirty || location.href !== dataHref) scheduleRefresh();
+        }, 1000);
         document.addEventListener('visibilitychange', () => {
             if (document.hidden) cancelPageRequest();
             else {

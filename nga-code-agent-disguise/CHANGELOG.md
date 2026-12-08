@@ -18,6 +18,12 @@ The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.us
 - **Login** is not remembered when the header has no name yet. Only a found name sticks; "nobody" is read again, and the view is drawn again when the answer changes. A page that stays logged out is not redrawn for that.
 - **Pages that are not rebuilt** (nuke, the favorites list, the post form, noti, anything that is not the index, a board, or a thread) show the stock NGA page. The chip stays, and says "stock page". Reader keys (Escape, vim, Ctrl+O) do not run on those pages, so the stock page keeps its own keys.
 - **Comment sort on a thread** is a label, not a board navigation. `sort reply` / `sort post` still change a board. On a thread they are not offered: the old.reddit line says `sorted by: best` (or `new` when the thread URL is already `order_by=postdatedesc`), and the Hacker News thread has no `sort:` links. The status-bar sort button is only on a board list.
+- **Signed-in name.** The rebuilt header reads `__CURRENT_UID` / `__CURRENT_UNAME` (and the same fields on `__CURRENT_USER`), then `ngaPassportUid` plus `commonui.userInfo.setAll`, then a header link for that uid. A post author link is not the viewer. An empty read is not cached, and a passport uid is not shown as "login".
+- **Backtick and Alt+Shift.** Turning the rebuilt view back on does not focus the composer, so the next backtick switches to the stock page. `Alt+Shift+K` and `Alt+Shift+N` work while the composer is focused.
+- **Home picker.** Before the index has printed its board list, the count says "Loading boards…" instead of a Recent-only total.
+- **Reddit board name.** A non-Latin name is the name the other themes show (`网事杂谈`), not `r/<fid>`. `r/slug` stays for a Latin name.
+- **Comment count.** All three themes use one label. When `postArg.setDefault` has a reply total, it is "N of M comments loaded"; otherwise "all N comments".
+- **Quotes.** `blockquote` and the other quote class names NGA uses (`ubb_quote`, `quote_content`, …) are quote blocks in every theme, not body text.
 
 ### Performance
 

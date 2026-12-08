@@ -144,8 +144,9 @@ test('the chip, Alt+Shift+K, Alt+Shift+N and backtick switch without dropping sl
     assert.equal(page.gm.cad_mode, 'dark');
     const area = page.document.querySelector('.cad-real');
     const typed = keydown(page.window, { key: 'K', code: 'KeyK', altKey: true, shiftKey: true }, area);
-    assert.equal(typed.defaultPrevented, false);
+    assert.equal(typed.defaultPrevented, true, 'Alt+Shift+K still cycles while the composer is focused');
     assert.equal(page.gm.cad_style, 'claude');
+    assert.equal(page.gm.cad_mode, 'light');
     keydown(page.window, { key: '`', code: 'Backquote' });
     assert.equal(page.gm.cad_on, false);
     assert.equal(page.document.documentElement.classList.contains('cad-on'), false);
@@ -303,4 +304,104 @@ test('stock-only routes do not capture reader keys', () => {
     const cover = keydown(thread.window, { key: 'Escape', code: 'Escape' });
     assert.equal(cover.defaultPrevented, true);
     assert.ok(thread.document.querySelector('#cad__root').classList.contains('cad-covered'));
+});
+
+test('the signed-in name comes from the page script, not a post author or the word login', () => {
+    const html = `<!doctype html><html><body>
+<script>var __CURRENT_UID = 42; var __CURRENT_UNAME = "Sh3r1ock-";</script>
+<div id="m_threads"><table><tr class="topicrow">
+<td class="c2"><a class="topic" href="/read.php?tid=1">Hello</a></td>
+<td class="c3"><a class="userlink author" href="/nuke.php?func=ucp&amp;uid=7">NotMe</a></td>
+</tr></table></div>
+</body></html>`;
+    const page = load(html, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_autopage: false });
+    page.cad.boot();
+    assert.equal(page.cad.currentUser(), 'Sh3r1ock-');
+    assert.equal(page.document.querySelector('.cad-rd-me').textContent, 'Sh3r1ock-');
+    assert.equal(page.document.querySelector('.cad-login'), null);
+
+    const cookieHtml = `<!doctype html><html><body>
+<script>commonui.userInfo.setAll({"42":{"uid":42,"username":"Sh3r1ock-"}});</script>
+<a class="userlink" href="/nuke.php?func=ucp&amp;uid=7">NotMe</a>
+<div id="m_posts"><table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=7" id="postauthor0" class="author">NotMe</a></td>
+<td class="c2"><div class="postcontent" id="postcontent0">hi</div></td>
+</tr></table></div>
+</body></html>`;
+    const viaCookie = load(cookieHtml, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_style: 'hn', cad_autopage: false });
+    viaCookie.document.cookie = 'ngaPassportUid=42';
+    viaCookie.cad.boot();
+    assert.equal(viaCookie.cad.currentUser(), 'Sh3r1ock-');
+    assert.equal(viaCookie.document.querySelector('.cad-hn-me').textContent, 'Sh3r1ock-');
+});
+
+test('turning the view back on does not focus the composer, and Alt+Shift+N works there', () => {
+    const page = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    page.cad.boot();
+    const input = page.document.querySelector('.cad-real');
+    input.blur();
+    keydown(page.window, { key: '`', code: 'Backquote' });
+    assert.equal(page.cad.store.on, false);
+    keydown(page.window, { key: '`', code: 'Backquote' });
+    assert.equal(page.cad.store.on, true);
+    assert.notEqual(page.document.activeElement, page.document.querySelector('.cad-real'));
+    keydown(page.window, { key: '`', code: 'Backquote' });
+    assert.equal(page.cad.store.on, false, 'the second backtick still toggles');
+
+    page.cad.store.on = true;
+    page.cad.boot();
+    const box = page.document.querySelector('.cad-real');
+    box.focus();
+    assert.equal(page.document.activeElement, box);
+    keydown(page.window, { key: 'N', code: 'KeyN', altKey: true, shiftKey: true }, box);
+    assert.equal(page.cad.store.mode, 'dark');
+    keydown(page.window, { key: '`', code: 'Backquote' }, box);
+    assert.equal(page.cad.store.on, true, 'backtick in the composer still does not toggle');
+});
+
+test('the index count waits for the board list instead of counting Recent alone', () => {
+    const early = load('<!doctype html><html><body><div id="m_forums"></div></body></html>', 'https://bbs.nga.cn/', {
+        cad_on: true,
+        cad_recent: [{ tid: '9', fid: '-7', title: 'Weekend' }],
+    });
+    early.cad.boot();
+    assert.match(early.document.querySelector('.cad-home-count').textContent, /Loading boards/);
+    assert.equal(early.document.querySelector('.cad-home-count').textContent.includes('1 board'), false);
+    early.document.querySelector('#m_forums').innerHTML = '<a href="/thread.php?fid=7">网事杂谈</a><a href="/thread.php?fid=8">水</a>';
+    early.cad.refresh(true);
+    assert.match(early.document.querySelector('.cad-home-count').textContent, /boards/);
+    assert.equal(/Loading/.test(early.document.querySelector('.cad-home-count').textContent), false);
+});
+
+test('comment totals match across themes, and a blockquote is a quote block', () => {
+    const html = `<!doctype html><html><head><title>T - NGA</title></head><body>
+<div id="m_nav"><a href="/thread.php?fid=510570">战士</a></div>
+<script>commonui.postArg.setDefault(510570,0,48034199,1,0,"","","","",null,0,49,1700000000,20);</script>
+<div id="m_posts">
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=1" id="postauthor0" class="author">Ann</a></td>
+<td class="c2" id="postcontainer0"><a name="l0"></a><div class="postcontent" id="postcontent0">op</div></td>
+</tr></table>
+<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=2" id="postauthor6" class="author">Bea</a></td>
+<td class="c2" id="postcontainer6"><a name="l6"></a>
+<div class="postcontent" id="postcontent6"><blockquote>the earlier point</blockquote>still here</div>
+</td></tr></table>
+</div></body></html>`;
+    for (const style of ['reddit', 'lobsters', 'hn']) {
+        const page = load(html, 'https://bbs.nga.cn/read.php?tid=48034199', { cad_on: true, cad_style: style, cad_mode: 'light', cad_autopage: false });
+        page.cad.boot();
+        const doc = page.document;
+        assert.match(doc.body.textContent, /1 of 49 comments loaded/, style);
+        const quote = doc.querySelector('.cad-qline');
+        assert.ok(quote, style + ' quote block');
+        assert.match(quote.textContent, /the earlier point/);
+        const body = doc.querySelector('#cad-floor-6 .cad-text');
+        assert.ok(body);
+        assert.equal(body.textContent.includes('the earlier point'), false, style + ' leaves the quote out of the body');
+        assert.match(body.textContent, /still here/);
+    }
+    const named = load(html, 'https://bbs.nga.cn/read.php?tid=48034199', { cad_on: true, cad_style: 'reddit', cad_autopage: false });
+    named.cad.boot();
+    assert.equal(named.document.querySelector('.cad-rd-sub').textContent, '战士');
 });
