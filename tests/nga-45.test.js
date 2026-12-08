@@ -405,3 +405,88 @@ test('comment totals match across themes, and a blockquote is a quote block', ()
     named.cad.boot();
     assert.equal(named.document.querySelector('.cad-rd-sub').textContent, '战士');
 });
+
+test('header links in reddit, lobsters, and HN are plain links and clicks are never preventDefaulted', async () => {
+    const cases = [
+        {
+            style: 'reddit',
+            boardSels: ['a.cad-rd-srhome', 'a.cad-rd-logo', 'a.cad-rd-sub', '.cad-rd-srbar a'],
+            threadSels: ['a.cad-rd-srhome', 'a.cad-rd-logo', 'a.cad-rd-sub'],
+        },
+        {
+            style: 'lobsters',
+            boardSels: ['a.cad-lb-logo', 'a.cad-lb-home', 'a.cad-lb-board', '.cad-lb-subbar a'],
+            threadSels: ['a.cad-lb-logo', 'a.cad-lb-home', 'a.cad-lb-board'],
+        },
+        {
+            style: 'hn',
+            boardSels: ['a.cad-hn-logo', '.cad-hn-name a', 'a.cad-hn-board', '.cad-hn-nav a'],
+            threadSels: ['a.cad-hn-logo', '.cad-hn-name a', 'a.cad-hn-board'],
+        },
+    ];
+    const clickLink = (win, a) => {
+        let sawDefaultPrevented = null;
+        win.addEventListener('click', (e) => {
+            sawDefaultPrevented = e.defaultPrevented;
+            // Keep jsdom from logging "Not implemented: navigation" after we have
+            // verified the script itself did not call preventDefault().
+            e.preventDefault();
+        }, { once: true });
+        const ev = new win.MouseEvent('click', { bubbles: true, cancelable: true, button: 0 });
+        a.dispatchEvent(ev);
+        return { defaultPrevented: sawDefaultPrevented };
+    };
+    const thread510570 = threadHtml
+        .replace('href="/thread.php?fid=-7">Hardware</a>', 'href="/thread.php?fid=510570">战士(无限)</a>');
+
+    for (const { style, boardSels, threadSels } of cases) {
+        const board = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: style, cad_mode: 'light', cad_autopage: false });
+        board.cad.boot();
+        for (const sel of boardSels) {
+            const links = [...board.document.querySelectorAll(sel)];
+            assert.ok(links.length > 0, style + ' board has ' + sel);
+            for (const a of links) {
+                assert.ok(a.getAttribute('href'), style + ' board ' + sel + ' has href');
+                const ev = clickLink(board.window, a);
+                assert.equal(ev.defaultPrevented, false, style + ' board click on ' + sel + ' is not preventDefaulted');
+            }
+        }
+
+        // Open the chip menu and verify clicking a header link still does not call preventDefault.
+        board.document.querySelector('#cad__chip .cad-chip-btn').click();
+        assert.equal(board.document.querySelector('#cad__chip .cad-chip-panel').hidden, false);
+        const logo = board.document.querySelector(boardSels[0]);
+        const withChipOpen = clickLink(board.window, logo);
+        assert.equal(withChipOpen.defaultPrevented, false, style + ' click with chip open is not preventDefaulted');
+        assert.equal(board.document.querySelector('#cad__chip .cad-chip-panel').hidden, true);
+
+        const thread = load(thread510570, 'https://bbs.nga.cn/read.php?tid=48034199', { cad_on: true, cad_style: style, cad_mode: 'dark', cad_autopage: false });
+        thread.cad.boot();
+        for (const sel of threadSels) {
+            const links = [...thread.document.querySelectorAll(sel)];
+            assert.ok(links.length > 0, style + ' thread has ' + sel);
+            for (const a of links) {
+                const ev = clickLink(thread.window, a);
+                assert.equal(ev.defaultPrevented, false, style + ' thread click on ' + sel + ' is not preventDefaulted');
+            }
+        }
+        const boardLink = thread.document.querySelector(threadSels[2]);
+        assert.equal(boardLink.getAttribute('href'), '/thread.php?fid=510570');
+        assert.equal(boardLink.textContent.trim(), '战士(无限)');
+    }
+
+    // An in-flight autopage fetch is aborted when a header link is clicked, while default navigation stays intact.
+    let aborted = false;
+    const inflight = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'hn', cad_mode: 'light', cad_autopage: true });
+    inflight.window.fetch = (input, init) => new Promise((resolve, reject) => {
+        if (init && init.signal) {
+            init.signal.addEventListener('abort', () => { aborted = true; reject(Object.assign(new Error('aborted'), { name: 'AbortError' })); });
+        }
+    });
+    inflight.cad.boot();
+    assert.equal(inflight.cad.getAutoPage().loading, true);
+    const ev = clickLink(inflight.window, inflight.document.querySelector('a.cad-hn-logo'));
+    assert.equal(ev.defaultPrevented, false);
+    assert.equal(aborted, true, 'clicking a header link aborts an in-flight autopage fetch');
+    assert.equal(inflight.cad.getAutoPage().loading, false);
+});

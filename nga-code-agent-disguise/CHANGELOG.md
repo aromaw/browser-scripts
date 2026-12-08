@@ -24,6 +24,7 @@ The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.us
 - **Reddit board name.** A non-Latin name is the name the other themes show (`网事杂谈`), not `r/<fid>`. `r/slug` stays for a Latin name.
 - **Comment count.** All three themes use one label. When `postArg.setDefault` has a reply total, it is "N of M comments loaded"; otherwise "all N comments".
 - **Quotes.** `blockquote` and the other quote class names NGA uses (`ubb_quote`, `quote_content`, …) are quote blocks in every theme, not body text.
+- **Header navigation.** `.cad-hn-bar` keeps `flex-shrink: 0`, hidden `Sidebar` views no longer fire background `favor=1` fetches outside the Claude theme, and clicking a normal link cancels any in-flight auto-page fetch without calling `preventDefault()`.
 
 ### Performance
 

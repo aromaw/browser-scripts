@@ -622,7 +622,7 @@
     .cad-hn .cad-measure { max-width:none; padding:0 0 12px; }
     .cad-hn .cad-body { padding:0; background:var(--bg); }
     .cad-hn .cad-topbar { height:auto; min-height:0; padding:0; border-bottom:0; background:transparent; }
-    .cad-hn-bar { display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; background:var(--hn-head); color:#000; padding:2px 4px; font-size:10pt; }
+    .cad-hn-bar { flex-shrink:0; display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; background:var(--hn-head); color:#000; padding:2px 4px; font-size:10pt; }
     .cad-hn-logo { display:inline-block; width:20px; height:20px; margin:0 4px 0 1px; border:1px solid #fff; background:var(--accent); color:#fff !important; font-weight:700; text-align:center; line-height:18px; text-decoration:none; }
     .cad-hn-logo:hover { text-decoration:none; }
     .cad-hn-name { font-weight:700; margin-right:6px; }
@@ -4950,6 +4950,16 @@
         }
         root = document.createElement('div');
         root.id = 'cad__root';
+        // Release any in-flight auto-page fetch as soon as the reader follows a
+        // normal link, without interfering with native browser navigation.
+        root.addEventListener('click', (ev) => {
+            if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) return;
+            const a = ev.target && ev.target.closest && ev.target.closest('a[href]');
+            if (!a || a.classList.contains('cad-pagelink') || (a.target && a.target !== '_self')) return;
+            const href = a.getAttribute('href') || '';
+            if (!href || href.startsWith('#') || /^javascript:/i.test(href)) return;
+            cancelPageRequest();
+        });
         (document.body || document.documentElement).appendChild(root);
         applyAttrs();
         renderApp();
@@ -6122,7 +6132,7 @@
         const favs = sidebarFavorites();
         const recent = sidebarRecent();
         const cur = String(pageFid() || '');
-        ensureFavs();
+        if (store.style === 'claude' && disguiseShown()) ensureFavs();
         return html`<aside class=${'cad-side' + (sideOpen ? ' cad-side-open' : '')}>
             <div class="cad-side-top">
                 <span class="cad-traffic" aria-hidden="true"><i></i><i></i><i></i></span>
