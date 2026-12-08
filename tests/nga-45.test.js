@@ -265,3 +265,42 @@ test('a failed auto-load pauses, and a manual retry does not wait', async () => 
     await new Promise(r => setTimeout(r, 50));
     assert.equal(hits.length, 2);
 });
+
+test('thread sort labels do not navigate to the board', () => {
+    const reddit = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    reddit.cad.boot();
+    const bar = reddit.document.querySelector('.cad-rd-sortbar');
+    assert.match(bar.textContent, /all 1 comments/);
+    assert.match(bar.textContent, /sorted by: best/);
+    assert.equal(bar.querySelector('button, a'), null);
+    assert.equal([...reddit.document.querySelectorAll('.cad-statusbar button')].some(b => /latest (reply|post)/.test(b.textContent)), false);
+
+    const hn = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'hn', cad_mode: 'light', cad_autopage: false });
+    hn.cad.boot();
+    assert.equal(hn.document.querySelector('.cad-hn-sort'), null);
+    assert.equal(hn.window.location.pathname, '/read.php');
+    assert.match(hn.window.location.search, /tid=9/);
+
+    const board = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'hn', cad_mode: 'light', cad_autopage: false });
+    board.cad.boot();
+    assert.match(board.document.querySelector('.cad-hn-sort').textContent, /sort:/);
+    assert.ok([...board.document.querySelectorAll('.cad-statusbar button')].some(b => /latest reply/.test(b.textContent)));
+});
+
+test('stock-only routes do not capture reader keys', () => {
+    const idle = load('<!doctype html><html><body><p>noti</p><input id="find"></body></html>', 'https://bbs.nga.cn/nuke.php?func=noti', { cad_on: true, cad_style: 'reddit', cad_vim: true });
+    idle.cad.boot();
+    const esc = keydown(idle.window, { key: 'Escape', code: 'Escape' });
+    assert.equal(esc.defaultPrevented, false);
+    const jay = keydown(idle.window, { key: 'j', code: 'KeyJ' });
+    assert.equal(jay.defaultPrevented, false);
+    const find = keydown(idle.window, { key: 'f', code: 'KeyF', ctrlKey: true });
+    assert.equal(find.defaultPrevented, false);
+    assert.equal(idle.document.querySelector('#cad__root').classList.contains('cad-covered'), false);
+
+    const thread = load(threadHtml, 'https://bbs.nga.cn/read.php?tid=9&page=1', { cad_on: true, cad_style: 'reddit', cad_autopage: false });
+    thread.cad.boot();
+    const cover = keydown(thread.window, { key: 'Escape', code: 'Escape' });
+    assert.equal(cover.defaultPrevented, true);
+    assert.ok(thread.document.querySelector('#cad__root').classList.contains('cad-covered'));
+});

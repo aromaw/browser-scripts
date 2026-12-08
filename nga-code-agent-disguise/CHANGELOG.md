@@ -16,7 +16,8 @@ The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.us
 - **Chip label** no longer shows a past state. The saved on/off, theme and light/dark settings are shared by every NGA tab, so a tab reads them again when it is looked at (focus or visible) and redraws when they changed.
 - **Auto-load** after a failure pauses instead of hammering. HTTP 429 waits for `Retry-After` or 30s; any other HTTP or network error waits 15s. Retry, `loadNextPage`, or choosing "Auto-load more" again while it is already on tries immediately.
 - **Login** is not remembered when the header has no name yet. Only a found name sticks; "nobody" is read again, and the view is drawn again when the answer changes. A page that stays logged out is not redrawn for that.
-- **Pages that are not rebuilt** (nuke, the favorites list, the post form, noti, anything that is not the index, a board, or a thread) show the stock NGA page. The chip stays, and says "stock page".
+- **Pages that are not rebuilt** (nuke, the favorites list, the post form, noti, anything that is not the index, a board, or a thread) show the stock NGA page. The chip stays, and says "stock page". Reader keys (Escape, vim, Ctrl+O) do not run on those pages, so the stock page keeps its own keys.
+- **Comment sort on a thread** is a label, not a board navigation. `sort reply` / `sort post` still change a board. On a thread they are not offered: the old.reddit line says `sorted by: best` (or `new` when the thread URL is already `order_by=postdatedesc`), and the Hacker News thread has no `sort:` links. The status-bar sort button is only on a board list.
 
 ### Performance
 

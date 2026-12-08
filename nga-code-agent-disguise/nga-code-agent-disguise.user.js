@@ -5038,7 +5038,9 @@
             }
             return;
         }
-        if (!store.on) return;
+        // Stock-only routes keep store.on so the chip can bring the view back,
+        // but the reader is not on screen. Escape and vim must not capture keys there.
+        if (!disguiseShown()) return;
         if (e.key === 'Escape') {
             e.preventDefault();
             if (e.stopImmediatePropagation) e.stopImmediatePropagation();
@@ -5594,7 +5596,7 @@
                         <div class="cad-rd-links"><span>${n} comments</span><button type="button">share</button><button type="button" onClick=${() => runCmd('bookmark')}>save</button><button type="button">hide</button><button type="button">report</button></div>
                     </div>
                 </div>` : null}
-                <div class="cad-rd-sortbar">all ${n} comments<span class="cad-rd-sortfloat"><span>sorted by:</span> <details class="cad-rd-sortmenu"><summary>${viewBits().sort === 'latest post' ? 'new' : 'best'} ▾</summary><div class="cad-rd-sortpop"><button type="button" class=${viewBits().sort === 'latest post' ? '' : 'cad-cur'} onClick=${() => runCmd('sort reply')}>best</button><button type="button" class=${viewBits().sort === 'latest post' ? 'cad-cur' : ''} onClick=${() => runCmd('sort post')}>new</button></div></details></span></div>
+                <div class="cad-rd-sortbar">all ${n} comments<span class="cad-rd-sortfloat">sorted by: ${viewBits().sort === 'latest post' ? 'new' : 'best'}</span></div>
                 ${commentForest(comments, op ? [op] : []).map(n => n.sep
                     ? html`<${PageSep} key=${n.sep.sep} label=${n.sep.sep} />`
                     : html`<${RedditComment} key=${n.post.id} node=${n} />`)}
@@ -5786,7 +5788,6 @@
                 </div>
                 <div class="cad-hn-text"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>
             </div>` : null}
-            <${HnSort} />
             <div class="cad-hn-comments">
                 ${commentForest(comments, op ? [op] : []).map(node => node.sep
                     ? html`<${PageSep} key=${node.sep.sep} label=${node.sep.sep} />`
@@ -5973,7 +5974,7 @@
             <span class="seg">${pageLabel()}</span>
             ${autoPageLoading ? html`<span role="status">Loading…</span>` : null}
             <button type="button" class="cad-action cad-topbar-btn" disabled=${atLast} aria-label="Next page" onClick=${() => pageNav(1)}>Next ›</button>
-            ${ctx.sort && (data.kind === 'topics' || data.kind === 'posts') ? html`<span class="sep">·</span><button type="button" class="cad-action" onClick=${() => runCmd(ctx.sort === 'latest post' ? 'sort reply' : 'sort post')}>${ctx.sort}</button>` : null}
+            ${ctx.sort && data.kind === 'topics' ? html`<span class="sep">·</span><button type="button" class="cad-action" onClick=${() => runCmd(ctx.sort === 'latest post' ? 'sort reply' : 'sort post')}>${ctx.sort}</button>` : null}
             ${ctx.filter ? html`<span class="sep">·</span><button type="button" class="cad-action" onClick=${() => runCmd(store.opOnly ? 'op' : 'author off')}>${ctx.filter}</button>` : null}
             <span class="grow"></span>
             ${(store.vim && pendingCount) ? html`<span class="seg hi">${pendingCount}</span><span class="sep">·</span>` : null}
