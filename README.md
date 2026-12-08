@@ -12,10 +12,10 @@ Userscripts for Tampermonkey and Violentmonkey. Install links use `aromaw/browse
 
 ### [NGA Code Agent Disguise](nga-code-agent-disguise/README.md)
 
-Shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session, or as a Reddit or Lobsters front page.
+Shows NGA (`bbs.nga.cn`, `ngabbs.com`, `bbs.ngacn.cc`, `nga.178.com`) as a Claude desktop session, or as an old.reddit, lobste.rs, or Hacker News page. The Claude theme is unchanged.
 
-- Themes: `claude`, `reddit`, and `lobsters`, each with light and dark. Switch with `/theme`, `/claude`, `/reddit`, `/lobsters`, `/dark`, `/light`, or the status bar. A saved `codex` style falls back to `claude`.
-- In reddit and lobsters, the logo (and, in reddit, `nga`) goes to the NGA home, and the board name goes to the board home. A board page also lists sub-boards; a thread page does not. Post body text is 14px in reddit and 16px in lobsters.
+- Themes: `claude`, `reddit`, `lobsters`, and `hn`, each with light and dark. Switch with `/theme`, `/claude`, `/reddit`, `/lobsters`, `/hn`, `/dark`, `/light`, the status bar, or the bottom-right chip. `Alt+Shift+K` cycles the theme, `Alt+Shift+N` toggles light and dark, and `` ` `` shows the stock page. A saved `codex` style falls back to `claude`.
+- In reddit, lobsters and Hacker News, the logo goes to the NGA home and the board name goes to the board home. A board page also lists sub-boards. Post body text is 14px in reddit and 16px in lobsters. Pages that are not the index, a board, or a thread show the stock NGA page.
 - The NGA index is a board picker (search, Recent, Saved). Board names are learned when you visit a board or a thread; older nameless entries fill in on the next visit, and `fid N` is the fallback.
 - Install: [nga-code-agent-disguise.user.js](https://raw.githubusercontent.com/aromaw/browser-scripts/main/nga-code-agent-disguise/nga-code-agent-disguise.user.js)
 - Notes: [English](nga-code-agent-disguise/README.md), [中文](nga-code-agent-disguise/README.zh-CN.md)

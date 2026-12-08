@@ -2,7 +2,7 @@
 
 # NGA Code Agent 伪装
 
-Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`nga.178.com`）显示成 Claude 桌面会话（用 `theme reddit` / `theme lobsters` 也可以显示成 old.reddit 或 lobste.rs 的样子）：左侧是版块和收藏，中间是对话，底部是输入框。
+Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`nga.178.com`）显示成 Claude 桌面会话，也可以显示成 old.reddit、lobste.rs 或 Hacker News：左侧是版块和收藏，中间是对话，底部是输入框。Claude 主题保持原样。
 
 ![桌面会话，Claude 主题](docs/screenshots/desktop-dark.png)
 
@@ -17,13 +17,17 @@ Tampermonkey 脚本。把 NGA（`bbs.nga.cn`、`ngabbs.com`、`bbs.ngacn.cc`、`
 
 ## 主题
 
-三种风格：`claude`、`reddit` 和 `lobsters`。每种都有亮色和暗色。用 `/theme`、`/claude`、`/reddit`、`/lobsters`、`/dark`、`/light` 切换，也可以用状态栏。循环顺序是 claude-dark、claude-light、reddit-light、reddit-dark、lobsters-light、lobsters-dark。以前存的 `codex` 会按 `claude` 来读（明暗模式保留）。
+四种风格：`claude`、`reddit`、`lobsters` 和 `hn`。每种都有亮色和暗色。用 `/theme`、`/claude`、`/reddit`、`/lobsters`、`/hn`、`/dark`、`/light` 切换，也可以用状态栏或右下角的切换条。`Alt+Shift+K` 循环主题，`Alt+Shift+N` 切换亮暗。循环顺序是 claude-dark、claude-light、reddit-light、reddit-dark、lobsters-light、lobsters-dark、hn-light、hn-dark。以前存的 `codex` 会按 `claude` 来读（明暗模式保留）。
 
-`reddit` 是 old.reddit 的样子，`lobsters` 是 lobste.rs 的样子。这两种里，点 logo（reddit 里还有 `nga`）回 NGA 首页，点版块名回版块首页。版块页会列出子版块；帖子页只保留回首页和回版块的链接，不显示子版块。帖子正文在 reddit 里是 14px，在 lobsters 里是 16px，标题和其他界面不变。
+`reddit` 是 old.reddit 的样子（蓝条、序号、投票箭头、`sorted by: ▾`）。`lobsters` 是 lobste.rs 的样子（红标、标签、`sort:` 链接、带边框的评论）。`hn` 是 Hacker News 的样子（橙条、序号、`N points by … | N comments`、评论每层缩进 40px）。这三种里，点 logo 回 NGA 首页，点版块名回版块首页。版块页会列出子版块；帖子页保留回首页和回版块的链接。帖子正文在 reddit 里是 14px，在 lobsters 里是 16px。页头在页面上有登录名时显示名字，否则显示 `login`。反引号、切换条里的 Stock page，或页头的 stock 链接，都会回到真正的 NGA 页面。不是首页、版块或帖子的页面（通知、收藏、发帖表单、nuke）会自动显示原页面。
 
 ![版块列表，reddit 主题](docs/screenshots/board-reddit-light.png)
 
 ![版块列表，lobsters 主题](docs/screenshots/board-lobsters-light.png)
+
+![版块列表，Hacker News 主题](docs/screenshots/board-hn-light.png)
+
+![帖子页，Hacker News 暗色](docs/screenshots/thread-hn-dark.png)
 
 ## 阅读
 
@@ -52,6 +56,8 @@ NGA 首页是版块选择页：可以按名称或 fid 搜索，还有收藏版�
 | 按键 | 作用 |
 | --- | --- |
 | `` ` `` | 在文本框之外切换伪装 |
+| `Alt+Shift+K` | 循环主题 |
+| `Alt+Shift+N` | 切换亮色和暗色 |
 | `Esc` | 先关掉帮助或草稿，否则用整屏代码审阅界面盖住窗口。再按 `Esc` 回来 |
 | `Ctrl+[` | 离开命令行 |
 | `Tab` | 补全 |
@@ -90,7 +96,7 @@ user [uid|名字]            uid、属地、本页楼层、资料链接
 whoami
 noti                       从页面上的通知链接，或通知页，列出帖子
 img · expand · vim · autopage · compact · pause
-theme · claude · reddit · lobsters · dark · light · togglekey <键>
+theme · claude · reddit · lobsters · hn · dark · light · togglekey <键>
 y · n · edit               发送、取消，或回到预览前的编辑
 clear · exit · version · pwd
 ```
@@ -105,4 +111,4 @@ npm test          # jsdom：disguise.test.js、fixes.test.js、dumps.test.js
 npm run shots     # 用 Playwright 对 dumps 截图，写到 /workspace/nga-dev-shots
 ```
 
-`npm test` 使用 jsdom 和 `tests/fixtures/`，不访问 NGA。没有 `/workspace/nga-dom` 时 `tests/dumps.test.js` 会跳过。当前版本是 4.4.2，完整记录见 [CHANGELOG.md](CHANGELOG.md)，包括 reddit 和 lobsters 主题、版块导航栏，以及首页的版块名称。GBK 解码、收藏缓存、优先从页面取用户名、`debug names`、Esc 遮屏、斜杠菜单、引用、楼层、pid、图片和只看楼主，已在 `bbs.nga.cn` 上核对过。会改数据的操作仍然要等 `y`，并使用页面上已有的表单。
+`npm test` 使用 jsdom 和 `tests/fixtures/`，不访问 NGA。没有 `/workspace/nga-dom` 时 `tests/dumps.test.js` 会跳过。当前版本是 4.5.0，完整记录见 [CHANGELOG.md](CHANGELOG.md)，包括 reddit、lobsters 和 Hacker News 主题、右下角切换条、版块导航栏，以及首页的版块名称。GBK 解码、收藏缓存、优先从页面取用户名、`debug names`、Esc 遮屏、斜杠菜单、引用、楼层、pid、图片和只看楼主，已在 `bbs.nga.cn` 上核对过。会改数据的操作仍然要等 `y`，并使用页面上已有的表单。

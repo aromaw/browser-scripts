@@ -2,6 +2,35 @@
 
 The script file now lives at `nga-code-agent-disguise/nga-code-agent-disguise.user.js`. `@updateURL` and `@downloadURL` point at that path. The root URL no longer serves the script. Behavior of the versions below is unchanged.
 
+## 4.5.0 — 2026-12-08
+
+### Added
+
+- **Hacker News** is a fourth style, light and dark, after lobsters in the theme cycle. `/hn` (or `theme hn`) selects it. A board is a ranked list (`N points by author | N comments`); a thread is the story plus a comment tree indented 40px per level. Reply, quote and save still go through the confirm step.
+- **Switcher chip** (bottom-right): theme (Claude, old.reddit, lobste.rs, Hacker News), light/dark, rebuilt view or stock page, and auto-load. `Alt+Shift+K` cycles the theme. `Alt+Shift+N` toggles light and dark. `` ` `` still shows the stock page. Slash commands and the status bar keep working.
+- **old.reddit sort** is a `sorted by: ▾` menu (hot / new, or best / new on a thread). lobste.rs and Hacker News use `sort:` text links. The old hot/new/rising/top tabs and Active/Recent tabs stay.
+- Vote arrows are drawn as triangles, lobste.rs comments sit in a bordered box with a solid thread line, and each rebuilt header shows the signed-in name or `login` plus a stock-page link.
+
+### Fixed
+
+- **Chip label** no longer shows a past state. The saved on/off, theme and light/dark settings are shared by every NGA tab, so a tab reads them again when it is looked at (focus or visible) and redraws when they changed.
+- **Auto-load** after a failure pauses instead of hammering. HTTP 429 waits for `Retry-After` or 30s; any other HTTP or network error waits 15s. Retry, `loadNextPage`, or choosing "Auto-load more" again while it is already on tries immediately.
+- **Login** is not remembered when the header has no name yet. Only a found name sticks; "nobody" is read again, and the view is drawn again when the answer changes. A page that stays logged out is not redrawn for that.
+- **Pages that are not rebuilt** (nuke, the favorites list, the post form, noti, anything that is not the index, a board, or a thread) show the stock NGA page. The chip stays, and says "stock page". Reader keys (Escape, vim, Ctrl+O) do not run on those pages, so the stock page keeps its own keys.
+- **Comment sort on a thread** is a label, not a board navigation. `sort reply` / `sort post` still change a board. On a thread they are not offered: the old.reddit line says `sorted by: best` (or `new` when the thread URL is already `order_by=postdatedesc`), and the Hacker News thread has no `sort:` links. The status-bar sort button is only on a board list.
+- **Signed-in name.** The rebuilt header reads `__CURRENT_UID` / `__CURRENT_UNAME` (and the same fields on `__CURRENT_USER`), then `ngaPassportUid` plus `commonui.userInfo.setAll`, then a header link for that uid. A post author link is not the viewer. An empty read is not cached, and a passport uid is not shown as "login".
+- **Backtick and Alt+Shift.** Turning the rebuilt view back on does not focus the composer, so the next backtick switches to the stock page. `Alt+Shift+K` and `Alt+Shift+N` work while the composer is focused.
+- **Home picker.** Before the index has printed its board list, the count says "Loading boards…" instead of a Recent-only total.
+- **Reddit board name.** A non-Latin name is the name the other themes show (`网事杂谈`), not `r/<fid>`. `r/slug` stays for a Latin name.
+- **Comment count.** All three themes use one label. When `postArg.setDefault` has a reply total, it is "N of M comments loaded"; otherwise "all N comments".
+- **Quotes.** `blockquote` and the other quote class names NGA uses (`ubb_quote`, `quote_content`, …) are quote blocks in every theme, not body text.
+- **Header navigation.** `.cad-hn-bar` keeps `flex-shrink: 0`, hidden `Sidebar` views no longer fire background `favor=1` fetches outside the Claude theme, and clicking a normal link cancels any in-flight auto-page fetch without calling `preventDefault()`.
+
+### Performance
+
+- List rows and comment floors that are off screen are skipped by the browser (`content-visibility: auto`) in the reddit, lobsters and Hacker News views.
+- The status-bar clock no longer rebuilds the whole tree every 30 seconds. It updates the time text, and redraws only when the signed-in name appears or disappears.
+
 ## 4.4.2 — 2026-12-07
 
 ### Fixed: reddit and lobsters comment trees hanging a reply under the wrong floor
