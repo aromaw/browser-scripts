@@ -490,3 +490,65 @@ test('header links in reddit, lobsters, and HN are plain links and clicks are ne
     assert.equal(aborted, true, 'clicking a header link aborts an in-flight autopage fetch');
     assert.equal(inflight.cad.getAutoPage().loading, false);
 });
+
+test('1:1 web themes hide Claude chrome, scroll headers with the page, and match target site structures', () => {
+    // Claude theme keeps its sidebar, status bar, and pinned header outside #cad__body.
+    const cl = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'claude', cad_mode: 'dark', cad_autopage: false });
+    cl.cad.boot();
+    assert.notEqual(cl.window.getComputedStyle(cl.document.querySelector('.cad-side')).display, 'none');
+    assert.notEqual(cl.window.getComputedStyle(cl.document.querySelector('.cad-statusbar')).display, 'none');
+    assert.equal(cl.document.querySelector('#cad__body .cad-topbar'), null, 'claude keeps its topbar outside #cad__body');
+
+    for (const style of ['reddit', 'lobsters', 'hn']) {
+        const b = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: style, cad_mode: 'light', cad_autopage: false });
+        b.cad.boot();
+        assert.equal(b.window.getComputedStyle(b.document.querySelector('.cad-side')).display, 'none', style + ' hides Claude sidebar');
+        const hints = b.document.querySelector('.cad-hints');
+        assert.ok(!hints || b.window.getComputedStyle(hints).display === 'none', style + ' hides Claude hints');
+        assert.equal(b.window.getComputedStyle(b.document.querySelector('.cad-statusbar')).display, 'none', style + ' hides Claude statusbar');
+        assert.notEqual(b.document.activeElement, b.document.querySelector('.cad-real'), style + ' does not focus the Claude prompt on boot');
+    }
+
+    // old.reddit: tabs sit flush inside .cad-rd-header, sidebar has search & submit, thread has OP box + reply button + dotted nested comments.
+    const rdB = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    rdB.cad.boot();
+    assert.ok(rdB.document.querySelector('#cad__body .cad-rd-header .cad-rd-tabs'), 'reddit tabs live inside .cad-rd-header inside #cad__body');
+    assert.ok(rdB.document.querySelector('.cad-rd-side .cad-rd-search input'), 'reddit sidebar has search input');
+    assert.ok(rdB.document.querySelector('.cad-rd-side .cad-rd-submit'), 'reddit sidebar has submit button');
+    const nestedThreadHtml = threadHtml.replace('</div>\n<div id="m_pbtnbtm">', `<table class="forumbox postbox"><tr>
+<td class="c1"><a href="nuke.php?func=ucp&amp;uid=404" id="postauthor2" class="author">Cara</a></td>
+<td class="c2" id="postcontainer2"><a name="l2"></a>
+<div class="postInfo"><span id="postdate2">2026-11-29 16:15</span></div>
+<div class="postcontent" id="postcontent2"><div class="quote"><a href="nuke.php?func=ucp&amp;uid=303" class="userlink">Bob</a> <span class="xtxt silver">2026-11-29 16:02</span><br>a reply</div>nested reply</div>
+</td></tr></table>
+</div>\n<div id="m_pbtnbtm">`);
+    const rdT = load(nestedThreadHtml, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_style: 'reddit', cad_mode: 'light', cad_autopage: false });
+    rdT.cad.boot();
+    assert.ok(rdT.document.querySelector('.cad-rd-self'), 'reddit thread renders bordered OP self box');
+    assert.ok(rdT.document.querySelector('.cad-rd-create'), 'reddit thread renders add a comment button');
+    assert.ok(rdT.document.querySelector('.cad-rd-nested .cad-rd-odd'), 'reddit nested comment alternates shading');
+    assert.ok(rdT.document.querySelector('.cad-rd-linkpost .cad-op-tag'), 'reddit OP has OP badge');
+
+    // lobste.rs: full-width header wrapper with inline search, OP storytext box, Post a comment button, and boxed comments with actions below.
+    const lbB = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'lobsters', cad_mode: 'light', cad_autopage: false });
+    lbB.cad.boot();
+    assert.ok(lbB.document.querySelector('#cad__body .cad-lb-headwrap .cad-lb-search input'), 'lobsters header has inline search');
+    const lbT = load(nestedThreadHtml, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_style: 'lobsters', cad_mode: 'light', cad_autopage: false });
+    lbT.cad.boot();
+    assert.ok(lbT.document.querySelector('.cad-lb-storytext'), 'lobsters thread renders bordered OP box');
+    assert.ok(lbT.document.querySelector('.cad-lb-create'), 'lobsters thread renders Post a comment button');
+    assert.ok(lbT.document.querySelector('.cad-lb-comment .cad-lb-cbox .cad-lb-cacts'), 'lobsters comments are boxed with actions below body');
+    assert.ok(lbT.document.querySelector('.cad-lb-nested .cad-lb-comment'), 'lobsters nests child comments');
+
+    // Hacker News: orange bar sits INSIDE the centered .cad-hn-sheet, sub-boards live in .cad-hn-subbar, footer has search form.
+    const hnB = load(boardHtml, 'https://bbs.nga.cn/thread.php?fid=-7', { cad_on: true, cad_style: 'hn', cad_mode: 'light', cad_autopage: false });
+    hnB.cad.boot();
+    assert.ok(hnB.document.querySelector('#cad__body .cad-hn-sheet .cad-hn-bar'), 'HN orange bar sits inside .cad-hn-sheet');
+    assert.ok(hnB.document.querySelector('.cad-hn-sheet .cad-hn-subbar'), 'HN sub-boards render in .cad-hn-subbar below header');
+    assert.ok(hnB.document.querySelector('.cad-hn-sheet .cad-hn-foot .cad-hn-search input'), 'HN footer has Search form');
+    const hnT = load(nestedThreadHtml, 'https://bbs.nga.cn/read.php?tid=9', { cad_on: true, cad_style: 'hn', cad_mode: 'dark', cad_autopage: false });
+    hnT.cad.boot();
+    assert.ok(hnT.document.querySelector('.cad-hn-addbtn'), 'HN thread renders add comment button');
+    assert.ok(hnT.document.querySelector('.cad-hn-com .cad-hn-comrow .cad-hn-vcol .cad-hn-vote'), 'HN comments use flex comrow with left vote column');
+    assert.ok(hnT.document.querySelector('.cad-hn-nested .cad-hn-com'), 'HN nests child comments');
+});

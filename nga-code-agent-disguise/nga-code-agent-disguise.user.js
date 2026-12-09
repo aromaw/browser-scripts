@@ -387,277 +387,380 @@
         .cad-topbar { padding:0 8px; }
     }
 
-    /* old.reddit. Light is the real look; dark is the same layout with night colors. */
-    #cad__root.cad-reddit { font-family:verdana,arial,helvetica,sans-serif; font-size:12px; line-height:1.35; letter-spacing:0; }
+    /* Shared chrome overrides for the three 1:1 web-forum skins (old.reddit,
+       lobste.rs, Hacker News). Claude stays untouched above; the web skins hide
+       the Claude sidebar, hint bar, status bar and idle composer so the whole
+       viewport reads as the real site. */
+    .cad-reddit .cad-side, .cad-lobsters .cad-side, .cad-hn .cad-side,
+    .cad-reddit .cad-hints, .cad-lobsters .cad-hints, .cad-hn .cad-hints,
+    .cad-reddit .cad-statusbar, .cad-lobsters .cad-statusbar, .cad-hn .cad-statusbar { display:none !important; }
+    .cad-reddit .cad-inputbar:not(:focus-within),
+    .cad-lobsters .cad-inputbar:not(:focus-within),
+    .cad-hn .cad-inputbar:not(:focus-within) {
+        position:fixed; left:-9999px; top:0; width:1px; height:1px; overflow:hidden; padding:0; opacity:0; pointer-events:none;
+    }
+    .cad-reddit .cad-body, .cad-lobsters .cad-body, .cad-hn .cad-body { padding:0; }
+    .cad-reddit .cad-measure, .cad-lobsters .cad-measure, .cad-hn .cad-measure { max-width:none; padding:0; }
+    #cad__root.cad-reddit .cad-expand, #cad__root.cad-lobsters .cad-expand, #cad__root.cad-hn .cad-expand,
+    #cad__root.cad-reddit .cad-imglink, #cad__root.cad-lobsters .cad-imglink, #cad__root.cad-hn .cad-imglink {
+        border:0; background:none; border-radius:0; padding:0; margin:0; font:inherit; color:var(--faint);
+    }
+    #cad__root.cad-reddit .cad-imglink, #cad__root.cad-lobsters .cad-imglink, #cad__root.cad-hn .cad-imglink { color:var(--link); text-decoration:underline; margin:0 2px; }
+    #cad__root.cad-reddit .cad-text .cad-expand, #cad__root.cad-lobsters .cad-text .cad-expand, #cad__root.cad-hn .cad-text .cad-expand {
+        display:inline; margin-left:6px; color:var(--link); font-weight:400; text-decoration:underline;
+    }
+    .cad-reddit .cad-panel, .cad-lobsters .cad-panel, .cad-hn .cad-panel,
+    .cad-reddit .cad-modal-card, .cad-lobsters .cad-modal-card, .cad-hn .cad-modal-card {
+        border-radius:3px; box-shadow:none; padding:10px 12px; margin:8px 0 12px; background:var(--card-bg); border:1px solid var(--border-strong);
+    }
+    .cad-hn .cad-panel, .cad-hn .cad-modal-card { border-radius:0; margin:8px 12px 12px 54px; }
+    .cad-reddit .cad-compose, .cad-lobsters .cad-compose, .cad-hn .cad-compose {
+        border-radius:2px; background:var(--bg-input); border:1px solid var(--border-strong); padding:6px 8px; min-height:5.5em;
+    }
+    .cad-hn .cad-compose { border-radius:0; }
+    .cad-reddit .cad-statusline, .cad-lobsters .cad-statusline, .cad-hn .cad-statusline {
+        border-radius:3px; font-size:12px; padding:6px 10px; background:var(--bg-elev);
+    }
+    .cad-hn .cad-statusline { border-radius:0; margin:8px 12px 8px 54px; }
+    .cad-op-tag { display:inline-block; font-size:.75em; font-weight:700; padding:0 .3em; margin-left:3px; border-radius:2px; border:1px solid var(--border-strong); background:var(--bg-elev); color:var(--text); vertical-align:baseline; }
+    .cad-reddit .cad-op-tag { font-size:9px; padding:0 3px; border:1px solid var(--border-strong); background:transparent; color:var(--rd-meta); }
+    .cad-lobsters .cad-op-tag { font-size:.7rem; padding:0 .35em; border:1px solid var(--lb-tag-border); background:var(--lb-tag-bg); color:var(--lb-tag-fg); border-radius:3px; }
+    .cad-hn .cad-op-tag { border:0; background:transparent; padding:0; margin-left:2px; font-size:7.5pt; color:var(--hn-meta); }
+    .cad-web-foot { padding:14px 10px; font-size:11px; color:var(--faint); text-align:center; clear:both; }
+    .cad-web-foot kbd { font:inherit; padding:0 .3em; border:1px solid var(--border-strong); border-radius:3px; }
+    .cad-stock { background:none; border:0; padding:0; margin:0; cursor:pointer; font:inherit; color:inherit; text-decoration:none; }
+    .cad-stock:hover { text-decoration:underline; }
+    .cad-login { background:none; border:0; padding:0; cursor:pointer; font:inherit; text-decoration:none; color:inherit; }
+    .cad-login:hover { text-decoration:underline; }
+    .cad-collapsed .cad-cbody, .cad-collapsed .cad-rd-nested, .cad-collapsed .cad-lb-nested, .cad-collapsed .cad-hn-nested { display:none; }
+
+    /* Shared home (boards picker) styling inside the web skins: compact category
+       rows matching linux-do-themes' Categories page instead of Claude cards. */
+    .cad-reddit .cad-home-head, .cad-lobsters .cad-home-head, .cad-hn .cad-home-head { text-align:left; padding:0 0 6px; }
+    .cad-reddit .cad-home-head { border:1px solid var(--rd-tab-border); background:var(--rd-tab-bg); padding:6px 10px; margin-bottom:8px; }
+    .cad-reddit .cad-home-title, .cad-lobsters .cad-home-title, .cad-hn .cad-home-title { font-size:1.35em; font-weight:700; letter-spacing:0; }
+    .cad-reddit .cad-home-kicker, .cad-lobsters .cad-home-kicker, .cad-hn .cad-home-kicker { font-size:.85em; margin-top:2px; }
+    .cad-reddit .cad-home-search-wrap, .cad-lobsters .cad-home-search-wrap, .cad-hn .cad-home-search-wrap { max-width:340px; margin:6px 0; }
+    .cad-reddit .cad-home-search, .cad-lobsters .cad-home-search, .cad-hn .cad-home-search {
+        border-radius:2px; padding:4px 8px; font-size:12px; box-shadow:none; background:var(--bg-input); border:1px solid var(--border-strong);
+    }
+    .cad-hn .cad-home-search { border-radius:0; }
+    .cad-reddit .cad-home-count, .cad-lobsters .cad-home-count, .cad-hn .cad-home-count { text-align:left; font-size:.85em; margin-bottom:6px; }
+    .cad-reddit .cad-home-sect, .cad-lobsters .cad-home-sect, .cad-hn .cad-home-sect { margin:10px 0 0; }
+    .cad-reddit .cad-board-grid, .cad-lobsters .cad-board-grid, .cad-hn .cad-board-grid {
+        display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:4px 14px; margin-top:4px;
+    }
+    .cad-reddit .cad-board-card, .cad-lobsters .cad-board-card, .cad-hn .cad-board-card {
+        border:0; border-bottom:1px solid var(--border); border-radius:0; background:transparent;
+    }
+    .cad-reddit .cad-board-card:hover, .cad-lobsters .cad-board-card:hover, .cad-hn .cad-board-card:hover { background:var(--hover); }
+    .cad-reddit .cad-board-card a, .cad-lobsters .cad-board-card a, .cad-hn .cad-board-card a { padding:5px 56px 5px 2px; }
+    .cad-reddit .cad-board-name { font-size:13px; color:var(--link); }
+    .cad-lobsters .cad-board-name { font-size:1rem; color:var(--link); }
+    .cad-hn .cad-board-name { font-size:10pt; color:var(--hn-title); }
+    .cad-reddit .cad-board-fid, .cad-lobsters .cad-board-fid, .cad-hn .cad-board-fid { font-size:10px; margin-top:0; }
+    .cad-reddit .cad-board-save, .cad-lobsters .cad-board-save, .cad-hn .cad-board-save {
+        top:5px; right:2px; border-radius:2px; font-size:10px; padding:1px 6px;
+    }
+    .cad-hn .cad-home-wrap { padding:2px 12px 12px 54px; }
+
+    /* old.reddit. Exact palette and layout from linux-do-themes 0.2.3. */
+    #cad__root.cad-reddit { font-family:verdana,arial,helvetica,"DejaVu Sans","Liberation Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif; font-size:12px; line-height:1.35; letter-spacing:0; }
     #cad__root.cad-reddit.cad-light {
-        --bg:#fff; --bg-input:#fff; --bg-side:#fff; --bg-elev:#fff;
-        --text:#222; --dim:#555; --faint:#888;
-        --accent:#369; --accent2:#369; --border:#e4e4e4; --border-strong:#ccc; --link:#0000ff;
-        --bullet:#888; --green:#390; --band:#eef3f8; --hover:#f6f7f8;
-        --card-bg:#fff; --user-bubble:#e7eef3; --quote-bg:transparent; --side-w:0px;
+        --bg:#ffffff; --bg-input:#ffffff; --bg-side:#ffffff; --bg-elev:#eff7ff;
+        --text:#222222; --dim:#555555; --faint:#888888;
+        --accent:#ff4500; --accent2:#336699; --border:#ddddff; --border-strong:#5f99cf; --link:#336699;
+        --bullet:#888888; --green:#228822; --band:#eff7ff; --hover:rgba(0,0,0,.03);
+        --card-bg:#fafafa; --user-bubble:#fafafa; --quote-bg:transparent; --side-w:0px;
+        --rd-head:#cee3f8; --rd-head-fg:#336699; --rd-head-border:#5f99cf;
+        --rd-tab-bg:#eff7ff; --rd-tab-border:#5f99cf; --rd-tab-active:#ff4500;
+        --rd-title:#0000ff; --rd-visited:#551a8b; --rd-meta:#888888; --rd-rank:#c6c6c6;
+        --rd-op-bg:#fafafa; --rd-op-border:#336699; --rd-thread:#ddddff; --rd-alt:rgba(0,0,0,.03);
+        color-scheme:light;
     }
     #cad__root.cad-reddit.cad-dark {
         --bg:#1a1a1b; --bg-input:#1a1a1b; --bg-side:#1a1a1b; --bg-elev:#232324;
         --text:#d7dadc; --dim:#a7a7a8; --faint:#818384;
-        --accent:#4fbcff; --accent2:#4fbcff; --border:#343536; --border-strong:#3a3b3c; --link:#4fbcff;
-        --bullet:#818384; --green:#46d160; --band:#1e3348; --hover:#272729;
-        --card-bg:#1a1a1b; --user-bubble:#23283a; --quote-bg:transparent; --side-w:0px;
+        --accent:#ff4500; --accent2:#4fbcff; --border:#343536; --border-strong:#3d5a80; --link:#4fbcff;
+        --bullet:#818384; --green:#46d160; --band:#1e3348; --hover:rgba(255,255,255,.04);
+        --card-bg:#23283a; --user-bubble:#23283a; --quote-bg:transparent; --side-w:0px;
+        --rd-head:#1e3348; --rd-head-fg:#cee3f8; --rd-head-border:#343536;
+        --rd-tab-bg:#232324; --rd-tab-border:#343536; --rd-tab-active:#ff8b60;
+        --rd-title:#4fbcff; --rd-visited:#c58af9; --rd-meta:#818384; --rd-rank:#5c5c5e;
+        --rd-op-bg:#23283a; --rd-op-border:#3d5a80; --rd-thread:#343536; --rd-alt:rgba(255,255,255,.04);
+        color-scheme:dark;
     }
-    .cad-reddit .cad-side { display:none !important; }
-    .cad-reddit .cad-measure { max-width:980px; padding:0 8px 12px; }
-    .cad-reddit .cad-body { padding:0; }
-    .cad-reddit .cad-topbar { height:auto; min-height:40px; padding:6px 14px; border-bottom:0; justify-content:flex-start; gap:14px; }
-    .cad-reddit.cad-light .cad-topbar { background:#cee3f8; }
-    .cad-reddit.cad-dark .cad-topbar { background:#1e3348; }
+    .cad-rd-page { min-height:100%; background:var(--bg); color:var(--text); }
     .cad-rd-headwrap { flex-shrink:0; }
-    .cad-rd-srbar { display:flex; align-items:center; gap:0; padding:2px 14px; font-size:10px; line-height:16px; white-space:nowrap; overflow:hidden; border-bottom:1px solid #c0c0c0; background:#f0f0f0; color:#888; }
-    .cad-reddit.cad-dark .cad-rd-srbar { background:#111112; border-bottom-color:#343536; color:#818384; }
-    .cad-rd-srbar a { color:#369; text-decoration:none; margin:0; }
-    .cad-reddit.cad-dark .cad-rd-srbar a { color:#4fbcff; }
+    .cad-rd-srbar { display:flex; align-items:center; gap:0; padding:2px 8px; font-size:10px; line-height:16px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; border-bottom:1px solid var(--rd-tab-border); background:var(--rd-tab-bg); color:var(--rd-meta); text-transform:uppercase; }
+    .cad-rd-srbar a { color:var(--text); text-decoration:none; margin:0; }
     .cad-rd-srbar a:hover { text-decoration:underline; }
-    .cad-rd-srbar .cad-rd-srsep { color:#aaa; margin:0 5px; }
-    .cad-rd-logo { font-weight:700; font-size:20px; letter-spacing:-0.04em; font-family:verdana,arial,helvetica,sans-serif; display:inline-flex; align-items:center; gap:6px; text-decoration:none; }
-    .cad-reddit.cad-light .cad-rd-logo { color:#369; }
-    .cad-reddit.cad-dark .cad-rd-logo { color:#cee3f8; }
+    .cad-rd-srbar .cad-rd-srsep { color:var(--rd-meta); margin:0 5px; }
+    .cad-reddit .cad-topbar { height:auto; min-height:42px; padding:6px 8px 0; border-bottom:1px solid var(--rd-head-border); background:var(--rd-head); justify-content:flex-start; align-items:flex-end; flex-wrap:wrap; gap:4px 12px; }
+    .cad-rd-logo { font-weight:700; font-size:20px; line-height:1; letter-spacing:-0.03em; display:inline-flex; align-items:center; gap:6px; text-decoration:none; color:var(--rd-head-fg); padding:0 2px 6px 0; }
     .cad-rd-logo:hover { text-decoration:none; }
-    .cad-rd-snoo { width:20px; height:20px; border-radius:50%; background:#ff4500; display:inline-block; box-shadow:inset -4px -3px 0 rgba(0,0,0,.12); }
-    .cad-rd-sub { font-weight:700; font-size:16px; text-decoration:none; }
-    .cad-reddit.cad-light .cad-rd-sub { color:#000; }
-    .cad-reddit.cad-dark .cad-rd-sub { color:#d7dadc; }
+    .cad-rd-snoo { width:18px; height:18px; border-radius:50%; background:#ff4500; display:inline-block; box-shadow:inset -3px -2px 0 rgba(0,0,0,.12); }
+    .cad-rd-sub { font-weight:700; font-size:15px; line-height:1; text-decoration:none; color:var(--rd-head-fg); padding-bottom:7px; }
     .cad-rd-sub:hover { text-decoration:underline; }
-    .cad-rd-wrap { display:flex; align-items:flex-start; gap:16px; }
+    .cad-rd-tabs { display:flex; gap:3px; margin:0; padding:0; align-self:flex-end; }
+    #cad__root .cad-rd-tab { display:block; padding:2px 8px; font:inherit; font-size:12px; font-weight:700; color:var(--rd-head-fg); background:var(--rd-tab-bg); border:1px solid var(--rd-tab-border); border-bottom:0; border-radius:3px 3px 0 0; margin-bottom:-1px; cursor:pointer; }
+    #cad__root .cad-rd-tab-on { background:var(--bg); color:var(--rd-tab-active); border-color:var(--rd-head-border); }
+    .cad-rd-hright { margin-left:auto; font-size:10px; padding-bottom:5px; color:var(--rd-head-fg); display:inline-flex; align-items:center; gap:5px; }
+    .cad-rd-hright .cad-rd-me { font-weight:700; color:var(--rd-head-fg); }
+    #cad__root .cad-rd-hright .cad-login, #cad__root .cad-rd-hright .cad-stock { color:var(--rd-head-fg); font-size:10px; }
+    .cad-rd-wrap { display:flex; align-items:flex-start; gap:18px; padding:8px 10px 20px 8px; }
     .cad-rd-main { flex:1; min-width:0; }
-    .cad-rd-side { width:300px; flex-shrink:0; }
-    .cad-rd-tabs { display:flex; gap:2px; margin:8px 0 6px; border-bottom:1px solid var(--border); }
-    .cad-rd-tab { border:1px solid transparent; border-bottom:0; background:transparent; color:var(--link); font:inherit; font-size:12px; padding:3px 10px 4px; cursor:pointer; }
-    .cad-rd-tab-on { background:var(--bg); border-color:var(--border); color:var(--text); font-weight:700; margin-bottom:-1px; }
-    .cad-rd-row { display:flex; gap:8px; padding:6px 4px; border-bottom:1px solid var(--border); }
-    .cad-rd-rank { width:28px; text-align:right; color:var(--faint); font-size:14px; padding-top:2px; }
-    .cad-rd-votes { width:40px; display:flex; flex-direction:column; align-items:center; color:#c6c6c6; line-height:1; }
-    .cad-reddit.cad-dark .cad-rd-votes { color:#5c5c5e; }
-    .cad-rd-arrow { border:0; background:none; color:inherit; font-size:14px; padding:0; cursor:default; line-height:1; }
-    .cad-rd-score { color:var(--dim); font-size:12px; font-weight:700; margin:2px 0; }
+    .cad-rd-side { width:300px; flex-shrink:0; padding-top:2px; }
+    .cad-rd-search { margin-bottom:10px; }
+    .cad-rd-search input { width:100%; font:inherit; font-size:12px; padding:3px 6px; border:1px solid var(--rd-op-border); background:var(--bg); color:var(--text); border-radius:2px; }
+    .cad-rd-sidebtns { display:flex; flex-direction:column; gap:6px; margin-bottom:10px; }
+    #cad__root .cad-rd-submit { display:block; width:100%; border:1px solid var(--rd-op-border); background:var(--rd-tab-bg); color:var(--link); font:inherit; font-size:13px; font-weight:700; padding:6px 8px; border-radius:3px; cursor:pointer; text-align:center; }
+    #cad__root .cad-rd-submit:hover { filter:brightness(.96); }
+    .cad-rd-box { border:1px solid var(--rd-tab-border); background:var(--rd-tab-bg); padding:6px 10px; font-size:11px; }
+    .cad-rd-boxhead { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--rd-meta); margin:0 0 4px; }
+    .cad-rd-box p { margin:0 0 6px; color:var(--dim); }
+    .cad-rd-sidelist { list-style:none; margin:0 0 6px; padding:0; }
+    .cad-rd-sidelist li { margin:2px 0; }
+    .cad-rd-sidelist a, .cad-rd-allboards { color:var(--link); text-decoration:none; font-size:11px; }
+    .cad-rd-sidelist a:hover, .cad-rd-allboards:hover { text-decoration:underline; }
+    .cad-rd-row { display:flex; align-items:flex-start; padding:3px 0; }
+    .cad-rd-rank { width:32px; flex:none; text-align:right; color:var(--rd-rank); font-size:16px; line-height:34px; margin-right:2px; }
+    .cad-rd-votes { width:48px; flex:none; display:flex; flex-direction:column; align-items:center; color:var(--rd-rank); line-height:1; }
+    #cad__root .cad-rd-arrow { border:0; background:none; padding:0; cursor:default; position:relative; width:15px; height:12px; margin:0 auto; font-size:0; line-height:0; color:transparent; overflow:hidden; }
+    .cad-rd-arrow::after { content:""; position:absolute; left:2px; border:5px solid transparent; }
+    .cad-rd-votes .cad-rd-arrow:first-child::after { top:2px; border-bottom:6px solid var(--rd-rank); border-top:0; }
+    .cad-rd-votes .cad-rd-arrow:last-child::after { top:3px; border-top:6px solid var(--rd-rank); border-bottom:0; }
+    .cad-rd-score { color:var(--rd-meta); font-size:10px; font-weight:700; line-height:1.2; margin:1px 0; }
     .cad-rd-entry { min-width:0; flex:1; }
-    .cad-rd-title { color:#0000ff; font-size:16px; text-decoration:none; }
-    .cad-reddit.cad-light .cad-rd-title:visited { color:#551a8b; }
+    .cad-rd-title { color:#0000ff; font-size:16px; line-height:1.25; text-decoration:none; overflow-wrap:anywhere; }
+    .cad-rd-title:visited { color:#551a8b; }
+    .cad-rd-title:hover { text-decoration:underline; }
     .cad-reddit.cad-dark .cad-rd-title { color:#4fbcff; }
     .cad-reddit.cad-dark .cad-rd-title:visited { color:#c58af9; }
-    .cad-rd-title:hover { text-decoration:underline; }
-    .cad-rd-tag, .cad-rd-links, .cad-rd-tagline { font-size:10px; color:var(--faint); margin-top:2px; }
-    .cad-rd-links button, .cad-rd-links a, .cad-rd-links span, .cad-rd-tag button { border:0; background:none; color:var(--faint); font:inherit; font-size:10px; padding:0; margin:0 8px 0 0; cursor:pointer; text-decoration:none; }
-    .cad-reddit.cad-light .cad-rd-links a { color:#888; }
-    .cad-rd-links button:hover, .cad-rd-links a:hover, .cad-rd-tag button:hover { text-decoration:underline; }
-    .cad-rd-author { color:#369; font-weight:700; }
-    .cad-reddit.cad-dark .cad-rd-author { color:#4fbcff; }
-    .cad-rd-box { border:1px solid var(--border); background:var(--bg-elev); margin-top:10px; font-size:11px; }
-    .cad-rd-boxhead { background:#e8f0f8; color:#369; font-weight:700; padding:4px 8px; }
-    .cad-reddit.cad-dark .cad-rd-boxhead { background:#1e3348; color:#cee3f8; }
-    .cad-rd-box p { margin:8px; color:var(--dim); }
-    .cad-rd-submit { display:block; width:calc(100% - 16px); margin:6px 8px; border:1px solid #ccc; background:#f4f4f4; color:#369; font:inherit; font-size:11px; font-weight:700; padding:4px 8px; cursor:pointer; text-align:center; }
-    .cad-reddit.cad-dark .cad-rd-submit { background:#272729; border-color:#3a3b3c; color:#4fbcff; }
-    .cad-rd-linkpost { display:flex; gap:8px; padding:8px 0 10px; }
-    .cad-rd-self { background:#e7eef3; border:1px solid #d5e2ee; padding:8px 10px; margin:6px 0; font-size:12px; color:var(--text); }
-    .cad-reddit.cad-dark .cad-rd-self { background:#23283a; border-color:#343536; }
-    .cad-rd-sortbar { background:#f6f7f8; border:1px solid var(--border); padding:4px 8px; font-size:11px; color:var(--dim); margin:4px 0 8px; }
-    .cad-reddit.cad-dark .cad-rd-sortbar { background:#232324; }
-    .cad-rd-comment { margin:0 0 10px; padding:2px 0 6px 8px; }
-    .cad-rd-nested { margin-left:14px; border-left:1px solid #edeff1; padding-left:10px; }
-    .cad-reddit.cad-dark .cad-rd-nested { border-left-color:#343536; }
-    .cad-rd-tagline .cad-floor { color:var(--faint); font-weight:400; font-size:10px; background:none; border:0; padding:0 0 0 6px; font-family:verdana,arial,helvetica,sans-serif; }
-    .cad-reddit .cad-qline { border:0; border-left:2px solid #ccc; border-radius:0; background:transparent; margin:4px 0 6px; padding:0 0 0 8px; color:#888; font-size:11px; line-height:1.4; }
-    .cad-reddit .cad-qhead { color:#888; font-size:10px; font-weight:400; }
-    .cad-reddit .cad-text { font-size:14px; line-height:1.5; letter-spacing:0; }
-    .cad-rd-more { margin:12px 0 4px; font-size:12px; color:var(--dim); }
-    .cad-rd-next { border:0; background:none; color:var(--link); font:inherit; font-size:12px; cursor:pointer; padding:0; }
-    .cad-rd-next:hover { text-decoration:underline; }
+    .cad-rd-domain { font-size:10px; color:var(--rd-meta); margin-left:4px; }
+    .cad-rd-tag, .cad-rd-tagline { font-size:10px; color:var(--rd-meta); margin:1px 0 0; }
+    .cad-rd-links { font-size:10px; font-weight:700; color:var(--rd-meta); margin:2px 0 0; }
+    #cad__root .cad-rd-links button, .cad-rd-links a, .cad-rd-links span { border:0; background:none; color:var(--rd-meta); font:inherit; font-size:10px; font-weight:700; padding:0; margin:0 8px 0 0; cursor:pointer; text-decoration:none; }
+    #cad__root .cad-rd-tag button, #cad__root .cad-rd-tagline button { border:0; background:none; color:var(--rd-meta); font:inherit; font-size:10px; padding:0; margin:0; cursor:pointer; text-decoration:none; }
+    #cad__root .cad-rd-links button:hover, .cad-rd-links a:hover, #cad__root .cad-rd-tag button:hover, #cad__root .cad-rd-tagline button:hover { text-decoration:underline; }
+    #cad__root .cad-rd-author, #cad__root .cad-rd-tag .cad-rd-author, #cad__root .cad-rd-tagline .cad-rd-author { color:var(--link); font-weight:700; margin:0; padding:0; }
+    .cad-rd-listsort { font-size:11px; color:var(--rd-meta); margin:0 0 6px; padding:0; background:none; border:0; }
+    .cad-rd-sortmenu { display:inline-block; position:relative; }
+    .cad-rd-sortmenu summary { display:inline; cursor:pointer; color:var(--link); font-weight:700; list-style:none; }
+    .cad-rd-sortmenu summary::-webkit-details-marker { display:none; }
+    .cad-rd-sortpop { position:absolute; z-index:6; left:0; top:1.5em; min-width:8em; background:var(--bg); border:1px solid var(--rd-op-border); box-shadow:0 2px 5px rgba(0,0,0,.25); }
+    #cad__root .cad-rd-sortpop button { display:block; width:100%; text-align:left; border:0; background:transparent; color:var(--link); font:inherit; font-size:11px; padding:3px 10px; cursor:pointer; }
+    #cad__root .cad-rd-sortpop button:hover { background:var(--rd-alt); }
+    #cad__root .cad-rd-sortpop button.cad-cur { font-weight:700; color:var(--text); }
+    .cad-rd-linkpost { display:flex; align-items:flex-start; padding:4px 0 8px; }
+    .cad-rd-linkpost .cad-rd-title { font-size:16px; }
+    .cad-rd-self { background:var(--rd-op-bg); border:1px solid var(--rd-op-border); padding:6px 12px; margin:6px 0 4px; max-width:62em; font-size:14px; color:var(--text); }
+    .cad-rd-threadhead { margin:12px 0 6px; padding:0 0 4px; border:0; border-bottom:1px solid var(--rd-thread); background:transparent; font-size:13px; font-weight:700; color:var(--text); }
+    .cad-rd-sortfloat { float:right; font-size:11px; font-weight:400; color:var(--rd-meta); }
+    .cad-rd-replybox { margin:8px 0 12px; }
+    #cad__root .cad-rd-create { display:inline-block; font:inherit; font-size:12px; font-weight:700; padding:3px 10px; border:1px solid var(--rd-op-border); background:var(--rd-tab-bg); color:var(--link); border-radius:3px; cursor:pointer; }
+    #cad__root .cad-rd-create:hover { filter:brightness(.96); }
+    .cad-rd-comment { position:relative; padding:4px 0 2px; margin-top:4px; }
+    .cad-rd-comment.cad-rd-odd { background:var(--rd-alt); }
+    .cad-rd-comment > .cad-rd-votes { position:absolute; left:0; top:6px; width:16px; }
+    .cad-rd-centry { margin-left:22px; padding-right:6px; }
+    .cad-rd-comment .cad-rd-tagline { font-size:11px; }
+    .cad-rd-nested { margin-left:22px; border-left:1px dotted var(--rd-thread); padding-left:2px; }
+    .cad-rd-tagline .cad-floor { color:var(--rd-meta); font-weight:400; font-size:10px; background:none; border:0; padding:0 0 0 5px; font-family:inherit; }
+    .cad-reddit .cad-qline { border:0; border-left:3px solid var(--rd-op-border); border-radius:0; background:var(--rd-op-bg); margin:4px 0 6px; padding:3px 8px; color:var(--dim); font-size:12px; line-height:1.45; }
+    .cad-reddit .cad-qhead { color:var(--rd-meta); font-size:11px; font-weight:400; }
+    .cad-reddit .cad-text { font-size:14px; line-height:1.45; letter-spacing:0; max-width:62em; padding:2px 0; }
+    .cad-rd-more { display:inline-block; margin:12px 0 4px; font-size:12px; color:var(--rd-meta); border:1px solid var(--rd-tab-border); background:var(--rd-tab-bg); padding:3px 8px; border-radius:3px; }
+    #cad__root .cad-rd-next { border:0; background:none; color:var(--link); font:inherit; font-size:12px; font-weight:700; cursor:pointer; padding:0; }
+    #cad__root .cad-rd-next:hover { text-decoration:underline; }
     .cad-reddit .cad-pagesep { opacity:.7; margin:10px 0; font-size:10px; }
-    .cad-reddit .cad-composer-box { border-radius:2px; box-shadow:none; }
-    .cad-reddit .cad-send { border-radius:2px; background:#cee3f8; color:#369; }
-    .cad-reddit.cad-dark .cad-send { background:#1e3348; color:#cee3f8; }
-    .cad-reddit.cad-light .cad-statusbar { background:#f6f7f8; border-top:1px solid #e4e4e4; }
-    @media (max-width:760px) {
-        .cad-rd-side { display:none; }
-        .cad-rd-rank { display:none; }
+    .cad-reddit .cad-composer-box { border-radius:3px; box-shadow:none; }
+    .cad-reddit .cad-send { border-radius:3px; background:var(--rd-head); color:var(--rd-head-fg); }
+    @media (max-width:800px) {
+        .cad-rd-wrap { flex-direction:column; }
+        .cad-rd-side { width:100%; }
+        .cad-rd-rank { width:22px; font-size:13px; }
+        .cad-rd-votes { width:38px; }
     }
 
-    /* lobste.rs. Colors and sizes follow lobste.rs's own light and dark tokens. */
-    #cad__root.cad-lobsters { font-family:"helvetica neue",arial,"PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif; font-size:16px; line-height:1.45; letter-spacing:0; }
+    /* lobste.rs. Exact palette and layout from linux-do-themes 0.2.3. */
+    #cad__root.cad-lobsters { font-family:"helvetica neue",arial,"Liberation Sans","DejaVu Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif; font-size:16px; line-height:1.4; letter-spacing:0; }
     #cad__root.cad-lobsters.cad-light {
-        --bg:#fefefe; --bg-input:#fff; --bg-side:#fefefe; --bg-elev:#f5f5f5;
-        --text:#333; --dim:#666; --faint:#868686;
-        --accent:#ac130d; --accent2:#ac130d; --border:#e2e2e2; --border-strong:#ccc; --link:#1c59d1;
-        --bullet:#ac130d; --green:#008000; --band:#fffcd7; --hover:#f5f5f5;
-        --card-bg:#fff; --user-bubble:#f5f5f5; --quote-bg:transparent; --side-w:0px;
-        --lb-visited:#5f86d4; --lb-tag-bg:#fffcd7; --lb-tag-border:#d5d458; --lb-tag-fg:#434343; --lb-nav:#767676; --lb-shape:#bbb;
+        --bg:#fefefe; --bg-input:#ffffff; --bg-side:#fefefe; --bg-elev:#f5f5f5;
+        --text:#333333; --dim:#666666; --faint:#868686;
+        --accent:#ac130d; --accent2:#ac130d; --border:#e2e2e2; --border-strong:#cccccc; --link:#1c59d1;
+        --bullet:#ac130d; --green:#008000; --band:#fffcd7; --hover:rgba(0,0,0,.03);
+        --card-bg:#ffffff; --user-bubble:#f5f5f5; --quote-bg:transparent; --side-w:0px;
+        --lb-visited:#5f86d4; --lb-tag-bg:#fffcd7; --lb-tag-border:#d5d458; --lb-tag-fg:#434343; --lb-nav:#1c59d1; --lb-shape:#bbbbbb; --lb-user:#6081bd;
+        color-scheme:light;
     }
     #cad__root.cad-lobsters.cad-dark {
-        --bg:#0c0c0c; --bg-input:#141414; --bg-side:#0c0c0c; --bg-elev:#202020;
+        --bg:#0c0c0c; --bg-input:#141414; --bg-side:#0c0c0c; --bg-elev:#141414;
         --text:#dedede; --dim:#c7c7c7; --faint:#a0a0a0;
-        --accent:#cf3631; --accent2:#cf3631; --border:#303030; --border-strong:#404040; --link:#8ab1ff;
-        --bullet:#cf3631; --green:#2ab42a; --band:#3b320d; --hover:#202020;
-        --card-bg:#141414; --user-bubble:#202020; --quote-bg:transparent; --side-w:0px;
-        --lb-visited:#4f8aff; --lb-tag-bg:#3b320d; --lb-tag-border:#665501; --lb-tag-fg:#dedede; --lb-nav:#b4b4b4; --lb-shape:#505050;
+        --accent:#cf3631; --accent2:#cf3631; --border:#303030; --border-strong:#303030; --link:#8ab1ff;
+        --bullet:#cf3631; --green:#2ab42a; --band:#3b320d; --hover:rgba(255,255,255,.04);
+        --card-bg:#141414; --user-bubble:#141414; --quote-bg:transparent; --side-w:0px;
+        --lb-visited:#4f8aff; --lb-tag-bg:#3b320d; --lb-tag-border:#665501; --lb-tag-fg:#dedede; --lb-nav:#8ab1ff; --lb-shape:#505050; --lb-user:#5070b1;
+        color-scheme:dark;
     }
-    .cad-lobsters .cad-side { display:none !important; }
-    .cad-lobsters .cad-measure { max-width:60rem; padding:0 .6rem 12px; }
-    .cad-lobsters .cad-body { padding:0; }
-    .cad-lb-headwrap { flex-shrink:0; width:100%; max-width:60rem; margin:0 auto; padding:1.1rem .6rem 0; }
-    .cad-lobsters .cad-topbar { height:auto; min-height:0; padding:0; border-bottom:0; background:transparent; justify-content:flex-start; gap:.5rem; font-weight:700; }
-    .cad-lb-logo { display:inline-flex; align-items:center; justify-content:center; width:1.4rem; height:1.4rem; background:var(--accent); color:#fff; font:700 1.05rem/1 Georgia,"Times New Roman",serif; text-decoration:none; flex-shrink:0; }
-    .cad-lb-nav { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; margin-left:.2rem; }
-    .cad-lb-nav a, .cad-lb-tab { color:var(--lb-nav); text-decoration:none; font:inherit; font-weight:700; background:none; border:0; padding:0; cursor:pointer; }
-    .cad-lb-nav a:hover, .cad-lb-tab:hover { color:var(--text); }
-    .cad-lb-tab-on { text-decoration:underline .25rem var(--accent); text-underline-offset:.4rem; color:var(--text); }
-    .cad-lb-subbar { display:flex; flex-wrap:wrap; align-items:center; gap:.15rem .1rem; margin-top:.55rem; padding-bottom:.4rem; border-bottom:1px solid var(--border); color:var(--faint); font-size:.8rem; line-height:1.9; }
+    .cad-lb-page { min-height:100%; background:var(--bg); color:var(--text); }
+    .cad-lb-headwrap { flex-shrink:0; width:100%; background:var(--bg); border-bottom:1px solid var(--border); }
+    .cad-lobsters .cad-topbar { height:auto; min-height:0; max-width:62rem; margin:0 auto; padding:.55rem .6rem; border-bottom:0; background:transparent; justify-content:flex-start; align-items:baseline; flex-wrap:wrap; gap:.3rem 1rem; font-weight:400; }
+    .cad-lb-logo { display:inline-flex; align-items:center; justify-content:center; width:1.15rem; height:1.15rem; background:var(--accent); color:#fff; font:700 .85rem/1 Georgia,"Times New Roman",serif; text-decoration:none; flex-shrink:0; align-self:center; }
+    .cad-lb-logo:hover { text-decoration:none; }
+    .cad-lb-nav { display:flex; flex-wrap:wrap; align-items:baseline; gap:.25rem 1rem; flex:1; min-width:0; }
+    .cad-lb-home { font-weight:700; font-size:1.35rem; color:var(--accent); letter-spacing:-.5px; text-decoration:none; }
+    .cad-lb-home:hover { text-decoration:none; }
+    #cad__root .cad-lb-board, #cad__root .cad-lb-tab { color:var(--link); text-decoration:none; font:inherit; font-size:.95rem; font-weight:400; background:none; border:0; padding:0; cursor:pointer; }
+    #cad__root .cad-lb-board:hover, #cad__root .cad-lb-tab:hover { text-decoration:underline; }
+    #cad__root .cad-lb-tab-on { color:var(--text); font-weight:700; }
+    .cad-lb-hright { margin-left:auto; font-size:.85rem; display:inline-flex; gap:.7rem; align-items:baseline; flex-wrap:wrap; color:var(--faint); }
+    .cad-lb-hright .cad-lb-me { font-weight:700; color:var(--lb-user); }
+    #cad__root .cad-lb-hright .cad-login, #cad__root .cad-lb-hright .cad-stock { color:var(--link); font-size:.85rem; }
+    .cad-lb-search input { width:9rem; font:inherit; font-size:12px; padding:2px 5px; border:1px solid var(--border-strong); background:var(--bg-input); color:var(--text); border-radius:2px; }
+    .cad-lb-shell { max-width:62rem; margin:0 auto; padding:.8rem .6rem 2rem; }
+    .cad-lb-subbar { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .15rem; margin:0 0 .6rem; padding-bottom:.45rem; border-bottom:1px solid var(--border); color:var(--faint); font-size:.8rem; line-height:1.7; }
     .cad-lb-sublabel { margin-right:.35em; }
-    a.cad-lb-tag { background:var(--lb-tag-bg); border:1px solid var(--lb-tag-border); border-radius:5px; color:var(--lb-tag-fg); font-size:.66rem; font-weight:400; margin-left:.25em; padding:0 .4em 1px; text-decoration:none; white-space:nowrap; vertical-align:middle; }
+    a.cad-lb-tag, span.cad-lb-tag { display:inline-block; background:var(--lb-tag-bg); border:1px solid var(--lb-tag-border); border-radius:3px; color:var(--lb-tag-fg); font-size:.7rem; line-height:1.2; font-weight:400; margin-left:.3rem; padding:0 .35em; text-decoration:none; white-space:nowrap; vertical-align:.1em; }
     a.cad-lb-tag:hover { text-decoration:underline; }
     .cad-lb-stories, .cad-lb-comments { list-style:none; margin:0; padding:0; }
-    .cad-lb-story { display:flex; gap:.1rem; padding:.3em 0; overflow-wrap:break-word; }
-    .cad-lb-voters { flex:0 0 40px; width:40px; text-align:center; }
-    .cad-lb-up { display:inline-flex; flex-direction:column; align-items:center; color:var(--faint); font-size:.9rem; line-height:1.1; text-decoration:none; }
-    .cad-lb-up::before { content:"△"; font-size:1.2rem; font-family:system-ui,monospace,sans-serif; line-height:1.2; }
-    .cad-lb-details { flex:1; min-width:0; padding-top:.1em; }
-    .cad-lb-link { display:inline; margin:0; font-size:1rem; font-weight:400; line-height:1.45; }
-    .cad-lb-title { color:var(--link); text-decoration:none; font-size:1rem; font-weight:400; }
+    .cad-lb-story { display:flex; gap:.55rem; padding:.35rem 0; overflow-wrap:break-word; }
+    .cad-lb-voters { width:2.3rem; flex:none; text-align:center; }
+    .cad-lb-up { display:inline-flex; flex-direction:column; align-items:center; color:var(--faint); font-size:.8rem; line-height:1.2; text-decoration:none; }
+    .cad-lb-up::before { content:""; display:block; width:0; height:0; margin:.28rem auto .1rem; border:5px solid transparent; border-top:0; border-bottom:7px solid var(--lb-shape); font-size:0; }
+    .cad-lb-details { flex:1; min-width:0; }
+    .cad-lb-link { display:inline; margin:0; font-size:1.1rem; font-weight:400; line-height:1.35; }
+    .cad-lb-title { color:var(--link); text-decoration:none; font-size:1.1rem; font-weight:400; overflow-wrap:anywhere; }
     .cad-lb-title:hover { text-decoration:underline; }
     a.cad-lb-title:visited { color:var(--lb-visited); }
-    .cad-lb-domain { color:var(--faint); font-style:italic; margin-left:.4em; vertical-align:middle; font-size:.85rem; }
-    .cad-lb-byline { color:var(--faint); font-size:.85rem; margin-top:1px; }
-    .cad-lb-byline a, .cad-lb-byline button { color:var(--faint); text-decoration:none; background:none; border:0; padding:0; margin:0; font:inherit; cursor:pointer; }
-    .cad-lb-byline a:hover, .cad-lb-byline button:hover { text-decoration:underline; }
-    .cad-lb-byline .cad-lb-author { color:var(--lb-visited); }
-    .cad-lobsters.cad-light .cad-lb-byline .cad-lb-author { color:#6081bd; }
+    .cad-lb-domain { color:var(--faint); font-style:normal; margin-left:.4rem; font-size:.8rem; }
+    .cad-lb-byline { color:var(--faint); font-size:.8rem; margin-top:.1rem; }
+    .cad-lb-byline a, #cad__root .cad-lb-byline button { color:var(--faint); text-decoration:none; background:none; border:0; padding:0; margin:0; font:inherit; cursor:pointer; }
+    .cad-lb-byline a:hover, #cad__root .cad-lb-byline button:hover { text-decoration:underline; }
+    #cad__root .cad-lb-byline .cad-lb-author { color:var(--lb-user); font-weight:400; }
     .cad-lb-sep { margin:0 .35em; }
-    .cad-lb-storyhead { display:flex; gap:.1rem; padding:.6rem 0 .2rem; }
-    .cad-lb-storyhead .cad-lb-link, .cad-lb-storyhead .cad-lb-title { font-size:1.15rem; }
-    .cad-lb-storyhead .cad-lb-title { color:var(--text); font-weight:600; }
-    .cad-lb-storytext { margin:.5rem 0 1rem; max-width:45rem; overflow-wrap:break-word; }
-    .cad-lb-heading { margin:1rem 0 .4rem; padding-top:.6rem; border-top:1px solid var(--border); color:var(--dim); font-size:.9rem; font-weight:700; }
-    .cad-lb-comment { display:flex; gap:.1rem; padding:.4em 0; position:relative; }
-    .cad-lb-comment .cad-lb-voters { flex-basis:28px; width:28px; }
-    .cad-lb-comment .cad-lb-up { font-size:.7rem; }
-    .cad-lb-comment .cad-lb-up::before { font-size:1rem; }
+    .cad-lb-storyhead { display:flex; gap:.55rem; padding:0 0 .2rem; }
+    .cad-lb-storyhead .cad-lb-link, .cad-lb-storyhead .cad-lb-title { font-size:1.15rem; color:var(--link); font-weight:400; }
+    .cad-lb-storytext { margin:.6rem 0 1rem; padding:.7rem 1.1rem; border:1px solid var(--border-strong); background:var(--card-bg); border-radius:3px; overflow-wrap:break-word; }
+    .cad-lb-heading { margin:1rem 0 .6rem; padding-bottom:.3rem; border-bottom:1px solid var(--border); color:var(--text); font-size:1rem; font-weight:700; display:flex; align-items:baseline; gap:1rem; }
+    #cad__root .cad-lb-create { display:inline-block; font:inherit; font-size:.85rem; font-weight:700; padding:3px 10px; border:1px solid var(--border-strong); background:transparent; color:var(--link); border-radius:3px; cursor:pointer; }
+    #cad__root .cad-lb-create:hover { background:var(--hover); }
+    .cad-lb-comment { display:block; margin-top:.35rem; position:relative; }
+    .cad-lb-cbox { display:flex; gap:.4rem; padding:.3rem .6rem .35rem .2rem; border:1px solid var(--border); background:var(--card-bg); border-radius:3px; }
+    .cad-lb-cbox .cad-lb-voters { width:1.6rem; }
+    .cad-lb-cbox .cad-lb-up::before { margin-top:.2rem; }
     .cad-lb-cbody { flex:1; min-width:0; }
-    .cad-lb-nested { margin-left:20px; padding-left:6px; border-left:2px dotted var(--lb-shape); list-style:none; }
-    .cad-qref { font-size:0.85em; margin:2px 0 6px; }
-    .cad-lb-byline .cad-floor { color:var(--faint); font-weight:400; font-size:.75rem; background:none; border:0; padding:0 0 0 .4em; font-family:inherit; }
-    .cad-lobsters .cad-text { font-size:16px; line-height:1.55; letter-spacing:0; overflow-wrap:break-word; }
-    .cad-lobsters .cad-lb-cbody .cad-text, .cad-lobsters .cad-lb-storytext .cad-text { max-width:45rem; }
-    .cad-lobsters .cad-qline { border:0; border-left:2px solid var(--border-strong); border-radius:0; background:transparent; margin:.25em 0 .35em .5em; padding:0 0 0 1em; color:var(--dim); font-style:italic; font-size:15px; line-height:1.45; }
-    .cad-lobsters .cad-qhead { color:var(--faint); font-size:12px; font-weight:400; font-style:normal; }
-    .cad-lb-more { display:flex; gap:1rem; margin:1.2rem 0 .4rem; font-weight:700; }
-    .cad-lb-more button { border:0; background:none; color:var(--lb-nav); font:inherit; font-weight:700; cursor:pointer; padding:0; }
-    .cad-lb-more button:hover { color:var(--text); text-decoration:underline; }
+    .cad-lb-cacts { margin-top:.2rem; }
+    .cad-lb-nested { margin-left:1.1rem; padding-left:.6rem; border-left:2px solid var(--border); list-style:none; }
+    .cad-qref { font-size:.85em; margin:2px 0 4px; color:var(--faint); }
+    .cad-lb-byline .cad-floor { color:var(--faint); font-weight:400; font-size:.8rem; background:none; border:0; padding:0; font-family:inherit; }
+    .cad-lobsters .cad-text { font-size:16px; line-height:1.45; letter-spacing:0; overflow-wrap:break-word; padding:.15rem 0; }
+    .cad-lobsters .cad-qline { border:0; border-left:3px solid var(--border-strong); border-radius:0; background:var(--hover); margin:.35em 0; padding:.25em .8em; color:var(--dim); font-style:normal; font-size:.95rem; line-height:1.45; }
+    .cad-lobsters .cad-qhead { color:var(--faint); font-size:.8rem; font-weight:400; }
+    .cad-lb-sort { margin:0 0 .5rem; font-size:.85rem; color:var(--faint); }
+    #cad__root .cad-lb-sort button { border:0; background:none; padding:0; margin:0 .25rem; font:inherit; color:var(--link); cursor:pointer; }
+    #cad__root .cad-lb-sort button:hover { text-decoration:underline; }
+    #cad__root .cad-lb-sort button.cad-cur { font-weight:700; color:var(--text); text-decoration:none; }
+    .cad-lb-more { display:flex; gap:1rem; padding:.6rem 2.85rem; font-size:.95rem; }
+    #cad__root .cad-lb-more button { border:0; background:none; color:var(--link); font:inherit; cursor:pointer; padding:0; }
+    #cad__root .cad-lb-more button:hover { text-decoration:underline; }
     .cad-lb-empty { color:var(--faint); padding:.6rem 0; }
     .cad-lobsters .cad-pagesep { opacity:.7; margin:10px 0; font-size:.75rem; }
-    .cad-lobsters .cad-composer-box { border-radius:5px; box-shadow:none; }
-    .cad-lobsters .cad-send { border-radius:5px; background:var(--accent); color:#fff; }
-    .cad-lobsters .cad-statusbar { background:var(--bg-elev); border-top:1px solid var(--border); }
-    @media (max-width:760px) {
-        .cad-lb-voters { flex-basis:30px; width:30px; }
-        .cad-lb-nested { margin-left:10px; }
+    .cad-lobsters .cad-composer-box { border-radius:3px; box-shadow:none; }
+    .cad-lobsters .cad-send { border-radius:3px; background:var(--accent); color:#fff; }
+    @media (max-width:700px) {
+        .cad-lb-hright .cad-lb-search { display:none; }
+        .cad-lb-voters { width:1.8rem; }
+        .cad-lb-nested { margin-left:.5rem; padding-left:.4rem; }
     }
 
-    /* Layout fidelity shared with the linux.do rebuilt views: CSS vote arrows,
-       old.reddit sort menu, lobste.rs comment boxes, and skipped off-screen rows. */
+    /* Layout fidelity shared with the linux.do rebuilt views: skipped off-screen rows. */
     .cad-rd-row, .cad-rd-comment, .cad-lb-story, .cad-lb-comment, .cad-hn-row, .cad-hn-com {
         content-visibility:auto; contain-intrinsic-size:auto 52px;
     }
-    .cad-rd-arrow { position:relative; width:15px; height:14px; margin:0 auto; font-size:0; line-height:0; color:transparent; overflow:hidden; }
-    .cad-rd-arrow::after { content:""; position:absolute; left:0; top:2px; border:7px solid transparent; }
-    .cad-rd-votes .cad-rd-arrow:first-child::after { border-bottom:9px solid #c6c6c6; border-top:0; }
-    .cad-rd-votes .cad-rd-arrow:last-child::after { border-top:9px solid #c6c6c6; border-bottom:0; }
-    .cad-reddit.cad-dark .cad-rd-votes .cad-rd-arrow:first-child::after { border-bottom-color:#5c5c5e; }
-    .cad-reddit.cad-dark .cad-rd-votes .cad-rd-arrow:last-child::after { border-top-color:#5c5c5e; }
-    .cad-rd-tabs { gap:3px; border-bottom:1px solid #5f99cf; }
-    .cad-reddit.cad-dark .cad-rd-tabs { border-bottom-color:#343536; }
-    .cad-rd-tab { background:#eff7ff; border:1px solid #5f99cf; border-bottom:0; border-radius:3px 3px 0 0; font-weight:700; color:#369; }
-    .cad-reddit.cad-dark .cad-rd-tab { background:#232324; border-color:#343536; color:#4fbcff; }
-    .cad-rd-tab-on { background:#fff; color:#ff4500; margin-bottom:-1px; }
-    .cad-reddit.cad-dark .cad-rd-tab-on { background:#1a1a1b; color:#ff8b60; }
-    .cad-rd-sortmenu { display:inline-block; position:relative; }
-    .cad-rd-sortmenu summary { display:inline; cursor:pointer; color:#369; font-weight:700; list-style:none; }
-    .cad-reddit.cad-dark .cad-rd-sortmenu summary { color:#4fbcff; }
-    .cad-rd-sortmenu summary::-webkit-details-marker { display:none; }
-    .cad-rd-sortpop { position:absolute; z-index:6; right:0; top:1.4em; min-width:8em; background:var(--bg); border:1px solid var(--border-strong); box-shadow:0 2px 5px rgba(0,0,0,.25); }
-    .cad-rd-sortpop button { display:block; width:100%; text-align:left; border:0; background:transparent; color:var(--link); font:inherit; font-size:11px; padding:3px 10px; cursor:pointer; }
-    .cad-rd-sortpop button.cad-cur { font-weight:700; color:var(--text); }
-    .cad-rd-sortfloat { float:right; }
-    .cad-rd-me, .cad-lb-me, .cad-hn-me { margin-left:auto; font-weight:700; }
-    .cad-reddit .cad-rd-me, .cad-reddit .cad-login { color:#369; font-size:10px; }
-    .cad-reddit.cad-dark .cad-rd-me, .cad-reddit.cad-dark .cad-login { color:#cee3f8; }
-    .cad-login { background:none; border:0; padding:0; cursor:pointer; font:inherit; text-decoration:underline; }
-    .cad-lb-up::before { content:""; display:block; width:0; height:0; margin:0 auto .15rem; border:7px solid transparent; border-top:0; border-bottom:9px solid var(--lb-shape, #bbb); font-size:0; }
-    .cad-lb-cbox { display:flex; gap:.4rem; padding:.3rem .6rem .35rem .2rem; border:1px solid var(--border); background:var(--card-bg); border-radius:3px; }
-    .cad-lb-comment { display:block; }
-    .cad-lb-nested { margin-left:1.1rem; padding-left:.6rem; border-left:2px solid var(--border); }
-    .cad-lb-sort { margin:0 0 .6rem; font-size:.8rem; color:var(--faint); }
-    .cad-lb-sort button { border:0; background:none; padding:0; margin:0 .35rem; font:inherit; color:var(--link); cursor:pointer; }
-    .cad-lb-sort button.cad-cur { font-weight:700; color:var(--text); text-decoration:none; }
-    .cad-expand { color:var(--faint); font-weight:700; }
-    .cad-collapsed .cad-cbody, .cad-collapsed .cad-rd-nested, .cad-collapsed .cad-lb-nested, .cad-collapsed .cad-hn-nested { display:none; }
-    .cad-stock { background:none; border:0; padding:0; margin-left:.6rem; cursor:pointer; font:inherit; text-decoration:underline; color:inherit; }
 
-    /* Hacker News. Light is the orange bar on a beige sheet; dark keeps the same
-       layout with the lighter title and meta colors from the linux.do HN view. */
-    #cad__root.cad-hn { font-family:Verdana,Geneva,"DejaVu Sans",Arial,"Liberation Sans","PingFang SC","Hiragino Sans GB","Noto Sans SC","Microsoft YaHei",sans-serif; font-size:10pt; line-height:1.3; letter-spacing:0; }
+    /* Hacker News. Exact palette and centered 85% beige sheet (with the orange
+       bar INSIDE the sheet) from linux-do-themes 0.2.3. */
+    #cad__root.cad-hn { font-family:Verdana,Geneva,"DejaVu Sans",Arial,"Liberation Sans","PingFang SC","Hiragino Sans GB","Noto Sans CJK SC","Noto Sans SC","Microsoft YaHei",sans-serif; font-size:10pt; line-height:1.3; letter-spacing:0; }
     #cad__root.cad-hn.cad-light {
-        --bg:#ffffff; --bg-input:#fff; --bg-side:#fff; --bg-elev:#f6f6ef;
-        --text:#000; --dim:#828282; --faint:#828282;
-        --accent:#ff6600; --accent2:#cc5200; --border:#e0e0d6; --border-strong:#828282; --link:#000;
+        --bg:#ffffff; --bg-input:#ffffff; --bg-side:#ffffff; --bg-elev:#f6f6ef;
+        --text:#000000; --dim:#828282; --faint:#828282;
+        --accent:#ff6600; --accent2:#cc5200; --border:#e0e0d6; --border-strong:#828282; --link:#000000;
         --bullet:#ff6600; --green:#2a7a2a; --band:#f6f6ef; --hover:#ffffaa;
         --card-bg:#f6f6ef; --user-bubble:#f6f6ef; --quote-bg:transparent; --side-w:0px;
-        --hn-title:#000; --hn-visited:#828282; --hn-meta:#828282; --hn-head:#ff6600; --hn-sheet:#f6f6ef;
+        --hn-title:#000000; --hn-visited:#828282; --hn-meta:#828282; --hn-user:#828282; --hn-head:#ff6600; --hn-sheet:#f6f6ef;
+        color-scheme:light;
     }
     #cad__root.cad-hn.cad-dark {
-        --bg:#121211; --bg-input:#1d1d1b; --bg-side:#121211; --bg-elev:#1d1d1b;
+        --bg:#121211; --bg-input:#2a2a28; --bg-side:#121211; --bg-elev:#1d1d1b;
         --text:#dcdcdc; --dim:#b8b8b0; --faint:#b8b8b0;
         --accent:#ff6600; --accent2:#ff8533; --border:#33332f; --border-strong:#8a8a82; --link:#dcdcdc;
         --bullet:#ff6600; --green:#5cc45c; --band:#1d1d1b; --hover:#4d4500;
         --card-bg:#1d1d1b; --user-bubble:#1d1d1b; --quote-bg:transparent; --side-w:0px;
-        --hn-title:#ececec; --hn-visited:#a8a8a0; --hn-meta:#b8b8b0; --hn-head:#cc5200; --hn-sheet:#1d1d1b;
+        --hn-title:#ececec; --hn-visited:#a8a8a0; --hn-meta:#b8b8b0; --hn-user:#c4c4bc; --hn-head:#cc5200; --hn-sheet:#1d1d1b;
+        color-scheme:dark;
     }
-    .cad-hn .cad-side { display:none !important; }
-    .cad-hn .cad-measure { max-width:none; padding:0 0 12px; }
-    .cad-hn .cad-body { padding:0; background:var(--bg); }
+    .cad-hn-page { min-height:100%; background:var(--bg); padding:0 0 16px; }
+    .cad-hn-sheet { width:85%; max-width:1200px; margin:8px auto 0; background:var(--hn-sheet); }
     .cad-hn .cad-topbar { height:auto; min-height:0; padding:0; border-bottom:0; background:transparent; }
     .cad-hn-bar { flex-shrink:0; display:flex; align-items:center; flex-wrap:wrap; gap:2px 6px; background:var(--hn-head); color:#000; padding:2px 4px; font-size:10pt; }
     .cad-hn-logo { display:inline-block; width:20px; height:20px; margin:0 4px 0 1px; border:1px solid #fff; background:var(--accent); color:#fff !important; font-weight:700; text-align:center; line-height:18px; text-decoration:none; }
     .cad-hn-logo:hover { text-decoration:none; }
     .cad-hn-name { font-weight:700; margin-right:6px; }
-    .cad-hn-name a, .cad-hn-nav a, .cad-hn-bar .cad-login, .cad-hn-bar .cad-stock, .cad-hn-bar .cad-hn-me { color:#000; text-decoration:none; }
-    .cad-hn-nav a { margin-right:2px; }
-    .cad-hn-right { margin-left:auto; padding-right:4px; }
-    .cad-hn-main { width:85%; max-width:1200px; margin:8px auto 0; background:var(--hn-sheet); min-height:50vh; padding-bottom:12px; }
-    .cad-hn-sort { padding:6px 6px 4px 54px; font-size:8pt; color:var(--hn-meta); }
-    .cad-hn-sort button { border:0; background:none; padding:0; margin:0 .2rem; font:inherit; font-size:8pt; color:var(--link); cursor:pointer; }
-    .cad-hn-sort button.cad-cur { font-weight:700; color:var(--text); }
-    .cad-hn-row { position:relative; padding:2px 6px 6px 54px; }
-    .cad-hn-rank { position:absolute; left:0; width:32px; text-align:right; color:var(--hn-meta); top:2px; }
-    .cad-hn-vote { position:absolute; left:36px; top:5px; width:0; height:0; border:5px solid transparent; border-top:0; border-bottom:10px solid var(--hn-meta); }
-    .cad-hn-title { color:var(--hn-title); text-decoration:none; font-size:10pt; }
+    .cad-hn-name a, .cad-hn-bar .cad-hn-nav a, #cad__root .cad-hn-bar .cad-hn-submit, #cad__root .cad-hn-bar .cad-login, #cad__root .cad-hn-bar .cad-stock, .cad-hn-bar .cad-hn-me { color:#000; text-decoration:none; background:none; border:0; padding:0; font:inherit; cursor:pointer; }
+    .cad-hn-bar .cad-hn-nav a:hover, #cad__root .cad-hn-bar .cad-hn-submit:hover, #cad__root .cad-hn-bar .cad-stock:hover, #cad__root .cad-hn-bar .cad-login:hover { text-decoration:underline; }
+    .cad-hn-bar .cad-hn-nav { display:inline-flex; flex-wrap:wrap; align-items:center; gap:0; }
+    .cad-hn-sep { margin:0 5px; }
+    .cad-hn-bar .cad-hn-me { font-weight:400; }
+    .cad-hn-right { margin-left:auto; padding-right:4px; font-size:10pt; display:inline-flex; align-items:center; gap:5px; }
+    .cad-hn-subbar { padding:4px 8px 2px 54px; font-size:8pt; color:var(--hn-meta); line-height:1.6; }
+    .cad-hn-subbar a { color:var(--hn-meta); text-decoration:none; }
+    .cad-hn-subbar a:hover { text-decoration:underline; }
+    .cad-hn-pagespace { height:10px; }
+    .cad-hn-main { padding-bottom:12px; }
+    .cad-hn-sort { padding:0 6px 6px 54px; font-size:8pt; color:var(--hn-meta); }
+    #cad__root .cad-hn-sort button { border:0; background:none; padding:0; margin:0 .15rem; font:inherit; font-size:8pt; color:var(--link); cursor:pointer; }
+    #cad__root .cad-hn-sort button:hover { text-decoration:underline; }
+    #cad__root .cad-hn-sort button.cad-cur { font-weight:700; color:var(--text); }
+    .cad-hn-row { position:relative; padding:2px 6px 2px 54px; margin-bottom:6px; }
+    .cad-hn-rank { position:absolute; left:0; width:32px; text-align:right; color:var(--hn-meta); font-size:10pt; top:2px; }
+    .cad-hn-vote { position:absolute; left:36px; top:6px; width:0; height:0; border:4.5px solid transparent; border-top:0; border-bottom:7.5px solid var(--hn-meta); }
+    .cad-hn-title { color:var(--hn-title); text-decoration:none; font-size:10pt; overflow-wrap:anywhere; }
     .cad-hn-title:hover { text-decoration:underline; }
     a.cad-hn-title:visited { color:var(--hn-visited); }
     .cad-hn-site, .cad-hn-sub, .cad-hn-comhead { font-size:8pt; color:var(--hn-meta); }
-    .cad-hn-sub a, .cad-hn-comhead a, .cad-hn-comhead button, .cad-hn-sub button { color:var(--hn-meta); background:none; border:0; padding:0; font:inherit; font-size:8pt; cursor:pointer; text-decoration:none; }
-    .cad-hn-sub a:hover, .cad-hn-comhead button:hover { text-decoration:underline; }
+    .cad-hn-sub { padding-top:1px; }
+    .cad-hn-sub a, .cad-hn-comhead a, #cad__root .cad-hn-comhead button, #cad__root .cad-hn-sub button { color:var(--hn-meta); background:none; border:0; padding:0; font:inherit; font-size:8pt; cursor:pointer; text-decoration:none; }
+    .cad-hn-sub a:hover, #cad__root .cad-hn-comhead button:hover, #cad__root .cad-hn-sub button:hover { text-decoration:underline; }
+    .cad-hn-fat .cad-hn-row { margin-bottom:4px; }
     .cad-hn-fat .cad-hn-title { font-size:10pt; }
     .cad-hn-text { margin:8px 12px 8px 54px; font-size:10pt; }
-    .cad-hn-com .cad-hn-vote { position:static; display:inline-block; vertical-align:middle; margin-right:4px; }
+    .cad-hn-addcom { margin:8px 0 14px 54px; }
+    #cad__root .cad-hn-addbtn { background:none; border:1px solid var(--border-strong); padding:2px 10px; font:inherit; font-size:10pt; font-weight:700; color:var(--text); cursor:pointer; border-radius:0; }
+    #cad__root .cad-hn-addbtn:hover { background:var(--hover); }
+    .cad-hn-comrow { display:flex; align-items:flex-start; padding:6px 8px 0 6px; }
+    .cad-hn-vcol { width:22px; flex:none; text-align:center; padding-top:3px; }
+    .cad-hn-vcol .cad-hn-vote { position:static; display:inline-block; vertical-align:middle; }
+    .cad-hn-cell { flex:1; min-width:0; }
+    #cad__root .cad-hn-comhead .cad-hn-author, #cad__root .cad-hn-sub .cad-hn-author { color:var(--hn-user); font-weight:400; }
+    .cad-hn-comhead .cad-floor { color:var(--hn-meta); font-size:8pt; }
     .cad-hn .cad-hn-text .cad-text, .cad-hn .cad-hn-cbody .cad-text { font-size:10pt; line-height:1.35; }
-    .cad-hn-com { padding-top:4px; }
     .cad-hn-cbody { margin-top:2px; }
     .cad-hn-reply { font-size:8pt; margin:4px 0 6px; }
-    .cad-hn-reply button { background:none; border:0; padding:0; margin:0 .15rem 0 0; font:inherit; font-size:8pt; color:var(--text); text-decoration:underline; cursor:pointer; }
+    #cad__root .cad-hn-reply button { background:none; border:0; padding:0; margin:0; font:inherit; font-size:8pt; color:var(--text); text-decoration:underline; cursor:pointer; }
     .cad-hn-more { padding:8px 6px 8px 54px; }
-    .cad-hn-more button { background:none; border:0; padding:0; font:inherit; color:var(--text); cursor:pointer; }
-    .cad-hn-foot { border-top:2px solid var(--accent); margin:10px 8px 0; padding:10px 0 4px; text-align:center; font-size:8pt; color:var(--hn-meta); }
-    .cad-hn .cad-qline { display:block; border:0; border-left:2px solid var(--border); border-radius:0; background:transparent; margin:4px 0; padding:0 0 0 8px; color:var(--hn-meta); font-size:9pt; white-space:pre-wrap; }
-    .cad-hn .cad-statusbar { background:var(--hn-sheet); border-top:1px solid var(--border); }
+    #cad__root .cad-hn-more button { background:none; border:0; padding:0; font:inherit; color:var(--text); cursor:pointer; }
+    #cad__root .cad-hn-more button:hover { text-decoration:underline; }
+    .cad-hn-foot { border-top:2px solid var(--accent); margin:10px 0 0; padding:10px 0 14px; text-align:center; font-size:8pt; color:var(--hn-meta); }
+    .cad-hn-search { margin-bottom:8px; font-size:10pt; color:var(--hn-meta); }
+    .cad-hn-search input { font:inherit; font-size:10pt; padding:1px 3px; background:var(--bg-input); color:var(--text); border:1px solid var(--border-strong); border-radius:0; }
+    .cad-hn .cad-qline { display:block; border:0; border-left:2px solid var(--border-strong); border-radius:0; background:transparent; margin:4px 0; padding:0 0 0 8px; color:var(--hn-meta); font-size:9pt; white-space:pre-wrap; }
+    .cad-hn .cad-qhead { color:var(--hn-meta); font-size:8pt; font-weight:400; }
+    .cad-hn .cad-composer-box { border-radius:0; box-shadow:none; }
+    .cad-hn .cad-send { border-radius:0; background:var(--accent); color:#fff; }
     @media (max-width:760px) {
-        .cad-hn-main { width:100%; margin-top:0; }
-        .cad-hn-row, .cad-hn-sort, .cad-hn-text, .cad-hn-more { padding-left:44px; }
+        .cad-hn-sheet { width:100%; margin-top:0; }
+        .cad-hn-row, .cad-hn-sort, .cad-hn-subbar, .cad-hn-text, .cad-hn-addcom, .cad-hn-more, .cad-hn .cad-home-wrap { padding-left:44px; margin-left:0; }
         .cad-hn-rank { width:24px; }
         .cad-hn-vote { left:28px; }
     }
@@ -5634,6 +5737,15 @@
         return 'all ' + n + ' comments';
     }
 
+    function submitThemeSearch(e) {
+        e.preventDefault();
+        const inp = e.currentTarget && e.currentTarget.querySelector('input');
+        const q = (inp && inp.value || '').trim();
+        if (q) runCmd('search: ' + q);
+    }
+
+    const WebFooter = () => html`<div class="cad-web-foot">nga-code-agent-disguise ${VERSION} · rebuilt view · press <kbd>\`</kbd> for the stock page</div>`;
+
     const RedditTabs = () => {
         const sort = viewBits().sort;
         const tab = (id, label, cmd) => html`<button type="button" class=${'cad-rd-tab' + (((id === 'new' && sort === 'latest post') || (id === 'hot' && sort !== 'latest post')) ? ' cad-rd-tab-on' : '')} onClick=${cmd ? () => runCmd(cmd) : null}>${label}</button>`;
@@ -5651,20 +5763,31 @@
         return html`<div class="cad-rd-more">view more: <button type="button" class="cad-rd-next" onClick=${() => pageNav(1)}>next ›</button></div>`;
     };
 
-    const RedditSide = ({ sub, board }) => html`<aside class="cad-rd-side">
-        <div class="cad-rd-box">
-            <div class="cad-rd-boxhead">${sub}</div>
-            <p>${boardBlurb(board)}</p>
-            <button type="button" class="cad-rd-submit" onClick=${() => runCmd('post')}>Submit a new link</button>
-            <button type="button" class="cad-rd-submit" onClick=${() => runCmd('post')}>Submit a new text post</button>
-        </div>
-    </aside>`;
+    const RedditSide = ({ sub, board }) => {
+        const subs = pageSubBoards().slice(0, 12);
+        const sideBoards = subs.length ? subs : discoverPageBoards().slice(0, 12).map(b => ({ href: '/thread.php?fid=' + encodeURIComponent(b.fid), name: b.name }));
+        return html`<aside class="cad-rd-side">
+            <form class="cad-rd-search" role="search" onSubmit=${submitThemeSearch}>
+                <input type="search" placeholder=${'search ' + (board || 'NGA')} aria-label="search" autocomplete="off" />
+            </form>
+            <div class="cad-rd-sidebtns">
+                <button type="button" class="cad-rd-submit" onClick=${() => runCmd('post')}>Submit a new link</button>
+                <button type="button" class="cad-rd-submit" onClick=${() => runCmd('post')}>Submit a new text post</button>
+            </div>
+            <div class="cad-rd-box">
+                <div class="cad-rd-boxhead">${sub}</div>
+                <p>${boardBlurb(board)}</p>
+                ${sideBoards.length ? html`<ul class="cad-rd-sidelist">${sideBoards.map(b => html`<li><a href=${b.href}>${b.name}</a></li>`)}</ul>` : null}
+                <a class="cad-rd-allboards" href=${pageHomeHref()}>all boards »</a>
+            </div>
+        </aside>`;
+    };
 
     const RedditTopic = ({ t, i, sub }) => html`<div class="cad-rd-row">
         <div class="cad-rd-rank">${i + 1}</div>
         <div class="cad-rd-votes"><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▲</button><div class="cad-rd-score">${t.replies || '0'}</div><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▼</button></div>
         <div class="cad-rd-entry">
-            <a class="cad-rd-title" href=${t.href}>${t.title}</a>
+            <div><a class="cad-rd-title" href=${t.href}>${t.title}</a><span class="cad-rd-domain">(${location.host})</span></div>
             <div class="cad-rd-tag">submitted ${agoLabel(t.postDate)} by <span class="cad-rd-author">${shownAuthor(t.author)}</span> to ${sub}</div>
             <div class="cad-rd-links"><a href=${t.href}>${t.replies || '0'} comments</a><button type="button">share</button><button type="button">save</button><button type="button">hide</button><button type="button">report</button></div>
         </div>
@@ -5675,24 +5798,27 @@
         return ((node.post && node.post.quotes) || []).map(q => html`<${Quote} q=${q} />`);
     }
 
-    const RedditComment = ({ node }) => {
+    const RedditComment = ({ node, depth }) => {
         const p = node.post;
+        const d = depth || 0;
         const collapsed = collapsedFloors.has(String(p.floor));
-        return html`<article id=${'cad-floor-' + p.floor} class=${'cad-rd-comment' + (collapsed ? ' cad-collapsed' : '')}>
-            <div class="cad-rd-tagline"><button type="button" class="cad-expand" aria-label="collapse" onClick=${() => toggleFloor(p.floor)}>[–]</button> <button type="button" class="cad-action cad-author cad-rd-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${pointCount(p)} points ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span></div>
-            <div class="cad-cbody">
-                ${commentQuoteNodes(node)}
-                <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
-                <div class="cad-rd-links">
-                    <button type="button">permalink</button>
-                    <button type="button">embed</button>
-                    <button type="button" onClick=${() => runCmd('bookmark')}>save</button>
-                    <button type="button">report</button>
-                    <button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button>
-                    <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button>
+        return html`<article id=${'cad-floor-' + p.floor} class=${'cad-rd-comment' + (d % 2 ? ' cad-rd-odd' : '') + (collapsed ? ' cad-collapsed' : '')}>
+            <div class="cad-rd-votes" aria-hidden="true"><button type="button" class="cad-rd-arrow" tabindex="-1">▲</button><button type="button" class="cad-rd-arrow" tabindex="-1">▼</button></div>
+            <div class="cad-rd-centry">
+                <div class="cad-rd-tagline"><button type="button" class="cad-expand" aria-label="collapse" onClick=${() => toggleFloor(p.floor)}>[–]</button> <button type="button" class="cad-action cad-author cad-rd-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button>${p.isOP ? [' ', html`<span class="cad-op-tag">OP</span>`] : null} ${pointCount(p)} points ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span></div>
+                <div class="cad-cbody">
+                    ${commentQuoteNodes(node)}
+                    <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+                    <div class="cad-rd-links">
+                        <button type="button">permalink</button>
+                        <button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button>
+                        <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button>
+                        <button type="button" onClick=${() => runCmd('bookmark')}>save</button>
+                        <button type="button">report</button>
+                    </div>
                 </div>
             </div>
-            ${node.children.length ? html`<div class="cad-rd-nested">${node.children.map(c => html`<${RedditComment} key=${c.post.id} node=${c} />`)}</div>` : null}
+            ${node.children.length ? html`<div class="cad-rd-nested">${node.children.map(c => html`<${RedditComment} key=${c.post.id} node=${c} depth=${d + 1} />`)}</div>` : null}
         </article>`;
     };
 
@@ -5706,10 +5832,11 @@
         });
         return html`<div class="cad-rd-wrap">
             <div class="cad-rd-main">
-                <${RedditTabs} />
+                <${ReplyDock} />
                 <${RedditListSort} />
                 ${rows}
                 <${RedditMore} />
+                <${AutoLoadState} />
             </div>
             <${RedditSide} sub=${sub} board=${data.board} />
         </div>`;
@@ -5728,30 +5855,38 @@
         const n = comments.filter(p => !p.sep).length;
         return html`<div class="cad-rd-wrap">
             <div class="cad-rd-main">
+                <${ReplyDock} />
                 ${op ? html`<div class="cad-rd-linkpost" id=${'cad-floor-' + op.floor}>
                     <div class="cad-rd-votes"><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▲</button><div class="cad-rd-score">${pointCount(op)}</div><button type="button" class="cad-rd-arrow" tabindex="-1" aria-hidden="true">▼</button></div>
                     <div class="cad-rd-entry">
-                        <div class="cad-rd-title">${data.title || 'thread'}</div>
+                        <div class="cad-rd-title">${data.title || 'thread'}<span class="cad-rd-domain">(${location.host})</span></div>
+                        <div class="cad-rd-tag">submitted ${agoLabel(op.date)} by <button type="button" class="cad-action cad-author cad-rd-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> <span class="cad-op-tag">OP</span> to ${sub} <span class="cad-floor">#${op.floor}</span></div>
                         <div class="cad-rd-self"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>
-                        <div class="cad-rd-tag">submitted ${agoLabel(op.date)} by <button type="button" class="cad-action cad-author cad-rd-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> to ${sub} <span class="cad-floor">#${op.floor}</span></div>
                         <div class="cad-rd-links"><span>${commentCountText(n, data.replies)}</span><button type="button">share</button><button type="button" onClick=${() => runCmd('bookmark')}>save</button><button type="button">hide</button><button type="button">report</button></div>
                     </div>
                 </div>` : null}
-                <div class="cad-rd-sortbar">${commentCountText(n, data.replies)}<span class="cad-rd-sortfloat">sorted by: ${viewBits().sort === 'latest post' ? 'new' : 'best'}</span></div>
-                ${commentForest(comments, op ? [op] : []).map(n => n.sep
-                    ? html`<${PageSep} key=${n.sep.sep} label=${n.sep.sep} />`
-                    : html`<${RedditComment} key=${n.post.id} node=${n} />`)}
+                <div class="cad-rd-sortbar cad-rd-threadhead">${commentCountText(n, data.replies)}<span class="cad-rd-sortfloat">sorted by: ${viewBits().sort === 'latest post' ? 'new' : 'best'}</span></div>
+                <div class="cad-rd-replybox"><button type="button" class="cad-rd-create" onClick=${() => runCmd('reply')}>add a comment</button></div>
+                ${commentForest(comments, op ? [op] : []).map(node => node.sep
+                    ? html`<${PageSep} key=${node.sep.sep} label=${node.sep.sep} />`
+                    : html`<${RedditComment} key=${node.post.id} node=${node} depth=${0} />`)}
                 <${RedditMore} />
+                <${AutoLoadState} />
             </div>
             <${RedditSide} sub=${sub} board=${pageBoardName() || ''} />
         </div>`;
     };
 
     const RedditView = ({ data }) => {
-        if (data.kind === 'home') return html`<${HomeView} />`;
+        if (data.kind === 'home') {
+            return html`<div class="cad-rd-wrap">
+                <div class="cad-rd-main"><${ReplyDock} /><${HomeView} /></div>
+                <${RedditSide} sub="NGA" board="NGA" />
+            </div>`;
+        }
         if (data.kind === 'topics') return html`<${RedditListing} data=${data} />`;
         if (data.kind === 'posts') return html`<${RedditThread} data=${data} />`;
-        return html`<div class="cad-rd-tag">No thread or board list.</div>`;
+        return html`<div class="cad-rd-wrap"><div class="cad-rd-main"><${ReplyDock} /><div class="cad-rd-tag">No thread or board list.</div></div></div>`;
     };
 
     /* lobste.rs view: same data as the reddit view, laid out as stories and threaded comments. */
@@ -5794,10 +5929,11 @@
             <div class="cad-lb-cbox">
                 <div class="cad-lb-voters"><span class="cad-lb-up" aria-hidden="true"></span></div>
                 <div class="cad-lb-cbody">
-                    <div class="cad-lb-byline"><button type="button" class="cad-expand" aria-label="collapse" onClick=${() => toggleFloor(p.floor)}>[–]</button> <button type="button" class="cad-action cad-author cad-lb-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span><span class="cad-lb-sep">|</span><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
+                    <div class="cad-lb-byline"><button type="button" class="cad-expand" aria-label="collapse" onClick=${() => toggleFloor(p.floor)}>[–]</button> <button type="button" class="cad-action cad-author cad-lb-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button>${p.isOP ? [' ', html`<span class="cad-op-tag">OP</span>`] : null} ${agoLabel(p.date)}<span class="cad-lb-sep">|</span>${pointCount(p)} likes<span class="cad-lb-sep">|</span><span class="cad-floor">#${p.floor}</span></div>
                     <div class="cad-cbody">
                         ${commentQuoteNodes(node)}
                         <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+                        <div class="cad-lb-byline cad-lb-cacts"><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
                     </div>
                 </div>
             </div>
@@ -5839,15 +5975,15 @@
                     <h2 class="cad-lb-link"><span class="cad-lb-title">${data.title || 'thread'}</span></h2>
                     <${LobstersTag} board=${board} />
                     <span class="cad-lb-domain">${location.host}</span>
-                    <div class="cad-lb-byline"><span>authored by </span><button type="button" class="cad-action cad-author cad-lb-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)}<span class="cad-floor">#${op.floor}</span><span class="cad-lb-sep">|</span><span>${commentCountText(n, data.replies)}</span><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
+                    <div class="cad-lb-byline"><span>authored by </span><button type="button" class="cad-action cad-author cad-lb-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> <span class="cad-op-tag">OP</span> ${agoLabel(op.date)}<span class="cad-lb-sep">|</span><span class="cad-floor">#${op.floor}</span><span class="cad-lb-sep">|</span><span>${commentCountText(n, data.replies)}</span><span class="cad-lb-sep">|</span><button type="button" onClick=${() => runCmd('bookmark')}>save</button></div>
                 </div>
             </div>
             <div class="cad-lb-storytext"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>` : null}
-            <div class="cad-lb-heading">${commentCountText(n, data.replies)}</div>
+            <div class="cad-lb-heading"><span>${commentCountText(n, data.replies)}</span><button type="button" class="cad-lb-create" onClick=${() => runCmd('reply')}>Post a comment</button></div>
             <ol class="cad-lb-comments">
-                ${commentForest(comments, op ? [op] : []).map(n => n.sep
-                    ? html`<li key=${n.sep.sep}><${PageSep} label=${n.sep.sep} /></li>`
-                    : html`<${LobstersComment} key=${n.post.id} node=${n} />`)}
+                ${commentForest(comments, op ? [op] : []).map(node => node.sep
+                    ? html`<li key=${node.sep.sep}><${PageSep} label=${node.sep.sep} /></li>`
+                    : html`<${LobstersComment} key=${node.post.id} node=${node} />`)}
             </ol>
             <${LobstersMore} />
         </div>`;
@@ -5871,6 +6007,11 @@
         return html`<div class="cad-hn-more"><button type="button" class="cad-hn-next" onClick=${() => pageNav(1)}>More</button></div>`;
     };
 
+    const HnFooter = () => html`<div class="cad-hn-foot">
+        <form class="cad-hn-search" role="search" onSubmit=${submitThemeSearch}>Search: <input type="search" size="17" aria-label="Search" autocomplete="off" /></form>
+        <div>nga-code-agent-disguise ${VERSION} · Hacker News view · press \` for the stock page</div>
+    </div>`;
+
     const HnTopic = ({ t, i }) => html`<div class="cad-hn-row">
         <span class="cad-hn-rank">${i + 1}.</span>
         <span class="cad-hn-vote" aria-hidden="true"></span>
@@ -5883,12 +6024,15 @@
         const d = Math.min(depth || 0, 12);
         const collapsed = collapsedFloors.has(String(p.floor));
         return html`<div id=${'cad-floor-' + p.floor} class=${'cad-hn-com' + (collapsed ? ' cad-collapsed' : '')}>
-            <div class="cad-hn-row" style=${'padding-left:' + (54 + d * 40) + 'px'}>
-                <div class="cad-hn-comhead"><span class="cad-hn-vote" aria-hidden="true"></span><button type="button" class="cad-action cad-author cad-hn-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button> ${agoLabel(p.date)}<span class="cad-floor">#${p.floor}</span> | ${pointCount(p)} points <button type="button" class="cad-expand" aria-label="collapse" onClick=${() => toggleFloor(p.floor)}>[–]</button></div>
-                <div class="cad-cbody cad-hn-cbody">
-                    ${commentQuoteNodes(node)}
-                    <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
-                    <div class="cad-hn-reply"><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button> | <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button> | <button type="button" onClick=${() => runCmd('bookmark')}>favorite</button></div>
+            <div class="cad-hn-comrow" style=${'padding-left:' + (6 + d * 40) + 'px'}>
+                <span class="cad-hn-vcol"><span class="cad-hn-vote" aria-hidden="true"></span></span>
+                <div class="cad-hn-cell">
+                    <div class="cad-hn-comhead"><button type="button" class="cad-action cad-author cad-hn-author" title=${p.uid ? 'uid ' + p.uid : p.name} onClick=${() => runCmd('user ' + (p.uid || p.name))}>${shownAuthor(p.name, p.uid)}</button>${p.isOP ? [' ', html`<span class="cad-op-tag">OP</span>`] : null} ${agoLabel(p.date)} | ${pointCount(p)} points | <span class="cad-floor">#${p.floor}</span> <button type="button" class="cad-expand" aria-label="collapse" onClick=${() => toggleFloor(p.floor)}>[–]</button></div>
+                    <div class="cad-cbody cad-hn-cbody">
+                        ${commentQuoteNodes(node)}
+                        <${PostBody} p=${p} maxLines=${POST_PREVIEW_LINES} />
+                        <div class="cad-hn-reply"><button type="button" class="cad-quote" onClick=${() => runCmd('reply ' + p.floor)}>reply</button> | <button type="button" onClick=${() => runCmd('quote ' + p.floor)}>quote</button> | <button type="button" onClick=${() => runCmd('bookmark')}>favorite</button></div>
+                    </div>
                 </div>
             </div>
             ${node.children.length ? html`<div class="cad-hn-nested">${node.children.map(c => html`<${HnComment} key=${c.post.id} node=${c} depth=${d + 1} />`)}</div>` : null}
@@ -5906,7 +6050,6 @@
             <${HnSort} />
             <div class="cad-hn-items">${rows}</div>
             <${HnMore} />
-            <div class="cad-hn-foot">Hacker News view · press \` for the stock page</div>
         </div>`;
     };
 
@@ -5925,9 +6068,10 @@
                 <div class="cad-hn-row">
                     <span class="cad-hn-vote" aria-hidden="true"></span>
                     <span class="cad-hn-titleline"><span class="cad-hn-title">${data.title || 'thread'}</span> <span class="cad-hn-site">(${location.host})</span></span>
-                    <div class="cad-hn-sub"><span>${pointCount(op)} points</span> by <button type="button" class="cad-action cad-author cad-hn-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> ${agoLabel(op.date)} | ${commentCountText(n, data.replies)} <span class="cad-floor">#${op.floor}</span></div>
+                    <div class="cad-hn-sub"><span>${pointCount(op)} points</span> by <button type="button" class="cad-action cad-author cad-hn-author" onClick=${() => runCmd('user ' + (op.uid || op.name))}>${shownAuthor(op.name, op.uid)}</button> <span class="cad-op-tag">OP</span> ${agoLabel(op.date)} | ${commentCountText(n, data.replies)} | <span class="cad-floor">#${op.floor}</span></div>
                 </div>
                 <div class="cad-hn-text"><${PostBody} p=${op} maxLines=${POST_PREVIEW_LINES} /></div>
+                <div class="cad-hn-addcom"><button type="button" class="cad-hn-addbtn" onClick=${() => runCmd('reply')}>add comment</button></div>
             </div>` : null}
             <div class="cad-hn-comments">
                 ${commentForest(comments, op ? [op] : []).map(node => node.sep
@@ -5935,15 +6079,14 @@
                     : html`<${HnComment} key=${node.post.id} node=${node} depth=${0} />`)}
             </div>
             <${HnMore} />
-            <div class="cad-hn-foot">Hacker News view · press \` for the stock page</div>
         </div>`;
     };
 
     const HnView = ({ data }) => {
-        if (data.kind === 'home') return html`<${HomeView} />`;
+        if (data.kind === 'home') return html`<div class="cad-home-wrap"><${HomeView} /></div>`;
         if (data.kind === 'topics') return html`<${HnListing} data=${data} />`;
         if (data.kind === 'posts') return html`<${HnThread} data=${data} />`;
-        return html`<div class="cad-hn-sub">No thread or board list.</div>`;
+        return html`<div class="cad-hn-sub" style="padding-left:54px">No thread or board list.</div>`;
     };
 
     const ClaudeView = ({ data }) => {
@@ -6183,8 +6326,8 @@
                 <div class="cad-topbar cad-rd-header">
                     <a class="cad-rd-logo" href=${homeHref}><span class="cad-rd-snoo" aria-hidden="true"></span>reddit</a>
                     ${boardHref ? html`<a class="cad-rd-sub" href=${boardHref}>${sub}</a>` : html`<span class="cad-rd-sub">${sub}</span>`}
-                    <${ViewerSlot} cls="cad-rd-me" />
-                    <${StockLink} />
+                    ${data && data.kind === 'topics' ? html`<${RedditTabs} />` : null}
+                    <div class="cad-rd-hright"><${ViewerSlot} cls="cad-rd-me" /><span>|</span><${StockLink} /></div>
                 </div>
             </div>`;
         }
@@ -6192,7 +6335,6 @@
             const homeHref = pageHomeHref();
             const boardHref = pageBoardHref();
             const boardName = (data && data.board) || pageBoardName() || '';
-            const subs = pageSubBoards();
             return html`<div class="cad-lb-headwrap">
                 <header class="cad-topbar cad-lb-header">
                     <a class="cad-lb-logo" href=${homeHref} title="NGA home" aria-label="NGA home">L</a>
@@ -6200,14 +6342,14 @@
                         <a class="cad-lb-home" href=${homeHref}>NGA</a>
                         ${boardHref && boardName ? html`<a class="cad-lb-board" href=${boardHref}>${boardName}</a>` : null}
                         ${data && data.kind === 'topics' ? html`<${LobstersTabs} />` : null}
-                        <${ViewerSlot} cls="cad-lb-me" />
-                        <${StockLink} />
                     </nav>
+                    <div class="cad-lb-hright">
+                        <form class="cad-lb-search" role="search" onSubmit=${submitThemeSearch}><input type="search" placeholder="search" aria-label="search" autocomplete="off" /></form>
+                        <${ViewerSlot} cls="cad-lb-me" />
+                        <span>·</span>
+                        <${StockLink} />
+                    </div>
                 </header>
-                ${subs.length ? html`<nav class="cad-lb-subbar" aria-label="Sub-boards">
-                    <span class="cad-lb-sublabel">sub-boards</span>
-                    ${subs.map(b => html`<a class="cad-lb-tag" href=${b.href}>${b.name}</a>`)}
-                </nav>` : null}
             </div>`;
         }
         if (store.style === 'hn') {
@@ -6215,14 +6357,21 @@
             const boardHref = pageBoardHref();
             const boardName = (data && data.board) || pageBoardName() || '';
             const subs = pageSubBoards();
-            const bits = [];
-            if (boardHref && boardName) bits.push(html`<a class="cad-hn-board" href=${boardHref}>${boardName}</a>`);
-            subs.forEach(b => { bits.push(html`<span>${bits.length ? ' | ' : ''}</span><a href=${b.href}>${b.name}</a>`); });
-            return html`<div class="cad-hn-bar">
-                <a class="cad-hn-logo" href=${homeHref} aria-label="NGA home">Y</a>
-                <span class="cad-hn-name"><a href=${homeHref}>nga</a></span>
-                <nav class="cad-hn-nav" aria-label="NGA and sub-boards">${bits}</nav>
-                <span class="cad-hn-right"><${ViewerSlot} cls="cad-hn-me" /> <${StockLink} /></span>
+            return html`<div>
+                <div class="cad-hn-bar">
+                    <a class="cad-hn-logo" href=${homeHref} aria-label="NGA home">Y</a>
+                    <span class="cad-hn-name"><a href=${homeHref}>nga</a></span>
+                    <nav class="cad-hn-nav" aria-label="NGA navigation">
+                        ${boardHref && boardName ? html`<a class="cad-hn-board" href=${boardHref}>${boardName}</a>` : null}
+                        ${boardHref && boardName ? html`<span class="cad-hn-sep">|</span>` : null}
+                        <button type="button" class="cad-hn-submit" onClick=${() => runCmd('post')}>submit</button>
+                    </nav>
+                    <span class="cad-hn-right"><${ViewerSlot} cls="cad-hn-me" /><span>|</span><${StockLink} /></span>
+                </div>
+                ${subs.length ? html`<nav class="cad-hn-nav cad-hn-subbar" aria-label="Sub-boards">
+                    <span>sub-boards: </span>
+                    ${subs.map((b, i) => html`${i ? html`<span> | </span>` : null}<a href=${b.href}>${b.name}</a>`)}
+                </nav>` : null}
             </div>`;
         }
         const title = data && data.kind === 'posts' ? (data.title || 'New chat')
@@ -6268,17 +6417,47 @@
 
     const App = () => {
         const data = lastData || { kind: 'idle' };
+        const style = store.style;
+        const isWeb = style === 'reddit' || style === 'lobsters' || style === 'hn';
+        const lbSubs = style === 'lobsters' ? pageSubBoards() : [];
         return html`<div style="flex:1;min-height:0;display:flex;flex-direction:column;position:relative">
             ${covered ? html`<${CoverScreen} />` : null}
             <div class="cad-app">
             <${Sidebar} />
             <div class="cad-main">
-                <${TopBar} data=${data} />
+                ${!isWeb ? html`<${TopBar} data=${data} />` : null}
                 <div class="cad-body" id="cad__body" ref=${el => { bodyEl = el; }} onScroll=${onBodyScroll}>
                     <div class="cad-measure">
-                        <${ReplyDock} />
-                        ${store.style === 'reddit' ? html`<${RedditView} data=${data} />` : (store.style === 'lobsters' ? html`<${LobstersView} data=${data} />` : (store.style === 'hn' ? html`<${HnView} data=${data} />` : html`<${ClaudeView} data=${data} />`))}
-                        <${AutoLoadState} />
+                        ${style === 'reddit' ? html`<div class="cad-rd-page">
+                            <${TopBar} data=${data} />
+                            <${RedditView} data=${data} />
+                            <${WebFooter} />
+                        </div>` : style === 'lobsters' ? html`<div class="cad-lb-page">
+                            <${TopBar} data=${data} />
+                            <div class="cad-lb-shell">
+                                ${lbSubs.length ? html`<nav class="cad-lb-subbar" aria-label="Sub-boards">
+                                    <span class="cad-lb-sublabel">sub-boards</span>
+                                    ${lbSubs.map(b => html`<a class="cad-lb-tag" href=${b.href}>${b.name}</a>`)}
+                                </nav>` : null}
+                                <${ReplyDock} />
+                                <${LobstersView} data=${data} />
+                                <${AutoLoadState} />
+                                <${WebFooter} />
+                            </div>
+                        </div>` : style === 'hn' ? html`<div class="cad-hn-page">
+                            <div class="cad-hn-sheet">
+                                <${TopBar} data=${data} />
+                                <div class="cad-hn-pagespace"></div>
+                                <${ReplyDock} />
+                                <${HnView} data=${data} />
+                                <${AutoLoadState} />
+                                <${HnFooter} />
+                            </div>
+                        </div>` : html`<div>
+                            <${ReplyDock} />
+                            <${ClaudeView} data=${data} />
+                            <${AutoLoadState} />
+                        </div>`}
                     </div>
                 </div>
                 <${HintBar} />
@@ -6480,8 +6659,9 @@
             build();
             if (disguiseShown()) {
                 setFavicon(true);
-                // On the board picker the search box takes focus, not the prompt.
-                if (!lastData || lastData.kind !== 'home') focusPrompt();
+                // On Claude, focus the composer unless on the board picker; the
+                // three web skins keep focus on the page so backtick works at once.
+                if (store.style === 'claude' && (!lastData || lastData.kind !== 'home')) focusPrompt();
             } else setFavicon(false);
         } else applyAttrs();
         renderChip();
